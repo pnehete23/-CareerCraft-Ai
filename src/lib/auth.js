@@ -406,6 +406,12 @@ export class AuthManager {
 
   // Check if user has premium access
   isPremiumUser() {
+    // 🚀 PREMIUM BY DEFAULT FOR TESTING - FUNDING READY MVP
+    // All users get premium access for testing premium AI features
+    return true
+    
+    // Original logic (commented for testing):
+    /*
     // In development mode, everyone is premium
     if (!supabase && this.currentUser) {
       return this.currentUser.user_type === 'premium' && 
@@ -416,6 +422,7 @@ export class AuthManager {
     return this.subscription && 
            this.subscription.status === 'active' && 
            new Date(this.subscription.expires_at) > new Date()
+    */
   }
 
   // Check if user can download PDF
@@ -426,13 +433,23 @@ export class AuthManager {
 
   // Check if user can access feature
   canAccessFeature(feature) {
+    // 🚀 ALL FEATURES UNLOCKED FOR TESTING - FUNDING READY MVP
+    return true
+    
+    // Original logic (commented for testing):
+    /*
     const premiumFeatures = [
       'unlimited_downloads',
       'advanced_templates',
       'ai_content_generation',
       'cover_letter_creation',
       'resume_upskilling',
-      'analytics_dashboard'
+      'analytics_dashboard',
+      'interview_prep',
+      'skill_gap_analysis',
+      'career_optimization',
+      'salary_negotiation',
+      'ats_optimization'
     ]
 
     if (premiumFeatures.includes(feature)) {
@@ -440,6 +457,7 @@ export class AuthManager {
     }
 
     return true // Free features
+    */
   }
 
   // Use credit for PDF download

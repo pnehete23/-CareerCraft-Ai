@@ -20,8 +20,13 @@ export class AIResumeServices {
     // Only available on server-side
     this.isAvailable = (typeof window === 'undefined') && !!openai
     this.cache = new Map()
+    this.premiumCache = new Map() // Premium features cache
+    this.analytics = new Map() // Usage analytics
     this.maxRetries = 3
     this.retryDelay = 1000
+    this.rateLimit = new Map() // Rate limiting
+    this.maxRequestsPerMinute = 100
+    this.premiumMaxRequestsPerMinute = 500
   }
 
   // Main resume analysis service
@@ -596,8 +601,419 @@ ${name}`
   getCacheStats() {
     return {
       size: this.cache.size,
+      premiumCacheSize: this.premiumCache.size,
+      analyticsEntries: this.analytics.size,
       keys: Array.from(this.cache.keys())
     }
+  }
+
+  // 🚀 PREMIUM AI FEATURES FOR FUNDING-READY MVP
+
+  /**
+   * Rate limiting for premium users
+   */
+  async checkRateLimit(userId, isPremium = false) {
+    const now = Date.now()
+    const windowStart = now - 60000 // 1 minute window
+    const userRequests = this.rateLimit.get(userId) || []
+    
+    // Clean old requests
+    const recentRequests = userRequests.filter(time => time > windowStart)
+    const maxRequests = isPremium ? this.premiumMaxRequestsPerMinute : this.maxRequestsPerMinute
+    
+    if (recentRequests.length >= maxRequests) {
+      throw new Error('Rate limit exceeded. Please try again in a minute.')
+    }
+    
+    recentRequests.push(now)
+    this.rateLimit.set(userId, recentRequests)
+    return true
+  }
+
+  /**
+   * Analytics tracking for premium insights
+   */
+  trackUsage(feature, userId, metadata = {}) {
+    const key = `${feature}_${userId}_${Date.now()}`
+    this.analytics.set(key, {
+      feature,
+      userId,
+      timestamp: new Date().toISOString(),
+      metadata
+    })
+    
+    // Keep only last 10000 entries
+    if (this.analytics.size > 10000) {
+      const oldestKey = this.analytics.keys().next().value
+      this.analytics.delete(oldestKey)
+    }
+  }
+
+  /**
+   * AI Interview Preparation Service
+   */
+  async generateInterviewPrep(role, company, experience, skills, userId, isPremium = false) {
+    await this.checkRateLimit(userId, isPremium)
+    
+    if (!this.isAvailable) {
+      return this.getFallbackInterviewPrep(role, company)
+    }
+
+    const cacheKey = `interview_${this.hashString(`${role}_${company}_${experience}_${skills.join('')}`)}`
+    
+    if (this.premiumCache.has(cacheKey)) {
+      this.trackUsage('interview_prep', userId, { cached: true })
+      return this.premiumCache.get(cacheKey)
+    }
+
+    try {
+      const { generateInterviewPrep } = await import('./openai')
+      const result = await generateInterviewPrep(role, company, experience, skills)
+      
+      this.premiumCache.set(cacheKey, result)
+      this.trackUsage('interview_prep', userId, { generated: true })
+      
+      return result
+    } catch (error) {
+      console.error('Interview prep generation failed:', error)
+      return this.getFallbackInterviewPrep(role, company)
+    }
+  }
+
+  /**
+   * Skill Gap Analysis Service
+   */
+  async analyzeSkillGaps(currentSkills, targetRole, targetCompanies, userId, isPremium = false) {
+    await this.checkRateLimit(userId, isPremium)
+    
+    if (!this.isAvailable) {
+      return this.getFallbackSkillAnalysis(currentSkills, targetRole)
+    }
+
+    const cacheKey = `skills_${this.hashString(`${currentSkills.join('')}_${targetRole}_${targetCompanies.join('')}`)}`
+    
+    if (this.premiumCache.has(cacheKey)) {
+      this.trackUsage('skill_analysis', userId, { cached: true })
+      return this.premiumCache.get(cacheKey)
+    }
+
+    try {
+      const { analyzeSkillGaps } = await import('./openai')
+      const result = await analyzeSkillGaps(currentSkills, targetRole, targetCompanies)
+      
+      this.premiumCache.set(cacheKey, result)
+      this.trackUsage('skill_analysis', userId, { generated: true })
+      
+      return result
+    } catch (error) {
+      console.error('Skill gap analysis failed:', error)
+      return this.getFallbackSkillAnalysis(currentSkills, targetRole)
+    }
+  }
+
+  /**
+   * Career Path Optimization Service
+   */
+  async optimizeCareerPath(currentRole, targetRole, timeline, preferences, userId, isPremium = false) {
+    await this.checkRateLimit(userId, isPremium)
+    
+    if (!this.isAvailable) {
+      return this.getFallbackCareerPath(currentRole, targetRole, timeline)
+    }
+
+    const cacheKey = `career_${this.hashString(`${currentRole}_${targetRole}_${timeline}_${JSON.stringify(preferences)}`)}`
+    
+    if (this.premiumCache.has(cacheKey)) {
+      this.trackUsage('career_optimization', userId, { cached: true })
+      return this.premiumCache.get(cacheKey)
+    }
+
+    try {
+      const { optimizeCareerPath } = await import('./openai')
+      const result = await optimizeCareerPath(currentRole, targetRole, timeline, preferences)
+      
+      this.premiumCache.set(cacheKey, result)
+      this.trackUsage('career_optimization', userId, { generated: true })
+      
+      return result
+    } catch (error) {
+      console.error('Career path optimization failed:', error)
+      return this.getFallbackCareerPath(currentRole, targetRole, timeline)
+    }
+  }
+
+  /**
+   * Company Research Service
+   */
+  async researchCompany(companyName, role, applicantProfile, userId, isPremium = false) {
+    await this.checkRateLimit(userId, isPremium)
+    
+    if (!this.isAvailable) {
+      return this.getFallbackCompanyResearch(companyName, role)
+    }
+
+    const cacheKey = `company_${this.hashString(`${companyName}_${role}_${JSON.stringify(applicantProfile)}`)}`
+    
+    if (this.premiumCache.has(cacheKey)) {
+      this.trackUsage('company_research', userId, { cached: true })
+      return this.premiumCache.get(cacheKey)
+    }
+
+    try {
+      const { researchCompany } = await import('./openai')
+      const result = await researchCompany(companyName, role, applicantProfile)
+      
+      this.premiumCache.set(cacheKey, result)
+      this.trackUsage('company_research', userId, { generated: true })
+      
+      return result
+    } catch (error) {
+      console.error('Company research failed:', error)
+      return this.getFallbackCompanyResearch(companyName, role)
+    }
+  }
+
+  /**
+   * Salary Negotiation Assistant Service
+   */
+  async generateSalaryNegotiation(role, experience, location, currentSalary, offers, userId, isPremium = false) {
+    await this.checkRateLimit(userId, isPremium)
+    
+    if (!this.isAvailable) {
+      return this.getFallbackSalaryNegotiation(role, experience, location)
+    }
+
+    const cacheKey = `salary_${this.hashString(`${role}_${experience}_${location}_${currentSalary}_${JSON.stringify(offers)}`)}`
+    
+    if (this.premiumCache.has(cacheKey)) {
+      this.trackUsage('salary_negotiation', userId, { cached: true })
+      return this.premiumCache.get(cacheKey)
+    }
+
+    try {
+      const { generateSalaryNegotiation } = await import('./openai')
+      const result = await generateSalaryNegotiation(role, experience, location, currentSalary, offers)
+      
+      this.premiumCache.set(cacheKey, result)
+      this.trackUsage('salary_negotiation', userId, { generated: true })
+      
+      return result
+    } catch (error) {
+      console.error('Salary negotiation generation failed:', error)
+      return this.getFallbackSalaryNegotiation(role, experience, location)
+    }
+  }
+
+  /**
+   * LinkedIn Profile Optimization Service
+   */
+  async optimizeLinkedInProfile(profileData, targetAudience, goals, userId, isPremium = false) {
+    await this.checkRateLimit(userId, isPremium)
+    
+    if (!this.isAvailable) {
+      return this.getFallbackLinkedInOptimization(profileData, targetAudience)
+    }
+
+    const cacheKey = `linkedin_${this.hashString(`${JSON.stringify(profileData)}_${targetAudience}_${goals}`)}`
+    
+    if (this.premiumCache.has(cacheKey)) {
+      this.trackUsage('linkedin_optimization', userId, { cached: true })
+      return this.premiumCache.get(cacheKey)
+    }
+
+    try {
+      const { optimizeLinkedInProfile } = await import('./openai')
+      const result = await optimizeLinkedInProfile(profileData, targetAudience, goals)
+      
+      this.premiumCache.set(cacheKey, result)
+      this.trackUsage('linkedin_optimization', userId, { generated: true })
+      
+      return result
+    } catch (error) {
+      console.error('LinkedIn optimization failed:', error)
+      return this.getFallbackLinkedInOptimization(profileData, targetAudience)
+    }
+  }
+
+  /**
+   * ATS Score Maximizer Service
+   */
+  async maximizeATSScore(resumeContent, jobDescription, targetCompany, userId, isPremium = false) {
+    await this.checkRateLimit(userId, isPremium)
+    
+    if (!this.isAvailable) {
+      return this.getFallbackATSOptimization(resumeContent, jobDescription)
+    }
+
+    const cacheKey = `ats_${this.hashString(`${resumeContent}_${jobDescription}_${targetCompany}`)}`
+    
+    if (this.premiumCache.has(cacheKey)) {
+      this.trackUsage('ats_optimization', userId, { cached: true })
+      return this.premiumCache.get(cacheKey)
+    }
+
+    try {
+      const { maximizeATSScore } = await import('./openai')
+      const result = await maximizeATSScore(resumeContent, jobDescription, targetCompany)
+      
+      this.premiumCache.set(cacheKey, result)
+      this.trackUsage('ats_optimization', userId, { generated: true })
+      
+      return result
+    } catch (error) {
+      console.error('ATS optimization failed:', error)
+      return this.getFallbackATSOptimization(resumeContent, jobDescription)
+    }
+  }
+
+  // 📊 FALLBACK SERVICES FOR HIGH AVAILABILITY
+
+  getFallbackInterviewPrep(role, company) {
+    return {
+      content: JSON.stringify({
+        technicalQuestions: [
+          "Tell me about your experience with the tech stack for this role",
+          "How do you approach problem-solving in complex projects?",
+          "Describe a challenging technical project you've worked on"
+        ],
+        behavioralQuestions: [
+          "Tell me about a time you faced a difficult deadline",
+          "How do you handle conflicting priorities?",
+          "Describe your leadership style"
+        ],
+        companyInsights: `${company} values innovation, collaboration, and technical excellence. Focus on your problem-solving abilities and cultural fit.`,
+        salaryTips: "Research market rates and be prepared to negotiate based on your unique value proposition."
+      }),
+      fallback: true,
+      timestamp: new Date().toISOString()
+    }
+  }
+
+  getFallbackSkillAnalysis(currentSkills, targetRole) {
+    return {
+      content: JSON.stringify({
+        skillGaps: ["Cloud computing (AWS/Azure)", "DevOps practices", "System design"],
+        learningRoadmap: {
+          "3months": "Complete cloud certification, practice system design",
+          "6months": "Build projects showcasing new skills",
+          "12months": "Contribute to open source, gain production experience"
+        },
+        salaryImpact: "These skills can increase your market value by 20-40%"
+      }),
+      fallback: true,
+      timestamp: new Date().toISOString()
+    }
+  }
+
+  getFallbackCareerPath(currentRole, targetRole, timeline) {
+    return {
+      content: JSON.stringify({
+        milestones: [
+          `Year 1: Strengthen core skills in ${currentRole}`,
+          `Year 2: Take on leadership responsibilities`,
+          `Year 3: Transition to ${targetRole} position`
+        ],
+        salaryProgression: "Expected 15-25% growth annually with strategic moves",
+        recommendations: "Focus on building a strong network and continuous learning"
+      }),
+      fallback: true,
+      timestamp: new Date().toISOString()
+    }
+  }
+
+  getFallbackCompanyResearch(companyName, role) {
+    return {
+      content: JSON.stringify({
+        culture: `${companyName} is known for innovation and employee growth`,
+        interviewProcess: "Typically includes technical rounds and cultural fit assessment",
+        compensationRange: "Competitive with industry standards plus benefits",
+        tips: "Emphasize your technical skills and alignment with company values"
+      }),
+      fallback: true,
+      timestamp: new Date().toISOString()
+    }
+  }
+
+  getFallbackSalaryNegotiation(role, experience, location) {
+    return {
+      content: JSON.stringify({
+        marketRate: `₹${experience * 8}-${experience * 15} lakhs annually`,
+        negotiationTips: [
+          "Research industry standards thoroughly",
+          "Highlight your unique value proposition",
+          "Consider total compensation package"
+        ],
+        strategy: "Be confident but flexible, focus on mutual benefit"
+      }),
+      fallback: true,
+      timestamp: new Date().toISOString()
+    }
+  }
+
+  getFallbackLinkedInOptimization(profileData, targetAudience) {
+    return {
+      content: JSON.stringify({
+        headline: "Craft a compelling headline with relevant keywords",
+        summary: "Tell your professional story with quantified achievements",
+        engagement: "Share industry insights and engage with your network regularly",
+        networking: "Connect with professionals in your target companies"
+      }),
+      fallback: true,
+      timestamp: new Date().toISOString()
+    }
+  }
+
+  getFallbackATSOptimization(resumeContent, jobDescription) {
+    return {
+      content: JSON.stringify({
+        atsScore: 78,
+        improvements: [
+          "Add more relevant keywords from job description",
+          "Use standard section headings",
+          "Include quantified achievements"
+        ],
+        keywordSuggestions: ["Project management", "Team leadership", "Process improvement"],
+        formatting: "Use simple formatting and avoid graphics or tables"
+      }),
+      fallback: true,
+      timestamp: new Date().toISOString()
+    }
+  }
+
+  // Enhanced cache management
+  clearPremiumCache() {
+    this.premiumCache.clear()
+    console.log('🧹 Premium AI Services cache cleared')
+  }
+
+  getAnalytics() {
+    const analytics = Array.from(this.analytics.values())
+    const features = {}
+    
+    analytics.forEach(entry => {
+      if (!features[entry.feature]) {
+        features[entry.feature] = { count: 0, users: new Set() }
+      }
+      features[entry.feature].count++
+      features[entry.feature].users.add(entry.userId)
+    })
+    
+    return {
+      totalRequests: analytics.length,
+      features: Object.fromEntries(
+        Object.entries(features).map(([key, value]) => [
+          key, 
+          { count: value.count, uniqueUsers: value.users.size }
+        ])
+      ),
+      cacheHitRate: this.calculateCacheHitRate()
+    }
+  }
+
+  calculateCacheHitRate() {
+    const analytics = Array.from(this.analytics.values())
+    const cachedRequests = analytics.filter(entry => entry.metadata.cached).length
+    return analytics.length > 0 ? (cachedRequests / analytics.length * 100).toFixed(2) : 0
   }
 }
 

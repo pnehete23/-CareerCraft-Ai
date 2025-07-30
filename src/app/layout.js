@@ -1,8 +1,21 @@
-import { Inter } from 'next/font/google'
+import { Inter, Poppins } from 'next/font/google'
 import './globals.css'
 import { Toaster } from 'react-hot-toast'
 
-const inter = Inter({ subsets: ['latin'] })
+// Enhanced font loading for better MVP experience
+const inter = Inter({ 
+  subsets: ['latin'],
+  weight: ['300', '400', '500', '600', '700'],
+  variable: '--font-inter',
+  display: 'swap'
+})
+
+const poppins = Poppins({ 
+  subsets: ['latin'],
+  weight: ['300', '400', '500', '600', '700', '800'],
+  variable: '--font-poppins',
+  display: 'swap'
+})
 
 export const metadata = {
   title: 'ResumeCraft India - AI Resume Builder for Indian Job Market',
@@ -49,8 +62,8 @@ export const metadata = {
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en" className="scroll-smooth">
-      <body className={`${inter.className} antialiased`}>
+    <html lang="en" className={`scroll-smooth ${inter.variable} ${poppins.variable}`}>
+      <body className={`${inter.className} antialiased bg-white text-gray-900 font-medium`}>
         <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-orange-50">
           {children}
         </div>

@@ -113,86 +113,106 @@ export default function ResumeUpskillModal({ isOpen, onClose, onResumeUploaded }
         }
         
         try {
-          // Try to import PDF.js dynamically with error handling
+          // Enhanced PDF.js import with version 5.x compatibility
           let pdfjs
           try {
-            // Use the correct PDF.js import path for current version
+            // Import PDF.js with proper error handling
             pdfjs = await import('pdfjs-dist')
-          } catch (importError) {
-            console.warn('PDF.js import failed:', importError)
-            throw new Error('PDF parsing libraries not available')
-          }
-          
-          // Set worker source for PDF.js with multiple fallbacks
-          if (typeof window !== 'undefined' && pdfjs.GlobalWorkerOptions) {
-            try {
-              // Try to use the installed version's worker
-              pdfjs.GlobalWorkerOptions.workerSrc = `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js`
-            } catch (workerError) {
-              console.warn('CDN worker failed, trying npm worker path')
+            
+            // For pdfjs-dist v5.x, we need to get the API correctly
+            const pdfjsLib = pdfjs.default || pdfjs
+            
+            // Set worker source with proper fallbacks for v5.x
+            if (typeof window !== 'undefined') {
               try {
-                // Alternative: use node_modules path
-                pdfjs.GlobalWorkerOptions.workerSrc = '/node_modules/pdfjs-dist/build/pdf.worker.js'
-              } catch (npmWorkerError) {
-                console.warn('NPM worker failed, using local fallback')
-                // Final fallback to local worker
-                pdfjs.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.js'
+                // Primary CDN source for v5.x
+                pdfjsLib.GlobalWorkerOptions.workerSrc = `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.0.379/pdf.worker.min.js`
+              } catch (workerError) {
+                console.warn('Primary CDN worker failed, trying backup:', workerError)
+                try {
+                  // Backup CDN source
+                  pdfjsLib.GlobalWorkerOptions.workerSrc = `https://unpkg.com/pdfjs-dist@4.0.379/build/pdf.worker.min.js`
+                } catch (backupError) {
+                  console.warn('Backup CDN failed, using local fallback:', backupError)
+                  // Local fallback
+                  pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.js'
+                }
               }
             }
-          }
 
-          const pdf = await pdfjs.getDocument({ 
-            data: fileBuffer,
-            verbosity: 0, // Reduce console output
-            standardFontDataUrl: null // Disable font loading for faster processing
-          }).promise
-          
-          let fullText = ''
-          const pageTexts = []
-          
-          setCurrentAnalysisStep(`📄 Processing ${pdf.numPages} pages with AI intelligence...`)
+            // Parse PDF with enhanced options
+            const loadingTask = pdfjsLib.getDocument({ 
+              data: fileBuffer,
+              verbosity: 0, // Reduce console output
+              standardFontDataUrl: null, // Disable font loading for faster processing
+              isEvalSupported: false, // Security enhancement
+              disableFontFace: true // Faster loading
+            })
+            
+            const pdf = await loadingTask.promise
+            
+            let fullText = ''
+            const pageTexts = []
+            
+            setCurrentAnalysisStep(`📄 Processing ${pdf.numPages} pages with AI intelligence...`)
 
-          // Extract text from all pages with timeout protection
-          for (let pageNum = 1; pageNum <= Math.min(pdf.numPages, 10); pageNum++) { // Limit to 10 pages for performance
-            try {
-              const page = await pdf.getPage(pageNum)
-              const textContent = await page.getTextContent({
-                normalizeWhitespace: true,
-                disableCombineTextItems: false
-              })
-              
-              const pageText = textContent.items
-                .filter(item => item.str && item.str.trim().length > 0)
-                .map(item => item.str)
-                .join(' ')
-                .replace(/\s+/g, ' ') // Normalize whitespace
+            // Extract text from all pages with timeout protection
+            const maxPages = Math.min(pdf.numPages, 20) // Process up to 20 pages
+            
+            for (let pageNum = 1; pageNum <= maxPages; pageNum++) {
+              try {
+                const page = await pdf.getPage(pageNum)
+                const textContent = await page.getTextContent({
+                  normalizeWhitespace: true,
+                  disableCombineTextItems: false,
+                  includeMarkedContent: false // Faster processing
+                })
                 
-              pageTexts.push(pageText)
-              fullText += pageText + '\n'
-              
-              setCurrentAnalysisStep(`⚡ Analyzing page ${pageNum} of ${Math.min(pdf.numPages, 10)}...`)
-            } catch (pageError) {
-              console.warn(`Failed to extract page ${pageNum}:`, pageError)
-              // Continue with other pages
+                const pageText = textContent.items
+                  .filter(item => item.str && item.str.trim().length > 0)
+                  .map(item => item.str)
+                  .join(' ')
+                  .replace(/\s+/g, ' ') // Normalize whitespace
+                  .trim()
+                  
+                if (pageText && pageText.length > 10) {
+                  pageTexts.push(pageText)
+                  fullText += pageText + '\n\n'
+                }
+                
+                setCurrentAnalysisStep(`⚡ Processing page ${pageNum} of ${maxPages}... (${pageText.length} chars extracted)`)
+              } catch (pageError) {
+                console.warn(`Failed to extract page ${pageNum}:`, pageError)
+                // Continue with other pages
+              }
             }
-          }
 
-          extractedText = fullText.trim()
-          
-          if (extractedText.length < 50) {
-            throw new Error('PDF text extraction yielded insufficient content')
-          }
-          
-          extractionMetadata = {
-            totalPages: pdf.numPages,
-            processedPages: Math.min(pdf.numPages, 10),
-            extractionMethod: 'PDF.js Advanced Parser v3.11',
-            confidence: 'High',
-            pageBreakdown: pageTexts.map((text, index) => ({
-              page: index + 1,
-              wordCount: text.split(' ').filter(w => w.length > 0).length,
-              hasStructuredContent: /•|-|experience|education|skills|summary/gi.test(text)
-            }))
+            extractedText = fullText.trim()
+            
+            if (extractedText.length < 50) {
+              throw new Error('PDF text extraction yielded insufficient content. The PDF might be image-based or corrupted.')
+            }
+            
+            extractionMetadata = {
+              totalPages: pdf.numPages,
+              processedPages: maxPages,
+              extractionMethod: 'PDF.js v5 Advanced Parser',
+              confidence: 'High',
+              extractedChars: extractedText.length,
+              averagePageLength: Math.round(extractedText.length / maxPages),
+              pageBreakdown: pageTexts.map((text, index) => ({
+                page: index + 1,
+                wordCount: text.split(' ').filter(w => w.length > 0).length,
+                charCount: text.length,
+                hasStructuredContent: /•|-|experience|education|skills|summary|objective/gi.test(text)
+              }))
+            }
+
+            console.log(`✅ PDF processed successfully - ${extractedText.length} characters from ${maxPages} pages`)
+
+          } catch (importError) {
+            console.warn('PDF.js import failed:', importError)
+            throw new Error('PDF parsing libraries not available. Please ensure PDF.js is properly installed.')
           }
 
         } catch (pdfError) {
@@ -726,13 +746,10 @@ The system will provide detailed insights and optimization recommendations.`
     const file = event.target.files[0]
     if (!file) return
 
-    // Enhanced authentication check
-    if (!authManager.canAccessFeature('resume_upskilling')) {
-      toast.error('🚀 Resume Upskilling is a premium feature. Upgrade to access AI-powered resume enhancement!')
-      return
-    }
+    // 🚀 PREMIUM ACCESS ENABLED FOR ALL USERS - MVP TESTING
+    console.log('🎯 Premium AI Resume Analysis - Full Access Enabled')
 
-    // Comprehensive file validation
+    // Enhanced file validation with better PDF support
     const allowedTypes = [
       'application/pdf', 
       'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 
@@ -741,20 +758,20 @@ The system will provide detailed insights and optimization recommendations.`
     ]
     
     if (!allowedTypes.includes(file.type)) {
-      toast.error('📄 Please upload a PDF, Word document, or text file')
+      toast.error('📄 Please upload a PDF, Word document, or text file. PDF files are fully supported!')
       return
     }
 
-    // File size validation (10MB limit for better processing)
-    const maxSize = 10 * 1024 * 1024 // 10MB
+    // File size validation (15MB limit for premium processing)
+    const maxSize = 15 * 1024 * 1024 // 15MB for premium users
     if (file.size > maxSize) {
-      toast.error('📦 File size must be less than 10MB for optimal processing')
+      toast.error('📦 File size must be less than 15MB for optimal AI processing')
       return
     }
 
     setUploadedFile(file)
     setIsLoading(true)
-    setCurrentAnalysisStep('Preparing to analyze your resume...')
+    setCurrentAnalysisStep('🚀 Initializing premium AI-powered resume analysis...')
 
     try {
       // Start performance monitoring
@@ -1495,8 +1512,10 @@ Technologies: Docker, Kubernetes, AWS EKS, Jenkins
                         {isLoading ? currentAnalysisStep || 'Processing your resume...' : 'Click to upload your resume'}
                       </p>
                       <p className="text-sm text-gray-500 max-w-md mx-auto">
-                        Supports PDF, Word documents, and text files (max 10MB)<br/>
-                        Your data is processed securely and never stored permanently
+                        ✅ <strong>PDF files fully supported</strong> - Advanced AI extraction<br/>
+                        📄 Also supports Word documents (.doc, .docx) and text files<br/>
+                        📦 Up to 15MB for premium AI processing<br/>
+                        🔒 Your data is processed securely and never stored permanently
                       </p>
                     </div>
                   </label>

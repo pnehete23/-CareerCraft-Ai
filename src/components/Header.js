@@ -40,6 +40,18 @@ const navigationItems = [
     featured: true
   },
   {
+    label: 'Cover Letters',
+    href: '/cover-letter',
+    icon: Brain,
+    description: 'AI-powered cover letter generation',
+    dropdown: [
+      { name: 'Create Cover Letter', href: '/cover-letter/builder', icon: Sparkles, featured: true },
+      { name: 'Templates', href: '/cover-letter/templates', icon: Eye },
+      { name: 'AI Writer', href: '/cover-letter/ai', icon: Brain },
+      { name: 'Examples', href: '/cover-letter/examples', icon: Star }
+    ]
+  },
+  {
     label: 'Templates',
     href: '/templates',
     icon: Eye,
@@ -52,15 +64,17 @@ const navigationItems = [
     ]
   },
   {
-    label: 'Tools',
+    label: 'AI Tools',
     href: '/tools',
     icon: Brain,
-    description: 'Career enhancement tools',
+    description: 'Premium AI career tools',
     dropdown: [
+      { name: 'Resume Upskilling', href: '/tools/resume-upskill', icon: Rocket, premium: true },
       { name: 'ATS Scanner', href: '/tools/ats-scanner', icon: Shield },
       { name: 'Skill Assessment', href: '/tools/skills', icon: BarChart3 },
+      { name: 'Interview Prep', href: '/tools/interview', icon: Users, premium: true },
       { name: 'Salary Calculator', href: '/tools/salary', icon: Award },
-      { name: 'Interview Prep', href: '/tools/interview', icon: Users }
+      { name: 'Career Optimizer', href: '/tools/career', icon: Target, premium: true }
     ]
   },
   {
@@ -131,14 +145,14 @@ const Header = () => {
               </div>
               <div className="hidden sm:block">
                 <div className="flex items-center space-x-2">
-                  <h1 className="text-2xl font-black bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent">
+                  <h1 className="text-2xl font-black bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent font-poppins">
                     ResumeAI
                   </h1>
-                  <div className="px-2 py-1 bg-gradient-to-r from-orange-400 to-red-500 text-white text-xs font-bold rounded-full">
+                  <div className="px-3 py-1 bg-gradient-to-r from-orange-400 to-red-500 text-white text-xs font-bold rounded-full shadow-lg">
                     PRO
                   </div>
                 </div>
-                <p className="text-xs text-gray-500 font-medium">AI-Powered Career Success</p>
+                <p className="text-xs text-enhanced font-semibold">AI-Powered Career Success</p>
               </div>
             </Link>
           </motion.div>
@@ -154,14 +168,14 @@ const Header = () => {
               >
                 <Link 
                   href={item.href}
-                  className={`flex items-center space-x-2 px-4 py-3 rounded-2xl font-semibold transition-all duration-300 group relative ${
+                  className={`flex items-center space-x-2 px-4 py-3 rounded-2xl font-bold transition-all duration-300 group relative ${
                     item.featured 
                       ? 'bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-xl hover:shadow-2xl' 
-                      : 'text-gray-700 hover:text-indigo-600 hover:bg-indigo-50'
+                      : 'text-enhanced hover:text-indigo-600 hover:bg-indigo-50'
                   }`}
                 >
-                  <item.icon className={`w-5 h-5 ${item.featured ? 'text-white' : 'text-gray-500 group-hover:text-indigo-600'}`} />
-                  <span>{item.label}</span>
+                  <item.icon className={`w-5 h-5 ${item.featured ? 'text-white' : 'text-gray-600 group-hover:text-indigo-600'}`} />
+                  <span className="font-semibold">{item.label}</span>
                   {item.dropdown && (
                     <ChevronDown className={`w-4 h-4 transition-transform ${activeDropdown === item.label ? 'rotate-180' : ''}`} />
                   )}
@@ -185,17 +199,43 @@ const Header = () => {
                           <Link
                             key={dropdownItem.name}
                             href={dropdownItem.href}
-                            className="flex items-center space-x-3 p-3 rounded-2xl hover:bg-indigo-50 transition-colors group"
+                            className={`flex items-center justify-between p-3 rounded-2xl transition-colors group relative ${
+                              dropdownItem.featured 
+                                ? 'bg-gradient-to-r from-indigo-50 to-purple-50 hover:from-indigo-100 hover:to-purple-100 border border-indigo-200' 
+                                : 'hover:bg-indigo-50'
+                            }`}
                             onClick={closeMenu}
                           >
-                            <div className="flex-shrink-0 w-10 h-10 bg-gradient-to-r from-indigo-100 to-purple-100 rounded-xl flex items-center justify-center group-hover:from-indigo-200 group-hover:to-purple-200 transition-colors">
-                              <dropdownItem.icon className="w-5 h-5 text-indigo-600" />
-                            </div>
-                            <div>
-                              <div className="font-semibold text-gray-900 group-hover:text-indigo-600 transition-colors">
-                                {dropdownItem.name}
+                            <div className="flex items-center space-x-3">
+                              <div className={`flex-shrink-0 w-10 h-10 rounded-xl flex items-center justify-center transition-colors ${
+                                dropdownItem.featured 
+                                  ? 'bg-gradient-to-r from-indigo-500 to-purple-500 text-white'
+                                  : 'bg-gradient-to-r from-indigo-100 to-purple-100 group-hover:from-indigo-200 group-hover:to-purple-200 text-indigo-600'
+                              }`}>
+                                <dropdownItem.icon className="w-5 h-5" />
+                              </div>
+                              <div>
+                                <div className={`font-semibold transition-colors ${
+                                  dropdownItem.featured 
+                                    ? 'text-indigo-700'
+                                    : 'text-gray-900 group-hover:text-indigo-600'
+                                }`}>
+                                  {dropdownItem.name}
+                                </div>
                               </div>
                             </div>
+                            {dropdownItem.premium && (
+                              <div className="flex items-center space-x-1">
+                                <Crown className="w-4 h-4 text-amber-500" />
+                                <span className="text-xs font-bold text-amber-600 bg-amber-100 px-2 py-1 rounded-full">PRO</span>
+                              </div>
+                            )}
+                            {dropdownItem.featured && (
+                              <div className="flex items-center space-x-1">
+                                <Sparkles className="w-4 h-4 text-purple-500" />
+                                <span className="text-xs font-bold text-purple-600 bg-purple-100 px-2 py-1 rounded-full">NEW</span>
+                              </div>
+                            )}
                           </Link>
                         ))}
                       </div>

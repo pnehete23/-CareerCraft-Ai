@@ -70,14 +70,17 @@ export default function PremiumHeader() {
   }
 
   const handlePremiumFeatureClick = (featureName) => {
-    if (!user) {
+    // 🚀 TESTING MODE - Allow access without authentication for MVP development
+    const isDevelopment = process.env.NODE_ENV === 'development'
+    
+    if (!isDevelopment && !user) {
       toast.error('Please sign in to access premium features')
       window.location.href = '/auth'
       return
     }
 
     const isPremium = authManager.isPremiumUser()
-    if (!isPremium) {
+    if (!isDevelopment && !isPremium) {
       toast.error('Upgrade to premium to access this feature')
       setIsDashboardOpen(true)
       return

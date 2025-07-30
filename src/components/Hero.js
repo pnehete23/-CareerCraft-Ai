@@ -340,10 +340,10 @@ export default function Hero() {
               
               <Button
                 onClick={() => setIsUpskillModalOpen(true)}
-                className="bg-white/90 backdrop-blur-sm text-slate-700 border-2 border-slate-200 hover:bg-slate-50 hover:border-slate-300 text-lg px-10 py-6 font-bold shadow-xl transition-all duration-300 group rounded-2xl"
+                className="bg-white backdrop-blur-sm text-enhanced border-2 border-gray-300 hover:bg-gray-50 hover:border-indigo-300 text-lg px-10 py-6 font-bold shadow-xl transition-all duration-300 group rounded-2xl hover:shadow-2xl"
               >
                 <Brain className="w-6 h-6 mr-3 group-hover:scale-110 transition-transform text-amber-500" />
-                AI Skill Enhancement
+                <span className="text-enhanced font-bold">AI Skill Enhancement</span>
               </Button>
             </motion.div>
 

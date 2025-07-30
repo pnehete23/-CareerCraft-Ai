@@ -4,6 +4,7 @@ import { useState } from 'react'
 import ResumeBuilder from '../../components/ResumeBuilder'
 import ResumePreview from '../../components/ResumePreview'
 import ResumeUpskillModal from '../../components/ResumeUpskillModal'
+import PremiumHeader from '../../components/PremiumHeader'
 import { ArrowLeft, Sparkles, FileText, Crown } from 'lucide-react'
 import Link from 'next/link'
 import Button from '../../ui/Button'
@@ -57,8 +58,11 @@ export default function BuilderPage() {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      {/* Header */}
-      <header className="bg-white shadow-sm border-b">
+      {/* Premium Header with Cover Letter Access */}
+      <PremiumHeader />
+      
+      {/* Builder Navigation */}
+      <div className="bg-white border-b">
         <div className="container-custom py-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-4">
@@ -68,20 +72,6 @@ export default function BuilderPage() {
               </Link>
               <div className="h-6 w-px bg-gray-300" />
               <h1 className="text-xl font-semibold text-gray-900">Resume Builder</h1>
-            </div>
-            
-            {/* Premium Features */}
-            <div className="flex items-center space-x-3">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setIsUpskillModalOpen(true)}
-                className="flex items-center space-x-2 text-purple-600 border-purple-300 hover:bg-purple-50"
-              >
-                <Sparkles className="w-4 h-4" />
-                <span>AI Upskill</span>
-                <Crown className="w-3 h-3 text-yellow-500" />
-              </Button>
             </div>
             
             {/* Progress Indicator */}
@@ -100,7 +90,7 @@ export default function BuilderPage() {
             </div>
           </div>
         </div>
-      </header>
+      </div>
 
       {/* Main Content */}
       <div className="container-custom py-8">
