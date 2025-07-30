@@ -1,0 +1,52 @@
+{
+  "name": "resume-builder-india",
+  "version": "1.0.0",
+  "description": "AI-powered resume builder for Indian job market",
+  "private": true,
+  "homepage": ".",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "next lint"
+  },
+  "dependencies": {
+    "next": "14.0.4",
+    "react": "^18",
+    "react-dom": "^18",
+    "@supabase/supabase-js": "^2.38.4",
+    "openai": "^4.20.1",
+    "razorpay": "^2.9.2",
+    "jspdf": "^2.5.1",
+    "html2canvas": "^1.4.1",
+    "react-hook-form": "^7.48.2",
+    "lucide-react": "^0.294.0",
+    "clsx": "^2.0.0",
+    "tailwind-merge": "^2.0.0",
+    "@headlessui/react": "^1.7.17",
+    "framer-motion": "^10.16.5",
+    "react-hot-toast": "^2.4.1",
+    "crypto": "^1.0.1",
+    "nodemailer": "^6.9.7"
+  },
+  "devDependencies": {
+    "autoprefixer": "^10.0.1",
+    "eslint": "^8",
+    "eslint-config-next": "14.0.4",
+    "postcss": "^8",
+    "tailwindcss": "^3.3.0",
+    "@tailwindcss/forms": "^0.5.7",
+    "@tailwindcss/typography": "^0.5.10"
+  },
+  "keywords": [
+    "resume",
+    "AI",
+    "India",
+    "job",
+    "career",
+    "ATS",
+    "builder"
+  ],
+  "author": "Your Name",
+  "license": "MIT"
+}
