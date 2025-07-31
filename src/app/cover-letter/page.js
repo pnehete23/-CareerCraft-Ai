@@ -134,7 +134,11 @@ const CoverLetterPage = () => {
   }
 
   const generateCoverLetter = async () => {
+    console.log('🔥 FRONTEND: Starting cover letter generation...')
+    console.log('📝 FRONTEND: Cover letter data:', coverLetterData)
+    
     if (!coverLetterData.jobTitle || !coverLetterData.companyName || !coverLetterData.resumeText) {
+      console.error('❌ FRONTEND: Missing required fields')
       toast.error('Please fill in all required fields and upload your resume')
       return
     }
@@ -143,6 +147,7 @@ const CoverLetterPage = () => {
     toast.loading('Generating your AI-powered cover letter...', { id: 'cover-letter-gen' })
 
     try {
+      console.log('📤 FRONTEND: Sending request to /api/cover-letter...')
       const response = await fetch('/api/cover-letter', {
         method: 'POST',
         headers: {
@@ -151,12 +156,20 @@ const CoverLetterPage = () => {
         body: JSON.stringify(coverLetterData)
       })
 
+      console.log('📥 FRONTEND: Response status:', response.status)
+      console.log('📥 FRONTEND: Response OK:', response.ok)
+
       if (!response.ok) {
+        console.error('❌ FRONTEND: Response not OK, parsing error...')
         const errorData = await response.json()
+        console.error('❌ FRONTEND: Error data:', errorData)
         throw new Error(errorData.error || 'Failed to generate cover letter')
       }
 
+      console.log('✅ FRONTEND: Response OK, parsing data...')
       const data = await response.json()
+      console.log('📄 FRONTEND: Received data:', data)
+      
       setGeneratedCoverLetter(data.coverLetter)
       setAnalysisData(data.analysis)
       setStep(3)
@@ -164,10 +177,12 @@ const CoverLetterPage = () => {
       toast.success('Cover letter generated successfully!', { id: 'cover-letter-gen' })
       
     } catch (error) {
-      console.error('Cover letter generation error:', error)
+      console.error('❌ FRONTEND: Cover letter generation error:', error)
+      console.error('❌ FRONTEND: Error message:', error.message)
       toast.error(`Generation failed: ${error.message}`, { id: 'cover-letter-gen' })
     } finally {
       setIsLoading(false)
+    }
     }
   }
 

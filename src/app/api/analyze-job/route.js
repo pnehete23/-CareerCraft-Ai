@@ -136,7 +136,7 @@ export async function POST(request) {
     let errorCode = 'INTERNAL_ERROR'
     let errorMessage = 'An unexpected error occurred while analyzing the job description'
 
-    if (error.message.includes('OpenAI')) {
+    if (error.message.includes('Claude')) {
       statusCode = 503
       errorCode = 'AI_SERVICE_ERROR'
       errorMessage = 'AI service is temporarily unavailable. Please try again in a few moments.'

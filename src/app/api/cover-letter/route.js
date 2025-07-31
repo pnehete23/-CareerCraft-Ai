@@ -1,343 +1,220 @@
 import { NextResponse } from 'next/server'
-import { authManager } from '@/lib/auth'
-import { AIResumeServices } from '@/lib/ai-services'
-
-const aiResumeServices = new AIResumeServices()
+import Anthropic from '@anthropic-ai/sdk'
 
 export async function POST(request) {
-  const startTime = Date.now()
+  console.log('🔥 COVER LETTER API: Request received')
   
   try {
-    console.log('🚀 Starting AI Cover Letter Generation API...')
-    
+    console.log('📥 COVER LETTER API: Parsing request body...')
     const {
-      // Job details
       jobTitle,
       companyName,
       jobDescription,
-      jobLocation,
-      hiringManagerName,
-      companyInfo,
-      
-      // Resume data
-      resumeData,
-      userProfile,
-      
-      // AI preferences
+      resumeText,
       tone,
       length,
       focusAreas,
-      culturalContext,
-      
-      // Legacy support
-      template,
-      customizations
+      additionalInfo
     } = await request.json()
 
-    console.log('📊 Request parameters:', {
-      jobTitle,
-      companyName,
-      jobLocation,
-      hiringManagerName,
+    console.log('📝 COVER LETTER API: Data received:', {
+      jobTitle: !!jobTitle,
+      companyName: !!companyName,
+      resumeTextLength: resumeText?.length || 0,
       tone,
       length,
-      focusAreas: focusAreas?.length || 0,
-      culturalContext,
-      hasResumeData: !!resumeData,
-      hasJobDescription: !!jobDescription
+      focusAreasCount: focusAreas?.length || 0
     })
 
-    // Skip authentication in development mode for testing
-    const isDevelopment = process.env.NODE_ENV === 'development'
-    
-    if (!isDevelopment) {
-      // Check if user is authenticated
-      const user = await authManager.getCurrentUser()
-      if (!user) {
-        return NextResponse.json(
-          { 
-            success: false,
-            error: 'Authentication required',
-            code: 'AUTH_REQUIRED'
-          },
-          { status: 401 }
-        )
-      }
-
-      // Check premium feature access
-      const hasAccess = await authManager.checkPremiumFeature('cover_letter_generation')
-      if (!hasAccess.allowed) {
-        return NextResponse.json(
-          { 
-            success: false,
-            error: hasAccess.reason || 'Premium feature access required',
-            code: 'PREMIUM_REQUIRED'
-          },
-          { status: 403 }
-        )
-      }
-    }
-
-    // Enhanced validation
-    if (!jobTitle || jobTitle.trim().length < 2) {
+    // Validate required fields
+    if (!jobTitle || !companyName || !resumeText) {
+      console.error('❌ COVER LETTER API: Missing required fields')
       return NextResponse.json(
-        { 
-          success: false,
-          error: 'Job title must be at least 2 characters long',
-          code: 'INVALID_JOB_TITLE'
-        },
+        { error: 'Missing required fields: jobTitle, companyName, and resumeText' },
         { status: 400 }
       )
     }
 
-    if (!companyName || companyName.trim().length < 2) {
+    // Check API key
+    const apiKey = process.env.CLAUDE_API_KEY
+    console.log('🔑 COVER LETTER API: API key check:', {
+      hasKey: !!apiKey,
+      keyPrefix: apiKey ? apiKey.substring(0, 10) + '...' : 'None'
+    })
+    
+    if (!apiKey) {
+      console.error('❌ COVER LETTER API: Claude API key not found in environment variables')
       return NextResponse.json(
-        { 
-          success: false,
-          error: 'Company name must be at least 2 characters long',
-          code: 'INVALID_COMPANY_NAME'
-        },
-        { status: 400 }
+        { error: 'Claude API is not configured. Please check your environment variables.' },
+        { status: 503 }
       )
     }
 
-    console.log('✅ Validation passed, calling AI services...')
+    console.log('🚀 COVER LETTER API: Starting cover letter generation with Claude...')
 
-    // Use our enhanced AI services for cover letter generation
-    const generationResult = await aiResumeServices.generateCoverLetter(
-      resumeData || {},
-      jobDescription?.trim() || `Position: ${jobTitle} at ${companyName}`,
-      {
-        name: companyName.trim(),
-        description: companyInfo?.trim() || '',
-        location: jobLocation?.trim() || '',
-        industry: 'technology' // default
-      },
-      jobTitle.trim(),
-      {
-        tone: tone || 'professional',
-        length: length || 'standard',
-        focusAreas: Array.isArray(focusAreas) ? focusAreas : [],
-        culturalContext: culturalContext || 'indian-corporate',
-        hiringManagerName: hiringManagerName?.trim() || '',
-        includeAnalysis: true,
-        includeInsights: true,
-        optimizeForATS: true
-      }
-    )
-
-    console.log('🤖 AI processing completed:', {
-      success: generationResult.success,
-      hasCoverLetter: !!generationResult.coverLetter,
-      hasAnalysis: !!generationResult.analysis,
-      hasInsights: !!generationResult.insights
+    // Initialize Claude
+    console.log('🤖 COVER LETTER API: Initializing Claude...')
+    const claude = new Anthropic({
+      apiKey: apiKey,
     })
+    console.log('✅ COVER LETTER API: Claude initialized successfully')
 
-    if (!generationResult.success) {
-      throw new Error(generationResult.error || 'AI cover letter generation failed')
+    // Define word count targets
+    const wordCounts = {
+      short: '200-300',
+      medium: '300-400', 
+      long: '400-500'
     }
 
-    // Calculate processing metrics
-    const processingTime = Date.now() - startTime
-    const wordCount = generationResult.coverLetter?.split(/\s+/).length || 0
-    
-    // Structure the comprehensive response
-    const response = {
-      success: true,
-      
-      // Generated content
-      coverLetter: generationResult.coverLetter,
-      
-      // Analysis and insights
-      analysis: generationResult.analysis,
-      insights: generationResult.insights,
-      
-      // Match scoring
-      matchScore: generationResult.matchScore || 0,
-      
-      // AI suggestions
-      suggestions: generationResult.suggestions || [],
-      
-      // Performance metrics
-      metrics: {
-        processingTime,
-        wordCount,
-        aiModel: generationResult.metadata?.model || 'gpt-4',
-        confidence: generationResult.metadata?.confidence || 0.85,
-        atsOptimization: generationResult.metadata?.atsScore || 88
-      },
-      
-      // Generation metadata
-      metadata: {
-        version: '2.0.0',
-        timestamp: new Date().toISOString(),
-        requestId: `coverletter_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
-        source: 'ai',
-        configuration: {
-          tone,
-          length,
-          focusAreas,
-          culturalContext
-        }
+    const targetWordCount = wordCounts[length] || '300-400'
+
+    // System prompt for cover letter generation
+    const systemPrompt = `You are an expert cover letter writer specializing in Indian job market and ATS optimization. Create compelling, personalized cover letters that:
+
+1. Match the candidate's experience to job requirements
+2. Use a ${tone} tone throughout
+3. Target ${targetWordCount} words
+4. Focus on: ${focusAreas.join(', ')}
+5. Match specific requirements from the job description
+6. Highlight quantified achievements from the resume
+7. Use action-oriented language with impact statements
+8. Include cultural context appropriate for Indian business environment
+9. Ensure ATS optimization with relevant keywords
+10. NEVER include watermarks or AI disclaimers
+
+FORMAT:
+- Professional header with candidate details
+- Engaging opening paragraph
+- 2-3 body paragraphs highlighting relevant experience
+- Strong closing with call to action
+- Professional signature
+
+TONE GUIDELINES:
+- Professional: Formal, business-focused, respectful
+- Conversational: Friendly yet professional, warm
+- Confident: Bold, assertive, results-oriented
+- Creative: Innovative, unique, industry-specific flair`
+
+    const userPrompt = `Generate a cover letter for:
+
+JOB DETAILS:
+- Position: ${jobTitle}
+- Company: ${companyName}
+- Job Description: ${jobDescription || 'Not provided'}
+
+CANDIDATE RESUME:
+${resumeText}
+
+ADDITIONAL CONTEXT:
+${additionalInfo || 'None provided'}
+
+FOCUS AREAS: ${focusAreas.join(', ')}
+TARGET LENGTH: ${targetWordCount} words
+TONE: ${tone}
+
+Please generate a professional cover letter that effectively matches the candidate's background to the job requirements, uses appropriate keywords for ATS systems, and follows Indian business communication standards. DO NOT include any watermarks or AI disclaimers.`
+
+    console.log('📝 COVER LETTER API: Generating cover letter with Claude...')
+
+    // Generate cover letter using Claude
+    console.log('📤 COVER LETTER API: Sending request to Claude...')
+    const completion = await claude.messages.create({
+      model: 'claude-3-5-sonnet-20241022',
+      max_tokens: 2000,
+      temperature: 0.7,
+      messages: [
+        { role: 'user', content: systemPrompt + '\n\n' + userPrompt }
+      ]
+    })
+
+    const coverLetter = completion.content[0].text
+    console.log('✅ COVER LETTER API: Cover letter generated successfully!')
+    console.log('📄 COVER LETTER API: Generated length:', coverLetter.length, 'characters')
+
+    // Generate analysis
+    const analysisPrompt = `Analyze this cover letter and provide feedback:
+
+COVER LETTER:
+${coverLetter}
+
+JOB REQUIREMENTS:
+${jobDescription || 'General position requirements'}
+
+Provide a JSON response with:
+{
+  "strengths": ["list of 3-5 key strengths"],
+  "improvements": ["list of 2-3 areas for improvement"],
+  "atsScore": number (1-100),
+  "keywordMatch": number (1-100),
+  "overallRating": "Excellent/Good/Average/Needs Improvement",
+  "specificFeedback": "detailed paragraph of feedback"
+}`
+
+    console.log('📊 COVER LETTER API: Generating analysis...')
+
+    const analysisCompletion = await claude.messages.create({
+      model: 'claude-3-haiku-20240307',
+      max_tokens: 1000,
+      temperature: 0.3,
+      messages: [
+        { role: 'user', content: analysisPrompt }
+      ]
+    })
+
+    let analysis
+    try {
+      analysis = JSON.parse(analysisCompletion.content[0].text)
+      console.log('✅ COVER LETTER API: Analysis parsed successfully')
+    } catch (parseError) {
+      console.warn('⚠️ COVER LETTER API: Analysis parsing failed, using fallback')
+      // Fallback analysis if JSON parsing fails
+      analysis = {
+        strengths: ["Well-structured format", "Professional tone", "Relevant experience highlighted"],
+        improvements: ["Could include more specific metrics", "Consider industry-specific keywords"],
+        atsScore: 85,
+        keywordMatch: 80,
+        overallRating: "Good",
+        specificFeedback: "Your cover letter demonstrates good structure and professional communication. Consider adding more quantified achievements to strengthen your application."
       }
     }
 
-    console.log('✅ API response prepared successfully:', {
-      wordCount: response.metrics.wordCount,
-      matchScore: response.matchScore,
-      hasInsights: !!response.insights
-    })
-    
-    return NextResponse.json(response, { 
-      status: 200,
-      headers: {
-        'X-Processing-Time': processingTime.toString(),
-        'X-AI-Model': generationResult.metadata?.model || 'gpt-4',
-        'X-Word-Count': wordCount.toString()
-      }
+    console.log('🎉 COVER LETTER API: Cover letter generation completed successfully!')
+
+    return NextResponse.json({
+      coverLetter,
+      analysis,
+      wordCount: coverLetter.split(' ').length,
+      success: true
     })
 
   } catch (error) {
-    const processingTime = Date.now() - startTime
-    
-    console.error('❌ Cover letter generation API error:', {
+    console.error('❌ COVER LETTER API: Error occurred:', error)
+    console.error('❌ COVER LETTER API: Error details:', {
       message: error.message,
-      stack: error.stack,
-      processingTime
+      code: error.code,
+      type: error.type,
+      status: error.status
     })
-
-    // Determine error type and response
-    let statusCode = 500
-    let errorCode = 'INTERNAL_ERROR'
-    let errorMessage = 'An unexpected error occurred while generating your cover letter'
-
-    if (error.message.includes('OpenAI')) {
-      statusCode = 503
-      errorCode = 'AI_SERVICE_ERROR'
-      errorMessage = 'AI service is temporarily unavailable. Please try again in a few moments.'
-    } else if (error.message.includes('timeout')) {
-      statusCode = 408
-      errorCode = 'TIMEOUT_ERROR'  
-      errorMessage = 'Request timed out. Please try again.'
-    } else if (error.message.includes('rate limit')) {
-      statusCode = 429
-      errorCode = 'RATE_LIMIT_ERROR'
-      errorMessage = 'Too many requests. Please wait a moment before trying again.'
-    } else if (error.message.includes('quota')) {
-      statusCode = 503
-      errorCode = 'QUOTA_EXCEEDED'
-      errorMessage = 'AI service quota exceeded. Please try again later.'
-    }
-
-    // Fallback: Generate basic cover letter template
-    if (statusCode >= 500) {
-      console.log('🔄 Falling back to template generation...')
-      
-      try {
-        const fallbackCoverLetter = generateFallbackCoverLetter({
-          jobTitle,
-          companyName,
-          hiringManagerName,
-          resumeData,
-          userProfile
-        })
-        
-        return NextResponse.json({
-          success: true,
-          coverLetter: fallbackCoverLetter,
-          analysis: null,
-          insights: null,
-          matchScore: 0,
-          suggestions: [],
-          metadata: {
-            version: '2.0.0',
-            timestamp: new Date().toISOString(),
-            source: 'fallback',
-            processingTime
-          }
-        }, { status: 200 })
-        
-      } catch (fallbackError) {
-        console.error('❌ Fallback generation also failed:', fallbackError)
-      }
-    }
-
-    return NextResponse.json(
-      {
-        success: false,
-        error: errorMessage,
-        code: errorCode,
-        details: process.env.NODE_ENV === 'development' ? error.message : undefined,
-        metadata: {
-          processingTime,
-          timestamp: new Date().toISOString()
-        }
-      },
-      { 
-        status: statusCode,
-        headers: {
-          'X-Processing-Time': processingTime.toString(),
-          'X-Error-Code': errorCode
-        }
-      }
-    )
-  }
-}
-
-// Fallback cover letter generation
-function generateFallbackCoverLetter({ jobTitle, companyName, hiringManagerName, resumeData, userProfile }) {
-  const personalName = resumeData?.personal?.name || userProfile?.name || 'Candidate'
-  const managerName = hiringManagerName || 'Hiring Manager'
-  
-  return `Dear ${managerName},
-
-I am writing to express my strong interest in the ${jobTitle} position at ${companyName}. With my professional background and enthusiasm for this role, I am excited about the opportunity to contribute to your team.
-
-${resumeData?.experience?.length > 0 ? 
-`In my previous roles, I have developed valuable skills and experience that align well with this position. My background includes working with various technologies and contributing to successful project outcomes.` :
-'I am eager to bring my skills and dedication to this role and contribute to your company\'s continued success.'
-}
-
-I am particularly drawn to ${companyName} because of its reputation and commitment to excellence. I believe my skills and enthusiasm make me a strong candidate for this position.
-
-Thank you for considering my application. I look forward to discussing how I can contribute to your team.
-
-Sincerely,
-${personalName}`
-}
-
-export async function GET(request) {
-  try {
-    const { searchParams } = new URL(request.url)
-    const userId = searchParams.get('userId')
-
-    // Check if user is authenticated
-    const user = await authManager.getCurrentUser()
-    if (!user || (userId && user.id !== userId)) {
+    
+    if (error.code === 'insufficient_quota') {
+      console.error('❌ COVER LETTER API: Quota exceeded')
       return NextResponse.json(
-        { error: 'Unauthorized' },
+        { error: 'Claude API quota exceeded. Please check your billing.' },
+        { status: 429 }
+      )
+    }
+
+    if (error.code === 'invalid_api_key') {
+      console.error('❌ COVER LETTER API: Invalid API key')
+      return NextResponse.json(
+        { error: 'Invalid Claude API key. Please check your configuration.' },
         { status: 401 }
       )
     }
 
-    // Get user's cover letter history from analytics
-    const analytics = await authManager.getUserAnalytics()
-    const coverLetters = analytics.filter(item => item.action === 'cover_letter_created')
-
-    return NextResponse.json({
-      success: true,
-      coverLetters: coverLetters.map(item => ({
-        id: item.id,
-        jobTitle: item.metadata?.jobTitle || 'Unknown Position',
-        companyName: item.metadata?.companyName || 'Unknown Company',
-        templateStyle: item.metadata?.templateStyle || 'professional',
-        createdAt: item.timestamp
-      }))
-    })
-  } catch (error) {
-    console.error('Get cover letters error:', error)
+    console.error('❌ COVER LETTER API: Generic error, returning 500')
     return NextResponse.json(
-      { error: 'Internal server error' },
+      { error: 'Failed to generate cover letter. Please try again.' },
       { status: 500 }
     )
   }

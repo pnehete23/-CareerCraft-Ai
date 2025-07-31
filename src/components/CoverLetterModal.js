@@ -10,20 +10,12 @@ import {
   Mail, Phone, Globe, Users, Briefcase, ArrowRight, MessageSquare, Palette
 } from 'lucide-react'
 import { toast } from 'react-hot-toast'
-import { aiResumeServices } from '@/lib/ai-services'
+// Removed aiResumeServices import - now using API route directly
 import { authManager } from '@/lib/auth'
 import { performanceMonitor } from '@/lib/performance'
 import Button from '@/ui/Button'
 import DOMPurify from 'dompurify'
 import debounce from 'lodash/debounce'
-
-// Import jsPDF for PDF generation
-let jsPDF
-if (typeof window !== 'undefined') {
-  import('jspdf').then(module => {
-    jsPDF = module.default
-  }).catch(err => console.warn('jsPDF import failed:', err))
-}
 
 // Safe logger for production (no-op in prod, console in dev)
 const logger = process.env.NODE_ENV === 'development' ? console : { log: () => {}, warn: () => {}, error: () => {} }
@@ -165,9 +157,6 @@ const CoverLetterModal = React.memo(({
   const [industryFocus, setIndustryFocus] = useState('technology')
   
   const [generationResult, setGenerationResult] = useState(null)
-  const [showPreview, setShowPreview] = useState(false)
-  const [previewMode, setPreviewMode] = useState('edit') // 'edit' or 'preview'
-  
   const [wordCount, setWordCount] = useState(0)
   
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false)
@@ -282,7 +271,6 @@ const CoverLetterModal = React.memo(({
 
   useEffect(() => {
     setMounted(true)
-    return () => setMounted(false) // Cleanup on unmount
   }, [])
 
   useEffect(() => {
@@ -337,7 +325,6 @@ const CoverLetterModal = React.memo(({
   }, [])
 
   const generateCoverLetter = useCallback(async (retryCount = 0) => {
-    console.log('🚀 Starting cover letter generation...', { retryCount }) // Debug log
     const MAX_RETRIES = 3
     if (retryCount > MAX_RETRIES) {
       toast.error('Max retries exceeded. Using fallback.')
@@ -382,41 +369,32 @@ const CoverLetterModal = React.memo(({
       let result
       
       try {
-        // Call the API route instead of the AI service directly
+        // Call the cover letter API route
         const response = await fetch('/api/cover-letter', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
           },
           body: JSON.stringify({
-            // Job details
             jobTitle: jobInfo.title,
             companyName: jobInfo.company,
             jobDescription: jobInfo.description || `Position: ${jobInfo.title} at ${jobInfo.company}`,
-            jobLocation: jobDetails.location,
-            hiringManagerName: jobDetails.hiringManager,
-            companyInfo: DOMPurify.sanitize(jobDetails.info),
-            
-            // Resume data
-            resumeData: resumeData || {},
-            userProfile: userProfile || {},
-            
-            // AI preferences
+            resumeText: JSON.stringify(resumeData || {}),
             tone: selectedTone,
             length: selectedLength,
             focusAreas: focusAreas,
-            culturalContext: culturalContext
+            additionalInfo: `Cultural Context: ${culturalContext}. Include personalization: true. Include company research: true. Optimize for ATS: true.`
           })
         })
 
         if (!response.ok) {
           const errorData = await response.json()
-          throw new Error(errorData.message || 'Failed to generate cover letter')
+          throw new Error(errorData.error || 'Failed to generate cover letter')
         }
 
         result = await response.json()
       } catch (aiError) {
-        logger.warn('AI service failed, retrying:', aiError)
+        logger.warn('Cover letter API failed, retrying:', aiError)
         setTimeout(() => generateCoverLetter(retryCount + 1), 2000) // Delay retry
         return
       }
@@ -477,198 +455,27 @@ const CoverLetterModal = React.memo(({
 
   const copyToClipboard = async () => {
     try {
-      if (!coverLetter?.trim()) {
-        toast.error('No content to copy')
-        return
-      }
-      
-      if (navigator.clipboard && window.isSecureContext) {
-        await navigator.clipboard.writeText(coverLetter)
-        toast.success('📋 Cover letter copied to clipboard!')
-      } else {
-        // Fallback for older browsers or non-secure contexts
-        const textArea = document.createElement('textarea')
-        textArea.value = coverLetter
-        textArea.style.position = 'fixed'
-        textArea.style.left = '-999999px'
-        textArea.style.top = '-999999px'
-        document.body.appendChild(textArea)
-        textArea.focus()
-        textArea.select()
-        try {
-          document.execCommand('copy')
-          toast.success('📋 Cover letter copied to clipboard!')
-        } catch (fallbackError) {
-          throw new Error('Copy operation not supported')
-        } finally {
-          document.body.removeChild(textArea)
-        }
-      }
+      await navigator.clipboard.writeText(coverLetter)
+      toast.success('📋 Cover letter copied to clipboard!')
     } catch (error) {
       logger.error('Copy failed:', error)
-      toast.error('Failed to copy to clipboard. Please select and copy manually.')
+      toast.error('Failed to copy to clipboard')
     }
   }
 
   const downloadCoverLetter = () => {
     try {
-      if (!coverLetter?.trim()) {
-        toast.error('No content to download')
-        return
-      }
-      
-      const sanitizedTitle = (jobDetails.title || 'Cover_Letter').replace(/[^a-zA-Z0-9\-_]/g, '_')
-      const sanitizedCompany = (jobDetails.company || 'Company').replace(/[^a-zA-Z0-9\-_]/g, '_')
-      const filename = `Cover_Letter_${sanitizedTitle}_${sanitizedCompany}_${new Date().toISOString().split('T')[0]}.txt`
-      
       const element = document.createElement('a')
-      const file = new Blob([coverLetter], { type: 'text/plain;charset=utf-8' })
-      
-      if (window.navigator && window.navigator.msSaveOrOpenBlob) {
-        // IE/Edge support
-        window.navigator.msSaveOrOpenBlob(file, filename)
-      } else {
-        element.href = URL.createObjectURL(file)
-        element.download = filename
-        element.style.display = 'none'
-        document.body.appendChild(element)
-        element.click()
-        document.body.removeChild(element)
-        setTimeout(() => URL.revokeObjectURL(element.href), 1000) // Cleanup
-      }
-      
+      const file = new Blob([coverLetter], { type: 'text/plain' })
+      element.href = URL.createObjectURL(file)
+      element.download = `Cover_Letter_${jobDetails.title.replace(/\s+/g, '_')}_${jobDetails.company.replace(/\s+/g, '_')}.txt`
+      document.body.appendChild(element)
+      element.click()
+      document.body.removeChild(element)
       toast.success('📥 Cover letter downloaded!')
     } catch (error) {
       logger.error('Download failed:', error)
-      toast.error('Failed to download cover letter. Please copy and save manually.')
-    }
-  }
-
-  const downloadCoverLetterAsPDF = async () => {
-    try {
-      if (!coverLetter?.trim()) {
-        toast.error('No content to download as PDF')
-        return
-      }
-
-      if (!jsPDF) {
-        // Dynamic import if not already loaded
-        const module = await import('jspdf')
-        jsPDF = module.default
-      }
-
-      const pdf = new jsPDF({
-        orientation: 'portrait',
-        unit: 'mm',
-        format: 'a4',
-        putOnlyUsedFonts: true,
-        compress: true
-      })
-
-      // Page dimensions
-      const pageWidth = pdf.internal.pageSize.getWidth()
-      const pageHeight = pdf.internal.pageSize.getHeight()
-      const margin = 20
-      const maxWidth = pageWidth - (2 * margin)
-      
-      // Colors
-      const primaryColor = [41, 98, 255]
-      const textColor = [31, 41, 55]
-      const accentColor = [75, 85, 99]
-
-      let currentY = margin
-
-      // Header with gradient background
-      pdf.setFillColor(primaryColor[0], primaryColor[1], primaryColor[2])
-      pdf.rect(0, 0, pageWidth, 40, 'F')
-
-      // Title
-      pdf.setTextColor(255, 255, 255)
-      pdf.setFontSize(24)
-      pdf.setFont('helvetica', 'bold')
-      pdf.text('Cover Letter', margin, 25)
-
-      // Subtitle with job details
-      if (jobDetails.title && jobDetails.company) {
-        pdf.setFontSize(12)
-        pdf.setFont('helvetica', 'normal')
-        pdf.text(`${jobDetails.title} at ${jobDetails.company}`, margin, 35)
-      }
-
-      currentY = 55
-
-      // Date
-      pdf.setTextColor(accentColor[0], accentColor[1], accentColor[2])
-      pdf.setFontSize(10)
-      pdf.setFont('helvetica', 'normal')
-      const currentDate = new Date().toLocaleDateString('en-US', {
-        year: 'numeric',
-        month: 'long',
-        day: 'numeric'
-      })
-      pdf.text(`Generated on ${currentDate}`, margin, currentY)
-      currentY += 15
-
-      // Main content
-      pdf.setTextColor(textColor[0], textColor[1], textColor[2])
-      pdf.setFontSize(11)
-      pdf.setFont('helvetica', 'normal')
-
-      // Split text into paragraphs and format properly
-      const paragraphs = coverLetter.split('\n\n').filter(p => p.trim())
-      
-      for (let i = 0; i < paragraphs.length; i++) {
-        const paragraph = paragraphs[i].trim()
-        if (!paragraph) continue
-
-        // Word wrap for each paragraph
-        const lines = pdf.splitTextToSize(paragraph, maxWidth)
-        
-        // Check if we need a new page
-        if (currentY + (lines.length * 6) > pageHeight - margin) {
-          pdf.addPage()
-          currentY = margin
-        }
-
-        // Add paragraph
-        for (let j = 0; j < lines.length; j++) {
-          pdf.text(lines[j], margin, currentY)
-          currentY += 6
-        }
-        
-        // Add space between paragraphs
-        currentY += 4
-      }
-
-      // Footer
-      const footerY = pageHeight - 15
-      pdf.setTextColor(accentColor[0], accentColor[1], accentColor[2])
-      pdf.setFontSize(8)
-      pdf.setFont('helvetica', 'italic')
-      pdf.text('Generated by AI Cover Letter Generator - Resume Builder India', margin, footerY)
-
-      // Add metadata
-      pdf.setProperties({
-        title: `Cover Letter - ${jobDetails.title} at ${jobDetails.company}`,
-        subject: 'AI Generated Cover Letter',
-        author: resumeData?.personal?.name || userProfile?.full_name || 'Professional',
-        creator: 'Resume Builder India',
-        producer: 'jsPDF'
-      })
-
-      // Generate filename
-      const sanitizedTitle = (jobDetails.title || 'Cover_Letter').replace(/[^a-zA-Z0-9\-_]/g, '_')
-      const sanitizedCompany = (jobDetails.company || 'Company').replace(/[^a-zA-Z0-9\-_]/g, '_')
-      const filename = `Cover_Letter_${sanitizedTitle}_${sanitizedCompany}_${new Date().toISOString().split('T')[0]}.pdf`
-
-      // Save the PDF
-      pdf.save(filename)
-      
-      toast.success('📄 Professional PDF cover letter downloaded!')
-
-    } catch (error) {
-      logger.error('PDF generation failed:', error)
-      toast.error('Failed to generate PDF. Please try downloading as text instead.')
+      toast.error('Failed to download cover letter')
     }
   }
 
@@ -718,15 +525,10 @@ const CoverLetterModal = React.memo(({
   }, [])
 
   const debouncedHandleCoverLetterChange = useMemo(() => debounce((value) => {
-    try {
-      setCoverLetter(value)
-      const newWordCount = value.split(' ').filter(word => word.trim()).length
-      setWordCount(newWordCount)
-      setHasUnsavedChanges(true)
-    } catch (error) {
-      logger.warn('Error updating cover letter:', error)
-      setHasError(true)
-    }
+    setCoverLetter(value)
+    const newWordCount = value.split(' ').filter(word => word.trim()).length
+    setWordCount(newWordCount)
+    setHasUnsavedChanges(true)
   }, 300), []) // 300ms debounce
 
   const generateFallbackCoverLetter = useCallback(() => {
@@ -780,24 +582,9 @@ ${personalName}`
   const validateInputs = useCallback(() => {
     const errors = []
     
-    try {
-      if (!jobDetails.title?.trim()) errors.push('Job title is required')
-      if (!jobDetails.company?.trim()) errors.push('Company name is required')
-      if (jobDetails.title?.length > 200) errors.push('Job title too long (max 200 characters)')
-      if (jobDetails.company?.length > 200) errors.push('Company name too long (max 200 characters)')
-      if (jobDetails.description?.length > 10000) errors.push('Job description too long (max 10,000 characters)')
-      
-      // Sanitization check
-      if (jobDetails.title && jobDetails.title !== DOMPurify.sanitize(jobDetails.title)) {
-        errors.push('Job title contains invalid characters')
-      }
-      if (jobDetails.company && jobDetails.company !== DOMPurify.sanitize(jobDetails.company)) {
-        errors.push('Company name contains invalid characters')
-      }
-    } catch (error) {
-      logger.error('Validation error:', error)
-      errors.push('Validation failed due to system error')
-    }
+    if (!jobDetails.title?.trim()) errors.push('Job title is required')
+    if (!jobDetails.company?.trim()) errors.push('Company name is required')
+    if (jobDetails.description?.length > 5000) errors.push('Job description too long') // Edge case limit
     
     return errors
   }, [jobDetails])
@@ -835,7 +622,6 @@ ${personalName}`
                 }}
                 className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
                 aria-label="Try again"
-                suppressHydrationWarning={true}
               >
                 Try Again
               </Button>
@@ -844,7 +630,6 @@ ${personalName}`
                 variant="outline"
                 className="px-4 py-2"
                 aria-label="Close error modal"
-                suppressHydrationWarning={true}
               >
                 Close
               </Button>
@@ -965,14 +750,10 @@ ${personalName}`
                                 id="job-location"
                                 type="text"
                                 value={jobDetails.location}
-                                onChange={(e) => {
-                                  const sanitized = DOMPurify.sanitize(e.target.value.slice(0, 100)) // Limit length
-                                  setJobDetails(prev => ({ ...prev, location: sanitized }))
-                                }}
+                                onChange={(e) => setJobDetails(prev => ({ ...prev, location: DOMPurify.sanitize(e.target.value) }))}
                                 className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                                 placeholder="e.g., Bangalore, Mumbai"
                                 aria-required="false"
-                                maxLength={100}
                               />
                             </div>
                             <div>
@@ -983,14 +764,10 @@ ${personalName}`
                                 id="hiring-manager"
                                 type="text"
                                 value={jobDetails.hiringManager}
-                                onChange={(e) => {
-                                  const sanitized = DOMPurify.sanitize(e.target.value.slice(0, 100))
-                                  setJobDetails(prev => ({ ...prev, hiringManager: sanitized }))
-                                }}
+                                onChange={(e) => setJobDetails(prev => ({ ...prev, hiringManager: DOMPurify.sanitize(e.target.value) }))}
                                 className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                                 placeholder="e.g., Mr. Sharma"
                                 aria-required="false"
-                                maxLength={100}
                               />
                             </div>
                           </div>
@@ -1221,7 +998,6 @@ ${personalName}`
                           : 'bg-gray-300 text-gray-500 cursor-not-allowed'
                       }`}
                       aria-label="Generate cover letter"
-                      suppressHydrationWarning={true}
                     >
                       {isGenerating ? (
                         <>
@@ -1295,244 +1071,46 @@ ${personalName}`
                     <div className="lg:col-span-2 space-y-4">
                       <div className="flex items-center justify-between">
                         <h4 className="text-lg font-semibold text-gray-800">Your Cover Letter</h4>
-                        <div className="flex items-center space-x-3">
-                          {/* Preview Toggle */}
-                          <div className="flex items-center bg-gray-100 rounded-lg p-1">
-                            <button
-                              onClick={() => setPreviewMode('edit')}
-                              className={`px-3 py-1 text-sm rounded-md transition-all ${
-                                previewMode === 'edit'
-                                  ? 'bg-white text-blue-600 shadow-sm'
-                                  : 'text-gray-600 hover:text-gray-800'
-                              }`}
-                            >
-                              <Edit3 className="w-4 h-4 inline mr-1" />
-                              Edit
-                            </button>
-                            <button
-                              onClick={() => setPreviewMode('preview')}
-                              className={`px-3 py-1 text-sm rounded-md transition-all ${
-                                previewMode === 'preview'
-                                  ? 'bg-white text-blue-600 shadow-sm'
-                                  : 'text-gray-600 hover:text-gray-800'
-                              }`}
-                            >
-                              <Eye className="w-4 h-4 inline mr-1" />
-                              Preview
-                            </button>
-                          </div>
-                          
-                          {/* Action Buttons */}
-                          <div className="flex space-x-2">
-                            <Button
-                              onClick={copyToClipboard}
-                              variant="outline"
-                              className="flex items-center space-x-2 text-sm"
-                              size="sm"
-                              aria-label="Copy cover letter"
-                              suppressHydrationWarning={true}
-                            >
-                              <Copy className="w-4 h-4" aria-hidden="true" />
-                              <span>Copy</span>
-                            </Button>
-                            <Button
-                              onClick={downloadCoverLetter}
-                              variant="outline"
-                              className="flex items-center space-x-2 text-sm"
-                              size="sm"
-                              aria-label="Download as text"
-                              suppressHydrationWarning={true}
-                            >
-                              <Download className="w-4 h-4" aria-hidden="true" />
-                              <span>TXT</span>
-                            </Button>
-                            <Button
-                              onClick={downloadCoverLetterAsPDF}
-                              className="flex items-center space-x-2 bg-red-600 hover:bg-red-700 text-white text-sm"
-                              size="sm"
-                              aria-label="Download as PDF"
-                              suppressHydrationWarning={true}
-                            >
-                              <FileText className="w-4 h-4" aria-hidden="true" />
-                              <span>PDF</span>
-                            </Button>
-                          </div>
+                        <div className="flex space-x-2">
+                          <Button
+                            onClick={copyToClipboard}
+                            variant="outline"
+                            className="flex items-center space-x-2"
+                            size="sm"
+                            aria-label="Copy cover letter"
+                          >
+                            <Copy className="w-4 h-4" aria-hidden="true" />
+                            <span>Copy</span>
+                          </Button>
+                          <Button
+                            onClick={downloadCoverLetter}
+                            variant="outline"
+                            className="flex items-center space-x-2"
+                            size="sm"
+                            aria-label="Download cover letter"
+                          >
+                            <Download className="w-4 h-4" aria-hidden="true" />
+                            <span>Download</span>
+                          </Button>
                         </div>
                       </div>
                       
                       <div className="relative">
-                        {previewMode === 'edit' ? (
-                          <>
-                            <textarea
-                              ref={textareaRef}
-                              value={coverLetter}
-                              onChange={(e) => debouncedHandleCoverLetterChange(e.target.value)}
-                              className="w-full h-96 px-4 py-4 border-2 border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 resize-none font-serif text-base leading-relaxed shadow-inner bg-white"
-                              placeholder="Your AI-generated cover letter will appear here..."
-                              aria-label="Edit cover letter"
-                            />
-                            <div className="absolute bottom-3 right-3 bg-white bg-opacity-90 px-3 py-1 rounded-full text-xs text-gray-500 shadow-md">
-                              {wordCount} words
-                            </div>
-                          </>
-                        ) : (
-                          <div className="h-96 border-2 border-gray-300 rounded-xl bg-white shadow-inner overflow-y-auto">
-                            <div className="p-6 font-serif text-base leading-relaxed">
-                              {/* PDF-style preview */}
-                              <div className="max-w-2xl mx-auto bg-white">
-                                {/* Header */}
-                                <div className="text-center mb-8">
-                                  <h1 className="text-2xl font-bold text-gray-800 mb-2">Cover Letter</h1>
-                                  {jobDetails.title && jobDetails.company && (
-                                    <p className="text-lg text-gray-600">
-                                      {jobDetails.title} at {jobDetails.company}
-                                    </p>
-                                  )}
-                                  <p className="text-sm text-gray-500 mt-2">
-                                    {new Date().toLocaleDateString('en-US', {
-                                      year: 'numeric',
-                                      month: 'long',
-                                      day: 'numeric'
-                                    })}
-                                  </p>
-                                </div>
-                                
-                                {/* Content */}
-                                <div className="space-y-4 text-gray-800">
-                                  {coverLetter.split('\n\n').filter(p => p.trim()).map((paragraph, index) => (
-                                    <p key={index} className="text-justify leading-relaxed">
-                                      {paragraph.trim()}
-                                    </p>
-                                  ))}
-                                </div>
-                              </div>
-                            </div>
-                            <div className="absolute bottom-3 right-3 bg-white bg-opacity-90 px-3 py-1 rounded-full text-xs text-gray-500 shadow-md">
-                              PDF Preview • {wordCount} words
-                            </div>
-                          </div>
-                        )}
+                        <textarea
+                          ref={textareaRef}
+                          value={coverLetter}
+                          onChange={(e) => debouncedHandleCoverLetterChange(e.target.value)}
+                          className="w-full h-96 px-4 py-4 border-2 border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 resize-none font-serif text-base leading-relaxed shadow-inner"
+                          placeholder="Your AI-generated cover letter will appear here..."
+                          aria-label="Edit cover letter"
+                        />
+                        <div className="absolute bottom-3 right-3 bg-white bg-opacity-90 px-2 py-1 rounded text-xs text-gray-500 shadow">
+                          {wordCount} words
+                        </div>
                       </div>
                     </div>
 
-                    {/* Enhanced Sidebar */}
-                    <div className="lg:col-span-1 space-y-6">
-                      {/* Quick Stats */}
-                      <div className="bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200 rounded-xl p-4 shadow-sm">
-                        <h5 className="font-semibold text-gray-800 mb-3 flex items-center">
-                          <TrendingUp className="w-4 h-4 mr-2 text-blue-600" aria-hidden="true" />
-                          Quick Stats
-                        </h5>
-                        <div className="space-y-2">
-                          <div className="flex justify-between text-sm">
-                            <span className="text-gray-600">Word Count:</span>
-                            <span className="font-medium text-gray-800">{wordCount}</span>
-                          </div>
-                          <div className="flex justify-between text-sm">
-                            <span className="text-gray-600">Characters:</span>
-                            <span className="font-medium text-gray-800">{coverLetter.length}</span>
-                          </div>
-                          <div className="flex justify-between text-sm">
-                            <span className="text-gray-600">Paragraphs:</span>
-                            <span className="font-medium text-gray-800">
-                              {coverLetter.split('\n\n').filter(p => p.trim()).length}
-                            </span>
-                          </div>
-                          <div className="flex justify-between text-sm">
-                            <span className="text-gray-600">Reading Time:</span>
-                            <span className="font-medium text-gray-800">
-                              {Math.ceil(wordCount / 200)} min
-                            </span>
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Cover Letter Settings */}
-                      <div className="bg-white border border-gray-200 rounded-xl p-4 shadow-sm">
-                        <h5 className="font-semibold text-gray-800 mb-3 flex items-center">
-                          <Palette className="w-4 h-4 mr-2 text-indigo-600" aria-hidden="true" />
-                          Settings
-                        </h5>
-                        <div className="space-y-3">
-                          <div>
-                            <label className="text-xs font-medium text-gray-600 uppercase tracking-wide">
-                              Tone: {selectedTone}
-                            </label>
-                            <div className="mt-1 flex flex-wrap gap-1">
-                              {['professional', 'enthusiastic', 'confident', 'friendly'].map((tone) => (
-                                <span
-                                  key={tone}
-                                  className={`px-2 py-1 text-xs rounded-full ${
-                                    selectedTone === tone
-                                      ? 'bg-blue-100 text-blue-800 border border-blue-200'
-                                      : 'bg-gray-100 text-gray-600'
-                                  }`}
-                                >
-                                  {tone}
-                                </span>
-                              ))}
-                            </div>
-                          </div>
-                          <div>
-                            <label className="text-xs font-medium text-gray-600 uppercase tracking-wide">
-                              Length: {selectedLength}
-                            </label>
-                            <div className="mt-1 flex gap-1">
-                              {['short', 'medium', 'long'].map((length) => (
-                                <span
-                                  key={length}
-                                  className={`px-2 py-1 text-xs rounded-full ${
-                                    selectedLength === length
-                                      ? 'bg-green-100 text-green-800 border border-green-200'
-                                      : 'bg-gray-100 text-gray-600'
-                                  }`}
-                                >
-                                  {length}
-                                </span>
-                              ))}
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Job Details Summary */}
-                      {(jobDetails.title || jobDetails.company) && (
-                        <div className="bg-white border border-gray-200 rounded-xl p-4 shadow-sm">
-                          <h5 className="font-semibold text-gray-800 mb-3 flex items-center">
-                            <Briefcase className="w-4 h-4 mr-2 text-purple-600" aria-hidden="true" />
-                            Target Position
-                          </h5>
-                          <div className="space-y-2">
-                            {jobDetails.title && (
-                              <div className="flex items-center space-x-2">
-                                <span className="text-xs px-2 py-1 bg-purple-100 text-purple-800 rounded-full">
-                                  Role
-                                </span>
-                                <span className="text-sm font-medium text-gray-800">{jobDetails.title}</span>
-                              </div>
-                            )}
-                            {jobDetails.company && (
-                              <div className="flex items-center space-x-2">
-                                <span className="text-xs px-2 py-1 bg-blue-100 text-blue-800 rounded-full">
-                                  Company
-                                </span>
-                                <span className="text-sm font-medium text-gray-800">{jobDetails.company}</span>
-                              </div>
-                            )}
-                            {jobDetails.requirements && (
-                              <div className="mt-2">
-                                <span className="text-xs font-medium text-gray-600 uppercase tracking-wide">
-                                  Key Requirements
-                                </span>
-                                <p className="text-xs text-gray-600 mt-1 line-clamp-3">
-                                  {jobDetails.requirements.substring(0, 120)}...
-                                </p>
-                              </div>
-                            )}
-                          </div>
-                        </div>
-                      )}
-
+                    <div className="space-y-6">
                       {aiInsights && (
                         <>
                           {aiInsights.strengthsHighlighted?.length > 0 && (
@@ -1542,17 +1120,12 @@ ${personalName}`
                                 Strengths Highlighted
                               </h5>
                               <ul className="space-y-1">
-                                {aiInsights.strengthsHighlighted.slice(0, 3).map((strength, index) => (
+                                {aiInsights.strengthsHighlighted.map((strength, index) => (
                                   <li key={index} className="flex items-start space-x-2 text-sm">
                                     <CheckCircle className="w-3 h-3 text-green-500 mt-1 flex-shrink-0" aria-hidden="true" />
                                     <span className="text-gray-700">{strength}</span>
                                   </li>
                                 ))}
-                                {aiInsights.strengthsHighlighted.length > 3 && (
-                                  <li className="text-xs text-gray-500 mt-2">
-                                    +{aiInsights.strengthsHighlighted.length - 3} more strengths
-                                  </li>
-                                )}
                               </ul>
                             </div>
                           )}
@@ -1564,7 +1137,7 @@ ${personalName}`
                                 Keywords Included
                               </h5>
                               <div className="flex flex-wrap gap-2">
-                                {aiInsights.keywordsUsed.slice(0, 6).map((keyword, index) => (
+                                {aiInsights.keywordsUsed.map((keyword, index) => (
                                   <span
                                     key={index}
                                     className="px-2 py-1 bg-blue-100 text-blue-800 rounded text-xs font-medium"
@@ -1572,11 +1145,6 @@ ${personalName}`
                                     {keyword}
                                   </span>
                                 ))}
-                                {aiInsights.keywordsUsed.length > 6 && (
-                                  <span className="text-xs text-gray-500">
-                                    +{aiInsights.keywordsUsed.length - 6} more
-                                  </span>
-                                )}
                               </div>
                             </div>
                           )}
@@ -1617,17 +1185,12 @@ ${personalName}`
                                 Suggestions
                               </h5>
                               <ul className="space-y-2">
-                                {aiInsights.improvementSuggestions.slice(0, 2).map((suggestion, index) => (
+                                {aiInsights.improvementSuggestions.map((suggestion, index) => (
                                   <li key={index} className="flex items-start space-x-2 text-sm">
                                     <Info className="w-3 h-3 text-yellow-500 mt-1 flex-shrink-0" aria-hidden="true" />
                                     <span className="text-gray-700">{suggestion}</span>
                                   </li>
                                 ))}
-                                {aiInsights.improvementSuggestions.length > 2 && (
-                                  <li className="text-xs text-gray-500 mt-2">
-                                    +{aiInsights.improvementSuggestions.length - 2} more suggestions
-                                  </li>
-                                )}
                               </ul>
                             </div>
                           )}
@@ -1642,7 +1205,6 @@ ${personalName}`
                       disabled={isSaving}
                       className="bg-gradient-to-r from-green-600 to-blue-600 hover:from-green-700 hover:to-blue-700 text-white px-8 py-3 rounded-xl flex items-center space-x-2 shadow-md hover:shadow-lg"
                       aria-label="Save cover letter"
-                      suppressHydrationWarning={true}
                     >
                       {isSaving ? (
                         <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" />
@@ -1658,7 +1220,6 @@ ${personalName}`
                         variant="outline"
                         className="border-gray-300 text-gray-700 px-6 py-3 rounded-xl hover:border-blue-400 hover:text-blue-600 shadow-sm"
                         aria-label="Generate new letter"
-                        suppressHydrationWarning={true}
                       >
                         <RefreshCw className="w-4 h-4 mr-2" aria-hidden="true" />
                         New Letter
@@ -1669,7 +1230,6 @@ ${personalName}`
                         variant="outline"
                         className="border-gray-300 text-gray-700 px-6 py-3 rounded-xl hover:border-gray-400 shadow-sm"
                         aria-label="Close modal"
-                        suppressHydrationWarning={true}
                       >
                         Close
                       </Button>
@@ -1695,10 +1255,7 @@ CoverLetterModal.propTypes = {
   userProfile: PropTypes.object
 }
 
-CoverLetterModal.defaultProps = {
-  resumeData: {},
-  userProfile: null
-}
+
 
 export default CoverLetterModal
 

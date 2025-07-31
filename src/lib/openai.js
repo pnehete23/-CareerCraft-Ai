@@ -4,8 +4,9 @@ import OpenAI from 'openai'
 const apiKey = process.env.OPENAI_API_KEY || process.env.NEXT_PUBLIC_OPENAI_API_KEY
 
 if (!apiKey) {
-  console.error('OpenAI API Key not found. Please check your .env.local file.')
-  console.error('Looking for: OPENAI_API_KEY or NEXT_PUBLIC_OPENAI_API_KEY')
+  console.warn('⚠️ OpenAI API Key not found. Please check your .env.local file.')
+  console.warn('Looking for: OPENAI_API_KEY or NEXT_PUBLIC_OPENAI_API_KEY')
+  console.warn('Create a .env.local file in the root directory with your OpenAI API key')
 }
 
 // Only initialize OpenAI on server-side (Node.js environment)

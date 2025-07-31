@@ -251,31 +251,30 @@ const ResumeUpskillModal = ({ isOpen, onClose, onResumeUploaded }) => {
     try {
       const arrayBuffer = await file.arrayBuffer();
       
-      // Strategy 1: Try basic PDF text extraction (without pdfjs-dist dependency)
+      // Strategy 1: Try PDF.js for modern PDFs
       try {
-        setProcessingMessage('📄 Extracting text with enhanced parser...');
+        const pdfjs = await import('pdfjs-dist');
+        pdfjs.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.js'; // Ensure this file is in public/
         
-        // Convert ArrayBuffer to text using multiple strategies
-        const uint8Array = new Uint8Array(arrayBuffer);
+        setProcessingMessage('📄 Extracting text with advanced PDF parser...');
         
-        // Try UTF-8 decoding with text patterns
-        const decoder = new TextDecoder('utf-8', { ignoreBOM: true });
-        const rawText = decoder.decode(uint8Array);
+        const pdf = await pdfjs.getDocument(arrayBuffer).promise;
+        let fullText = '';
         
-        // Extract readable text patterns from PDF binary
-        const textPatterns = rawText.match(/[A-Za-z][A-Za-z0-9\s.,;:!?'"()-]{15,}/g) || [];
-        const extractedText = textPatterns
-          .filter(text => text.length > 20)
-          .join(' ')
-          .replace(/\s+/g, ' ')
-          .trim();
-        
-        if (extractedText.length > 200) {
-          setProcessingMessage('✅ PDF content extracted successfully');
-          return extractedText;
+        for (let i = 1; i <= Math.min(pdf.numPages, 10); i++) {
+          const page = await pdf.getPage(i);
+          const textContent = await page.getTextContent();
+          const pageText = textContent.items
+            .map(item => item.str)
+            .join(' ')
+            .replace(/\s+/g, ' ')
+            .trim();
+          fullText += pageText + '\n\n';
         }
         
-        throw new Error('Insufficient text extracted from PDF');
+        if (fullText.length > 100) {
+          return fullText.trim();
+        }
       } catch (pdfError) {
         // Suppress console in production; use logging service if available
         if (process.env.NODE_ENV !== 'production') {

@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { Download, FileText, Sparkles, Loader2, CheckCircle, AlertCircle, Eye, Star, Target, X, Lightbulb, RefreshCw } from 'lucide-react'
+import { Download, FileText, Sparkles, Loader2, CheckCircle, AlertCircle, Eye, Star, Target, X, Lightbulb, RefreshCw, Brain } from 'lucide-react'
 import Button from '@/ui/Button'
 import TextArea from '@/ui/TextArea'
 import Select from '@/ui/Select'
@@ -17,6 +17,8 @@ export default function LaTeXResumeGenerator({ userData, onClose }) {
   const [enhancedResumeData, setEnhancedResumeData] = useState(null)
   const [isDownloading, setIsDownloading] = useState(false)
   const [previewMode, setPreviewMode] = useState('latex')
+  const [uploadedResumeText, setUploadedResumeText] = useState('')
+  const [isProcessingFile, setIsProcessingFile] = useState(false)
 
   const templateOptions = [
     { 
@@ -147,10 +149,10 @@ export default function LaTeXResumeGenerator({ userData, onClose }) {
       'design': 'creative',
       'marketing': 'creative',
       'finance': 'classic',
-      'consulting': 'classic',
-      'management': 'minimal'
-    }
-    return templateMap[role] || 'modern'
+              'consulting': 'classic',
+        'management': 'minimal'
+      }
+      return templateMap[role] || 'modern'
   }
 
   // Enhanced Resume Data Generator
@@ -500,37 +502,77 @@ ${project.description || 'Project description'}\\\\
   }
 
   const handleGenerateResume = async () => {
+    console.log('🔥 LATEX GENERATOR: Starting LaTeX generation...')
+    console.log('📝 LATEX GENERATOR: User data:', userData)
+    console.log('📝 LATEX GENERATOR: Job description:', jobDescription)
+    
     if (!jobDescription.trim()) {
+      console.error('❌ LATEX GENERATOR: No job description provided')
       toast.error('Please enter a job description for AI optimization')
       return
+    }
+
+    // Check if we have either user data or can extract from job description
+    if (!userData || !userData.personalInfo?.name) {
+      if (!jobDescription.trim()) {
+        console.error('❌ LATEX GENERATOR: No user data or job description provided')
+        toast.error('Please either create a resume first or provide a job description for AI analysis')
+        return
+      }
+      
+      // Use AI to create a template resume based on job description
+      console.log('🤖 LATEX GENERATOR: Using AI to generate resume from job description...')
+      toast('🤖 AI is analyzing the job description to create your resume template…', { icon: '🤖' })
     }
 
     setIsGenerating(true)
 
     try {
-      // Analyze job description
-      const analysis = analyzeJobDescription(jobDescription)
-      setAnalysisResults(analysis)
+      console.log('📤 LATEX GENERATOR: Sending request to /api/generate-latex...')
+      
+      // Call AI API to generate LaTeX code
+      const response = await fetch('/api/generate-latex', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          resumeData: userData || {},
+          jobDescription: jobDescription,
+          template: selectedTemplate,
+          enhancementLevel: 'professional',
+          uploadedResumeText: uploadedResumeText,
+          useAIExtraction: !hasUserData
+        })
+      })
 
-      // Auto-select recommended template if not manually chosen
-      if (analysis?.recommendedTemplate && analysis.recommendedTemplate !== selectedTemplate) {
-        setSelectedTemplate(analysis.recommendedTemplate)
-        toast.info(`Switched to ${analysis.recommendedTemplate} template - optimal for this role`)
+      console.log('📥 LATEX GENERATOR: Response status:', response.status)
+      console.log('📥 LATEX GENERATOR: Response OK:', response.ok)
+
+      if (!response.ok) {
+        console.error('❌ LATEX GENERATOR: Response not OK')
+        const errorData = await response.json()
+        console.error('❌ LATEX GENERATOR: Error data:', errorData)
+        throw new Error(errorData.error || 'Failed to generate LaTeX code')
       }
 
-      // Enhance resume data
-      const enhancedData = enhanceResumeData(userData, analysis)
-      setEnhancedResumeData(enhancedData)
+      console.log('✅ LATEX GENERATOR: Response OK, parsing data...')
+      const result = await response.json()
+      console.log('📄 LATEX GENERATOR: Received result:', result)
 
-      // Generate LaTeX code
-      const latexCode = generateLatexCode(enhancedData, selectedTemplate, analysis)
-      setGeneratedLatex(latexCode)
-
-      toast.success('🎉 AI-optimized LaTeX resume generated successfully!')
+      if (result.success) {
+        setGeneratedLatex(result.latexCode)
+        setAnalysisResults(result.analysis)
+        console.log('✅ LATEX GENERATOR: LaTeX code set successfully')
+        toast.success('🎉 FRIDAY has generated your AI-optimized LaTeX resume!')
+      } else {
+        throw new Error(result.error || 'Failed to generate LaTeX code')
+      }
 
     } catch (error) {
-      toast.error('Failed to generate resume: ' + error.message)
-      console.error('Resume generation error:', error)
+      console.error('❌ LATEX GENERATOR: Generation error:', error)
+      console.error('❌ LATEX GENERATOR: Error message:', error.message)
+      toast.error('Generation failed: ' + error.message)
     } finally {
       setIsGenerating(false)
     }
@@ -544,17 +586,52 @@ ${project.description || 'Project description'}\\\\
 
     setIsDownloading(true)
     try {
-      // In production, this would call a backend service to compile LaTeX
-      toast.info('🔄 Compiling LaTeX to PDF... (This would use a LaTeX compilation service)')
+      toast('🔄 Converting LaTeX to PDF…', { icon: '🔄' })
       
-      // Simulate PDF generation
-      setTimeout(() => {
-        toast.success('📄 PDF compilation complete! Download would start in production.')
-        setIsDownloading(false)
-      }, 2000)
+      const response = await fetch('/api/latex-to-pdf', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          latexCode: generatedLatex,
+          fileName: `${userData?.personalInfo?.fullName?.replace(/\s+/g, '_') || 'resume'}_${selectedTemplate}`
+        })
+      })
+
+      if (!response.ok) {
+        throw new Error('PDF conversion failed')
+      }
+
+      const result = await response.json()
+      
+      if (result.success) {
+        // For now, download the LaTeX file and show HTML preview
+        const blob = new Blob([result.latexCode], { type: 'text/plain' })
+        const url = URL.createObjectURL(blob)
+        const a = document.createElement('a')
+        a.href = url
+        a.download = result.fileName
+        document.body.appendChild(a)
+        a.click()
+        document.body.removeChild(a)
+        URL.revokeObjectURL(url)
+
+        toast.success('📄 LaTeX file downloaded! Upload to Overleaf to compile to PDF.')
+        
+        // Open HTML preview in new tab
+        const previewWindow = window.open()
+        previewWindow.document.write(result.htmlPreview)
+        previewWindow.document.close()
+        
+      } else {
+        throw new Error(result.error || 'PDF conversion failed')
+      }
 
     } catch (error) {
-      toast.error('PDF generation failed: ' + error.message)
+      console.error('PDF conversion error:', error)
+      toast.error('PDF conversion failed: ' + error.message)
+    } finally {
       setIsDownloading(false)
     }
   }
@@ -617,11 +694,39 @@ ${project.description || 'Project description'}\\\\
       if (analysis?.recommendedTemplate && analysis.recommendedTemplate !== selectedTemplate) {
         const template = templateOptions.find(t => t.value === analysis.recommendedTemplate)
         if (template) {
-          toast.info(`💡 ${template.label} template recommended for this role`, { duration: 3000 })
+          toast(`💡 ${template.label} template recommended for this role`, { icon: '💡', duration: 3000 })
         }
       }
     }
   }, [jobDescription])
+
+  // Handle file upload for resume extraction
+  const handleFileUpload = async (event) => {
+    const file = event.target.files[0]
+    if (!file) return
+
+    setIsProcessingFile(true)
+    try {
+      const text = await new Promise((resolve, reject) => {
+        const reader = new FileReader()
+        reader.onload = (e) => resolve(e.target.result)
+        reader.onerror = reject
+        reader.readAsText(file)
+      })
+
+      setUploadedResumeText(text)
+      toast.success('📄 Resume uploaded! AI will extract information during generation.')
+    } catch (error) {
+      console.error('File upload error:', error)
+      toast.error('Failed to read file. Please try again.')
+    } finally {
+      setIsProcessingFile(false)
+    }
+  }
+
+  // Show welcome screen if no user data - but allow AI extraction from job description
+  const hasUserData = userData && userData.personalInfo?.name
+  const showWelcomeScreen = !hasUserData && !jobDescription.trim() && !uploadedResumeText
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
@@ -671,6 +776,92 @@ ${project.description || 'Project description'}\\\\
             </div>
           </div>
 
+          {/* Welcome Screen for New Users */}
+          {showWelcomeScreen && (
+            <div className="bg-gradient-to-br from-blue-50 to-purple-50 border-2 border-dashed border-blue-300 rounded-2xl p-8 text-center">
+              <div className="max-w-2xl mx-auto space-y-6">
+                <div className="flex justify-center">
+                  <div className="bg-gradient-to-r from-blue-500 to-purple-600 p-4 rounded-full">
+                    <Brain className="w-12 h-12 text-white" />
+                  </div>
+                </div>
+                <div>
+                  <h3 className="text-2xl font-bold text-gray-900 mb-3">AI-Powered Resume Generation</h3>
+                  <p className="text-gray-600 mb-6">
+                    Don't have resume data? No problem! Our AI can create a professional resume using:
+                  </p>
+                </div>
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  {/* Job Description Option */}
+                  <div className="bg-white p-6 rounded-xl shadow-sm border border-blue-200">
+                    <div className="flex items-center justify-center mb-4">
+                      <Target className="w-8 h-8 text-blue-600" />
+                    </div>
+                    <h4 className="font-semibold text-gray-900 mb-2">Job Description Analysis</h4>
+                    <p className="text-sm text-gray-600 mb-4">
+                      Paste a job description and our AI will create a tailored resume with relevant skills and experience.
+                    </p>
+                    <Button 
+                      onClick={() => document.querySelector('#jobDescTextArea')?.focus()}
+                      className="w-full bg-blue-600 hover:bg-blue-700 text-white"
+                    >
+                      Add Job Description
+                    </Button>
+                  </div>
+
+                  {/* File Upload Option */}
+                  <div className="bg-white p-6 rounded-xl shadow-sm border border-purple-200">
+                    <div className="flex items-center justify-center mb-4">
+                      <FileText className="w-8 h-8 text-purple-600" />
+                    </div>
+                    <h4 className="font-semibold text-gray-900 mb-2">Upload Existing Resume</h4>
+                    <p className="text-sm text-gray-600 mb-4">
+                      Upload your current resume (TXT format) and AI will extract and enhance the information.
+                    </p>
+                    <label className="w-full">
+                      <Button 
+                        as="div"
+                        className="w-full bg-purple-600 hover:bg-purple-700 text-white cursor-pointer"
+                      >
+                        {isProcessingFile ? (
+                          <>
+                            <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                            Processing...
+                          </>
+                        ) : (
+                          <>
+                            <Download className="w-4 h-4 mr-2" />
+                            Upload Resume (.txt)
+                          </>
+                        )}
+                      </Button>
+                      <input
+                        type="file"
+                        accept=".txt,.doc,.docx"
+                        onChange={handleFileUpload}
+                        className="hidden"
+                        disabled={isProcessingFile}
+                      />
+                    </label>
+                  </div>
+                </div>
+
+                {uploadedResumeText && (
+                  <div className="bg-green-50 border border-green-200 rounded-lg p-4">
+                    <div className="flex items-center space-x-2 text-green-800">
+                      <CheckCircle className="w-5 h-5" />
+                      <span className="font-medium">Resume uploaded successfully!</span>
+                    </div>
+                    <p className="text-green-700 text-sm mt-1">
+                      {uploadedResumeText.length} characters extracted. Ready for AI enhancement.
+                    </p>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
             
             {/* Input Section */}
@@ -683,6 +874,7 @@ ${project.description || 'Project description'}\\\\
                   <span>Job Description Analysis</span>
                 </label>
                 <TextArea
+                  id="jobDescTextArea"
                   value={jobDescription}
                   onChange={(e) => setJobDescription(e.target.value)}
                   placeholder="Paste the complete job description here. Our AI will analyze requirements, extract keywords, and optimize your resume automatically...

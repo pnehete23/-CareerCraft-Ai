@@ -1,63 +1,73 @@
 import { NextResponse } from 'next/server'
-import { openai, checkAvailableModels, MODELS } from '@/lib/openai'
+import Anthropic from '@anthropic-ai/sdk'
 
 export async function GET() {
   try {
-    // First check if OpenAI is initialized
-    if (!openai) {
-      return NextResponse.json({
-        error: 'OpenAI not initialized - check API key configuration',
-        hasApiKey: !!process.env.OPENAI_API_KEY,
-        keyPreview: process.env.OPENAI_API_KEY ? 
-          process.env.OPENAI_API_KEY.substring(0, 10) + '...' : 
-          'Not found'
-      }, { status: 500 })
+    // Check API key
+    const apiKey = process.env.CLAUDE_API_KEY
+    if (!apiKey) {
+      return NextResponse.json(
+        { error: 'Claude API key not found in environment variables' },
+        { status: 503 }
+      )
     }
 
-    // Check available models
-    const modelCheck = await checkAvailableModels()
-    
-    if (modelCheck.error) {
-      return NextResponse.json({
-        error: 'Failed to fetch models',
-        details: modelCheck.error
-      }, { status: 500 })
-    }
+    console.log('🔑 Claude API Key found:', apiKey.substring(0, 10) + '...')
 
-    // Test a simple completion
-    try {
-      const testCompletion = await openai.chat.completions.create({
-        model: MODELS.GPT4_MINI,
-        messages: [
-          {
-            role: 'user',
-            content: 'Say "Hello, OpenAI connection is working!" in exactly 5 words.'
-          }
-        ],
-        max_tokens: 20
-      })
+    // Initialize Claude
+    const claude = new Anthropic({
+      apiKey: apiKey,
+    })
 
-      return NextResponse.json({
-        success: true,
-        availableModels: modelCheck.models,
-        testResponse: testCompletion.choices[0].message.content,
-        modelUsed: testCompletion.model,
-        usage: testCompletion.usage
-      })
-    } catch (completionError) {
-      return NextResponse.json({
-        error: 'Completion test failed',
-        details: completionError.message,
-        status: completionError.status,
-        availableModels: modelCheck.models
-      }, { status: 500 })
-    }
+    console.log('🚀 Testing Claude connection...')
+
+    // Test with a simple request
+    const response = await claude.messages.create({
+      model: 'claude-3-5-sonnet-20241022',
+      max_tokens: 50,
+      temperature: 0.3,
+      messages: [{
+        role: 'user',
+        content: 'Say "Claude connection successful!" in exactly 5 words.'
+      }]
+    })
+
+    const responseText = response.content[0]?.text
+
+    console.log('✅ Claude response:', responseText)
+
+    return NextResponse.json({
+      success: true,
+      message: 'Claude API is working correctly',
+      response: responseText,
+      model: response.model,
+      usage: response.usage
+    })
 
   } catch (error) {
-    return NextResponse.json({
-      error: 'OpenAI test failed',
-      message: error.message,
-      status: error.status
-    }, { status: 500 })
+    console.error('❌ Claude test error:', error)
+    
+    if (error.status === 429) {
+      return NextResponse.json(
+        { error: 'Claude API quota exceeded. Please check your billing.' },
+        { status: 429 }
+      )
+    }
+
+    if (error.status === 401) {
+      return NextResponse.json(
+        { error: 'Invalid Claude API key. Please check your configuration.' },
+        { status: 401 }
+      )
+    }
+
+    return NextResponse.json(
+      { 
+        error: 'Claude API test failed',
+        details: error.message,
+        status: error.status
+      },
+      { status: 500 }
+    )
   }
 }

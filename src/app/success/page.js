@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react'
 import { useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { CheckCircle, Download, Mail, Star, ArrowRight, Share2 } from 'lucide-react'
-import Button from '@/components/ui/Button'
+import Button from '@/ui/Button'
 
 export default function SuccessPage() {
   const [orderDetails, setOrderDetails] = useState(null)
