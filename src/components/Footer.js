@@ -13,6 +13,7 @@ import {
   Sparkles,
   Heart,
   Shield,
+  Star,
   ArrowRight,
   Send,
   CheckCircle,
@@ -25,8 +26,7 @@ import {
   Target,
   TrendingUp,
   Clock,
-  ExternalLink,
-  Star
+  ExternalLink
 } from 'lucide-react'
 import { motion, useInView } from 'framer-motion'
 import { useState, useRef } from 'react'
@@ -203,7 +203,7 @@ export default function Footer() {
               </Link>
             </div>
             
-            <p className="text-enhanced text-gray-300 mb-8 leading-relaxed text-lg font-medium">
+            <p className="text-gray-300 mb-8 leading-relaxed text-lg">
               India's #1 AI-powered resume builder. Trusted by 150,000+ professionals to land their dream jobs at top companies.
             </p>
             
@@ -261,7 +261,7 @@ export default function Footer() {
 
           {/* Product Links */}
           <motion.div variants={item}>
-            <h3 className="text-enhanced text-white font-bold text-xl mb-6 flex items-center">
+            <h3 className="text-white font-bold text-xl mb-6 flex items-center">
               <Sparkles className="w-5 h-5 mr-2 text-blue-400" />
               Product
             </h3>
@@ -270,16 +270,16 @@ export default function Footer() {
                 <motion.li key={link.name} whileHover={{ x: 5 }}>
                   <Link 
                     href={link.href} 
-                    className="group flex items-start space-x-3 text-enhanced text-gray-300 hover:text-white transition-all duration-300"
+                    className="group flex items-start space-x-3 text-gray-300 hover:text-white transition-all duration-300"
                   >
                     <div className="bg-white/5 p-2 rounded-lg group-hover:bg-blue-500/20 transition-colors mt-0.5">
                       <link.icon className="w-4 h-4 text-gray-400 group-hover:text-blue-400" />
                     </div>
                     <div>
-                      <div className="text-enhanced font-semibold group-hover:text-blue-400 transition-colors">
+                      <div className="font-medium group-hover:text-blue-400 transition-colors">
                         {link.name}
                       </div>
-                      <div className="text-enhanced text-sm text-gray-400 group-hover:text-gray-300">
+                      <div className="text-sm text-gray-400 group-hover:text-gray-300">
                         {link.description}
                       </div>
                     </div>
@@ -291,7 +291,7 @@ export default function Footer() {
 
           {/* Resources Links */}
           <motion.div variants={item}>
-            <h3 className="text-enhanced text-white font-bold text-xl mb-6 flex items-center">
+            <h3 className="text-white font-bold text-xl mb-6 flex items-center">
               <FileText className="w-5 h-5 mr-2 text-green-400" />
               Resources
             </h3>
@@ -300,16 +300,16 @@ export default function Footer() {
                 <motion.li key={link.name} whileHover={{ x: 5 }}>
                   <Link 
                     href={link.href} 
-                    className="group flex items-start space-x-3 text-enhanced text-gray-300 hover:text-white transition-all duration-300"
+                    className="group flex items-start space-x-3 text-gray-300 hover:text-white transition-all duration-300"
                   >
                     <div className="bg-white/5 p-2 rounded-lg group-hover:bg-green-500/20 transition-colors mt-0.5">
                       <link.icon className="w-4 h-4 text-gray-400 group-hover:text-green-400" />
                     </div>
                     <div>
-                      <div className="text-enhanced font-semibold group-hover:text-green-400 transition-colors">
+                      <div className="font-medium group-hover:text-green-400 transition-colors">
                         {link.name}
                       </div>
-                      <div className="text-enhanced text-sm text-gray-400 group-hover:text-gray-300">
+                      <div className="text-sm text-gray-400 group-hover:text-gray-300">
                         {link.description}
                       </div>
                     </div>
@@ -321,7 +321,7 @@ export default function Footer() {
 
           {/* Industries Links */}
           <motion.div variants={item}>
-            <h3 className="text-enhanced text-white font-bold text-xl mb-6 flex items-center">
+            <h3 className="text-white font-bold text-xl mb-6 flex items-center">
               <TrendingUp className="w-5 h-5 mr-2 text-purple-400" />
               Hot Industries
             </h3>
@@ -330,11 +330,11 @@ export default function Footer() {
                 <motion.li key={industry.name} whileHover={{ x: 5 }}>
                   <Link 
                     href={industry.href} 
-                    className="group flex items-center justify-between text-enhanced text-gray-300 hover:text-white transition-all duration-300"
+                    className="group flex items-center justify-between text-gray-300 hover:text-white transition-all duration-300"
                   >
                     <div className="flex items-center space-x-3">
                       <div className="w-2 h-2 bg-purple-400 rounded-full group-hover:bg-purple-300"></div>
-                      <span className="text-enhanced font-semibold group-hover:text-purple-400 transition-colors">
+                      <span className="font-medium group-hover:text-purple-400 transition-colors">
                         {industry.name}
                       </span>
                       {industry.popular && (
@@ -354,7 +354,7 @@ export default function Footer() {
 
           {/* Company Links */}
           <motion.div variants={item}>
-            <h3 className="text-enhanced text-white font-bold text-xl mb-6 flex items-center">
+            <h3 className="text-white font-bold text-xl mb-6 flex items-center">
               <Shield className="w-5 h-5 mr-2 text-orange-400" />
               Company
             </h3>
@@ -571,7 +571,7 @@ export default function Footer() {
             animate={isInView ? { opacity: 1 } : {}}
             transition={{ duration: 0.8, delay: 1.2 }}
           >
-            <div className="flex flex-wrap items-center justify-center space-x-8 text-enhanced text-gray-500 text-sm font-medium">
+            <div className="flex flex-wrap items-center justify-center space-x-8 text-gray-500 text-sm">
               <div className="flex items-center space-x-2 mb-2">
                 <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
                 <span>256-bit SSL Secured</span>
@@ -592,12 +592,12 @@ export default function Footer() {
           </motion.div>
 
           {/* Legal Links */}
-          <div className="mt-6 flex flex-wrap justify-center space-x-6 text-enhanced text-gray-500 text-xs font-medium">
+          <div className="mt-6 flex flex-wrap justify-center space-x-6 text-gray-500 text-xs">
             {footerLinks.company.map((link) => (
               <Link 
                 key={link.name} 
                 href={link.href} 
-                className="text-enhanced hover:text-blue-400 transition-colors hover:underline"
+                className="hover:text-blue-400 transition-colors hover:underline"
               >
                 {link.name}
               </Link>

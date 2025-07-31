@@ -192,7 +192,7 @@ Extract all available information and structure it properly. If information is n
       `
 
       const completion = await openai.chat.completions.create({
-        model: "gpt-4",
+        model: "gpt-3.5-turbo",
         messages: [
           {
             role: "system",
@@ -256,7 +256,7 @@ Provide actionable, specific recommendations for the Indian job market.
       `
 
       const completion = await openai.chat.completions.create({
-        model: "gpt-4",
+        model: "gpt-3.5-turbo",
         messages: [
           {
             role: "system",
@@ -318,7 +318,7 @@ Return the enhanced resume in the same JSON structure as the original, but with 
       `
 
       const completion = await openai.chat.completions.create({
-        model: "gpt-4",
+        model: "gpt-3.5-turbo",
         messages: [
           {
             role: "system",

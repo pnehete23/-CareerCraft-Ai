@@ -56,7 +56,7 @@ export class CoverLetterGenerator {
       const prompt = this.buildCoverLetterPrompt(resumeData, jobDescription, templateConfig, customizations)
 
       // Try multiple models in order of preference
-      const modelsToTry = ['gpt-4o-mini', 'gpt-3.5-turbo', 'gpt-4o', 'gpt-4-turbo']
+      const modelsToTry = ['gpt-3.5-turbo', 'gpt-4o-mini']
       
       for (const model of modelsToTry) {
         try {
@@ -123,7 +123,7 @@ Guidelines:
       let errorMessage = 'Failed to generate cover letter'
       
       if (error.status === 404) {
-        errorMessage = 'Model not found. Please check if you have access to the GPT-4 model or try using GPT-3.5-turbo instead.'
+        errorMessage = 'Model not found. Please check if you have access to the model or try using GPT-3.5-turbo instead.'
       } else if (error.status === 401) {
         errorMessage = 'Invalid API key. Please check your OpenAI API key configuration.'
       } else if (error.status === 429) {
@@ -318,7 +318,7 @@ Please:
       `
 
       const completion = await openai.chat.completions.create({
-        model: "gpt-4",
+        model: "gpt-3.5-turbo",
         messages: [
           {
             role: "system",

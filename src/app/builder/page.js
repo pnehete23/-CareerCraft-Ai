@@ -1,13 +1,10 @@
 'use client'
 
 import { useState } from 'react'
-import ResumeBuilder from '../../components/ResumeBuilder'
-import ResumePreview from '../../components/ResumePreview'
-import ResumeUpskillModal from '../../components/ResumeUpskillModal'
-import PremiumHeader from '../../components/PremiumHeader'
-import { ArrowLeft, Sparkles, FileText, Crown } from 'lucide-react'
+import ResumeBuilder from '@/components/ResumeBuilder'
+import ResumePreview from '@/components/ResumePreview'
+import { ArrowLeft } from 'lucide-react'
 import Link from 'next/link'
-import Button from '../../ui/Button'
 
 export default function BuilderPage() {
   const [resumeData, setResumeData] = useState({
@@ -22,21 +19,13 @@ export default function BuilderPage() {
     summary: '',
     education: [],
     experience: [],
-    skills: {
-      programming: '',
-      frameworks: '',
-      databases: '',
-      tools: '',
-      soft: '',
-      certifications: ''
-    },
+    skills: [],
     projects: [],
     achievements: [],
     template: 'modern'
   })
 
   const [currentStep, setCurrentStep] = useState(0)
-  const [isUpskillModalOpen, setIsUpskillModalOpen] = useState(false)
 
   const updateResumeData = (section, data) => {
     setResumeData(prev => ({
@@ -45,24 +34,10 @@ export default function BuilderPage() {
     }))
   }
 
-  const handleUpskillSuccess = (enhancedData) => {
-    // Update resume data with enhanced content
-    if (enhancedData) {
-      setResumeData(prev => ({
-        ...prev,
-        ...enhancedData
-      }))
-      alert('Resume enhanced successfully!')
-    }
-  }
-
   return (
     <div className="min-h-screen bg-gray-50">
-      {/* Premium Header with Cover Letter Access */}
-      <PremiumHeader />
-      
-      {/* Builder Navigation */}
-      <div className="bg-white border-b">
+      {/* Header */}
+      <header className="bg-white shadow-sm border-b">
         <div className="container-custom py-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-4">
@@ -90,7 +65,7 @@ export default function BuilderPage() {
             </div>
           </div>
         </div>
-      </div>
+      </header>
 
       {/* Main Content */}
       <div className="container-custom py-8">
@@ -107,20 +82,10 @@ export default function BuilderPage() {
 
           {/* Right Side - Preview */}
           <div className="lg:sticky lg:top-8 lg:h-fit">
-            <ResumePreview 
-              resumeData={resumeData} 
-              onEdit={() => setCurrentStep(0)}
-            />
+            <ResumePreview resumeData={resumeData} />
           </div>
         </div>
       </div>
-
-      {/* AI Upskill Modal */}
-      <ResumeUpskillModal
-        isOpen={isUpskillModalOpen}
-        onClose={() => setIsUpskillModalOpen(false)}
-        onSuccess={handleUpskillSuccess}
-      />
     </div>
   )
 }

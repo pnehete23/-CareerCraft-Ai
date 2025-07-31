@@ -68,7 +68,7 @@ export default function Pricing() {
         {/* Header */}
         <div className="text-center mb-16">
           <motion.h2 
-            className="text-enhanced text-4xl md:text-5xl font-bold text-gray-900 mb-6"
+            className="text-4xl md:text-5xl font-bold text-gray-900 mb-6"
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6 }}
@@ -76,7 +76,7 @@ export default function Pricing() {
           >
             Simple, Transparent Pricing
           </motion.h2>
-          <p className="text-enhanced text-xl text-gray-600 max-w-2xl mx-auto font-medium">
+          <p className="text-xl text-gray-600 max-w-2xl mx-auto">
             Start free, upgrade when you need more. No hidden fees, no surprises.
           </p>
         </div>

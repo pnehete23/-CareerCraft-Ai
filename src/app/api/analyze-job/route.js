@@ -93,7 +93,7 @@ export async function POST(request) {
       // Performance metrics
       metrics: {
         processingTime,
-        aiModel: analysisResult.metadata?.model || 'gpt-4',
+        aiModel: analysisResult.metadata?.model || 'gpt-3.5-turbo',
         confidence: analysisResult.metadata?.confidence || 0.85,
         analysisDepth: analysisResult.metadata?.analysisDepth || 'comprehensive'
       },
@@ -117,7 +117,7 @@ export async function POST(request) {
       status: 200,
       headers: {
         'X-Processing-Time': processingTime.toString(),
-        'X-AI-Model': analysisResult.metadata?.model || 'gpt-4',
+        'X-AI-Model': analysisResult.metadata?.model || 'gpt-3.5-turbo',
         'X-Analysis-Type': resumeData ? 'with-resume' : 'job-only'
       }
     })
