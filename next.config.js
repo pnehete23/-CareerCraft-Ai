@@ -1,7 +1,7 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   experimental: {
-    serverComponentsExternalPackages: ['pdf-lib', 'canvas', 'pdfjs-dist']
+    serverComponentsExternalPackages: ['pdf-lib', 'canvas']
   },
   webpack: (config, { isServer }) => {
     if (!isServer) {
@@ -11,28 +11,12 @@ const nextConfig = {
         net: false,
         tls: false,
         crypto: false,
-        canvas: false,
       };
     }
-    
-    // Handle pdfjs-dist worker files
-    config.resolve.alias = {
-      ...config.resolve.alias,
-      'pdfjs-dist/build/pdf.worker.js': 'pdfjs-dist/build/pdf.worker.min.js',
-    };
     
     config.module.rules.push({
       test: /\.node$/,
       use: 'node-loader',
-    });
-    
-    // Handle pdfjs-dist files
-    config.module.rules.push({
-      test: /pdf\.worker\.(min\.)?js/,
-      type: 'asset/resource',
-      generator: {
-        filename: 'static/worker/[hash][ext][query]'
-      }
     });
     
     return config;
