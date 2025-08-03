@@ -3,14 +3,45 @@ import { claude } from '@/lib/claude'
 
 export async function POST(request) {
   try {
-    const { userData, jobDescription } = await request.json()
+    const requestBody = await request.json()
+    console.log('🔥 GENERATE-RESUME API: Request received:', requestBody)
     
+    // Extract user data from different possible structures
+    let userData = requestBody.userData || requestBody
+    
+    // Check if userData is valid
     if (!userData) {
       return NextResponse.json(
         { error: 'User data is required' },
         { status: 400 }
       )
     }
+
+    // Normalize userData structure
+    const normalizedData = {
+      personalInfo: userData.personalInfo || userData.personal || {
+        name: userData.name || '',
+        email: userData.email || '',
+        phone: userData.phone || '',
+        location: userData.location || ''
+      },
+      experience: userData.experience || [],
+      education: userData.education || [],
+      skills: userData.skills || {},
+      projects: userData.projects || [],
+      achievements: userData.achievements || [],
+      jobType: userData.jobType || 'General'
+    }
+
+    // Check if we have minimum required data
+    if (!normalizedData.personalInfo.name || normalizedData.personalInfo.name.trim() === '') {
+      return NextResponse.json(
+        { error: 'Name is required to generate resume' },
+        { status: 400 }
+      )
+    }
+
+    console.log('📝 Normalized data:', normalizedData)
 
     // Check if Claude is available
     if (!claude) {
@@ -19,6 +50,8 @@ export async function POST(request) {
         { status: 503 }
       )
     }
+
+    const jobDescription = requestBody.jobDescription || userData.jobDescription || 'General position'
 
     // Call Claude API
     const completion = await claude.messages.create({
@@ -30,8 +63,8 @@ export async function POST(request) {
           role: 'user',
           content: `Generate a professional resume in HTML format for:
           
-User Data: ${JSON.stringify(userData)}
-Job Description: ${jobDescription || 'General position'}
+User Data: ${JSON.stringify(normalizedData)}
+Job Description: ${jobDescription}
 
 Create a clean, modern HTML resume with proper styling that showcases the candidate's qualifications effectively for the Indian job market.`
         }
@@ -47,16 +80,9 @@ Create a clean, modern HTML resume with proper styling that showcases the candid
     })
 
   } catch (error) {
-    console.error('Resume generation error:', error)
+    console.error('❌ Resume generation error:', error)
     
-    if (error.code === 'insufficient_quota') {
-      return NextResponse.json(
-        { error: 'Claude API quota exceeded. Please check your billing.' },
-        { status: 429 }
-      )
-    }
-
-    if (error.code === 'invalid_api_key') {
+    if (error.status === 401) {
       return NextResponse.json(
         { error: 'Invalid Claude API key. Please check your configuration.' },
         { status: 401 }
@@ -64,7 +90,10 @@ Create a clean, modern HTML resume with proper styling that showcases the candid
     }
 
     return NextResponse.json(
-      { error: 'Failed to generate resume' },
+      { 
+        error: 'Resume generation failed',
+        details: error.message
+      },
       { status: 500 }
     )
   }

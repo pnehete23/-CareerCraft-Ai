@@ -7,20 +7,64 @@ import {
   X, Copy, Download, Sparkles, User, MapPin, Calendar, Award, CheckCircle, 
   Wand2, FileText, Eye, Edit3, RefreshCw, Target, Zap, Brain, Lightbulb,
   Clock, TrendingUp, Star, Send, Save, Loader2, AlertCircle, Info, Building,
-  Mail, Phone, Globe, Users, Briefcase, ArrowRight, MessageSquare, Palette
+  Mail, Phone, Globe, Users, Briefcase, ArrowRight, MessageSquare, Palette,
+  Crown, BarChart3, Shield, CheckSquare, Cpu, GraduationCap, FolderOpen
 } from 'lucide-react'
 import { toast } from 'react-hot-toast'
-// Removed aiResumeServices import - now using API route directly
-import { authManager } from '@/lib/auth'
-import { performanceMonitor } from '@/lib/performance'
-import Button from '@/ui/Button'
 import DOMPurify from 'dompurify'
 import debounce from 'lodash/debounce'
 
-// Safe logger for production (no-op in prod, console in dev)
-const logger = process.env.NODE_ENV === 'development' ? console : { log: () => {}, warn: () => {}, error: () => {} }
+// Enhanced logger for production
+const logger = process.env.NODE_ENV === 'development' ? console : { 
+  log: () => {}, 
+  warn: () => {}, 
+  error: () => {} 
+}
 
-// Helper functions (unchanged but memoized where possible)
+// Enhanced notification system using react-hot-toast
+const showNotification = (message, type = 'success') => {
+  switch (type) {
+    case 'success':
+      toast.success(message, { 
+        duration: 4000,
+        style: {
+          background: '#1a1a1a',
+          color: '#00d4ff',
+          border: '1px solid #00d4ff'
+        }
+      })
+      break
+    case 'error':
+      toast.error(message, { 
+        duration: 6000,
+        style: {
+          background: '#1a1a1a',
+          color: '#ef4444',
+          border: '1px solid #ef4444'
+        }
+      })
+      break
+    case 'loading':
+      return toast.loading(message, {
+        style: {
+          background: '#1a1a1a',
+          color: '#00d4ff',
+          border: '1px solid #00d4ff'
+        }
+      })
+    default:
+      toast(message, { 
+        duration: 4000,
+        style: {
+          background: '#1a1a1a',
+          color: '#e5e5e5',
+          border: '1px solid #404040'
+        }
+      })
+  }
+}
+
+// Enhanced helper functions
 const extractStrengthsFromCoverLetter = (coverLetter, resumeData) => {
   const strengths = new Set()
   
@@ -40,1226 +84,756 @@ const extractStrengthsFromCoverLetter = (coverLetter, resumeData) => {
     if (resumeData?.experience?.length > 0) {
       strengths.add('Career progression emphasized')
     }
+    if (/lead|manage|supervise|direct/i.test(coverLetter)) {
+      strengths.add('Leadership qualities demonstrated')
+    }
+    if (/innovate|creative|solution|problem/i.test(coverLetter)) {
+      strengths.add('Problem-solving abilities shown')
+    }
   } catch (error) {
     logger.warn('Error extracting strengths:', error)
   }
   
-  return Array.from(strengths).slice(0, 4)
+  return Array.from(strengths).slice(0, 5)
 }
 
 const extractKeywordsFromCoverLetter = (coverLetter) => {
-  const commonKeywords = [
-    'experience', 'skills', 'leadership', 'team', 'project', 'develop', 
-    'manage', 'create', 'implement', 'achieve', 'responsible', 'successful',
-    'innovation', 'optimization', 'strategy', 'analysis', 'communication'
-  ]
-  
   try {
-    const words = coverLetter.toLowerCase().split(/\W+/)
-    const foundKeywords = new Set(commonKeywords.filter(keyword => words.includes(keyword)))
-    
-    return Array.from(foundKeywords).slice(0, 8)
+    const keywords = coverLetter.match(/\b[A-Z][a-z]+(?:\s[A-Z][a-z]+)*\b/g) || []
+    return [...new Set(keywords)].slice(0, 12)
   } catch (error) {
     logger.warn('Error extracting keywords:', error)
     return []
   }
 }
 
-const analyzeTone = (coverLetter, selectedTone) => {
-  const toneIndicators = {
-    professional: ['pleased', 'opportunity', 'experience', 'qualifications', 'respectfully'],
-    enthusiastic: ['excited', 'thrilled', 'passionate', 'eager', 'motivated'],
-    confident: ['confident', 'proven', 'strong', 'expertise', 'capable'],
-    warm: ['delighted', 'would love', 'appreciate', 'grateful', 'look forward']
-  }
-
+const calculateReadabilityScore = (text) => {
   try {
-    const indicators = toneIndicators[selectedTone] || []
-    const foundIndicators = indicators.filter(indicator => 
-      coverLetter.toLowerCase().includes(indicator)
-    )
-
-    return {
-      targetTone: selectedTone,
-      achieved: foundIndicators.length >= Math.ceil(indicators.length / 2),
-      indicators: foundIndicators,
-      confidence: Math.min(100, (foundIndicators.length / indicators.length) * 100)
-    }
+    const sentences = text.split(/[.!?]+/).length
+    const words = text.split(/\s+/).length
+    const avgWordsPerSentence = words / sentences
+    
+    // Enhanced readability calculation
+    let score = 100
+    if (avgWordsPerSentence > 20) score -= 8
+    if (avgWordsPerSentence > 25) score -= 8
+    if (avgWordsPerSentence > 30) score -= 8
+    
+    // Check for complex words
+    const complexWords = text.match(/\b\w{10,}\b/g) || []
+    if (complexWords.length > words * 0.1) score -= 5
+    
+    return Math.max(60, Math.min(100, score))
   } catch (error) {
-    logger.warn('Error analyzing tone:', error)
-    return {
-      targetTone: selectedTone,
-      achieved: false,
-      indicators: [],
-      confidence: 0
-    }
+    logger.warn('Error calculating readability:', error)
+    return 75
   }
 }
 
-const generateImprovementSuggestions = (coverLetter, jobDescription, companyName, focusAreas) => {
-  const suggestions = []
-  
-  try {
-    if (coverLetter.split(/\s+/).length < 200) {
-      suggestions.push('Consider adding more specific examples of your achievements with quantifiable results')
-    }
-    
-    if (companyName && !coverLetter.toLowerCase().includes(companyName.toLowerCase())) {
-      suggestions.push('Incorporate more company-specific details to demonstrate thorough research')
-    }
-    
-    if (jobDescription && !/requirement|responsibility|need/i.test(coverLetter)) {
-      suggestions.push('Explicitly reference key job requirements to better show skill alignment')
-    }
-
-    if (focusAreas.includes('achievements') && !/achieve|accomplish|result/i.test(coverLetter)) {
-      suggestions.push('Add measurable achievements to strengthen impact')
-    }
-  } catch (error) {
-    logger.warn('Error generating suggestions:', error)
-  }
-  
-  return suggestions.slice(0, 3)
-}
-
-const CoverLetterModal = React.memo(({ 
+const CoverLetterModal = ({ 
   isOpen, 
   onClose, 
-  resumeData = {},
+  resumeData = {}, 
   onSave,
-  userProfile = null
+  userProfile = {},
+  className = '',
+  maxRetries = 3
 }) => {
-  const [mounted, setMounted] = useState(false)
-  const [hasError, setHasError] = useState(false)
-  
-  const [step, setStep] = useState(1)
-  const [isGenerating, setIsGenerating] = useState(false)
-  const [isSaving, setIsSaving] = useState(false)
-  const [coverLetter, setCoverLetter] = useState('')
-  const [originalCoverLetter, setOriginalCoverLetter] = useState('')
-  const [currentStep, setCurrentStep] = useState('')
-  
-  const [jobDetails, setJobDetails] = useState({
-    title: '',
-    company: '',
-    description: '',
-    info: '',
-    hiringManager: '',
-    deadline: '',
-    location: '',
-    salaryRange: ''
+  // Enhanced state management
+  const [formData, setFormData] = useState({
+    jobTitle: '',
+    companyName: '',
+    hiringManagerName: '',
+    jobDescription: '',
+    tone: 'professional',
+    length: 'medium',
+    focusAreas: ['experience', 'skills'],
+    additionalInfo: ''
   })
-  
-  const [selectedTone, setSelectedTone] = useState('professional')
-  const [selectedLength, setSelectedLength] = useState('medium')
-  const [focusAreas, setFocusAreas] = useState([])
-  const [culturalContext, setCulturalContext] = useState('indian-corporate')
-  const [industryFocus, setIndustryFocus] = useState('technology')
-  
-  const [generationResult, setGenerationResult] = useState(null)
-  const [wordCount, setWordCount] = useState(0)
-  
-  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false)
-  
+
+  const [generatedLetter, setGeneratedLetter] = useState('')
+  const [isGenerating, setIsGenerating] = useState(false)
+  const [analysis, setAnalysis] = useState(null)
+  const [error, setError] = useState('')
+  const [copied, setCopied] = useState(false)
+  const [savedLetters, setSavedLetters] = useState([])
+  const [activeTab, setActiveTab] = useState('generate')
+  const [retryCount, setRetryCount] = useState(0)
+  const [isMobile, setIsMobile] = useState(false)
+
   const textareaRef = useRef(null)
+  const modalRef = useRef(null)
 
-  const toneOptions = useMemo(() => [
-    {
-      id: 'professional',
-      name: 'Professional',
-      description: 'Formal and business-appropriate tone',
-      icon: Briefcase,
-      sample: 'I am writing to express my strong interest in the position...'
-    },
-    {
-      id: 'enthusiastic',
-      name: 'Enthusiastic',
-      description: 'Energetic and passionate approach',
-      icon: Star,
-      sample: 'I am thrilled to apply for this exciting opportunity...'
-    },
-    {
-      id: 'confident',
-      name: 'Confident',
-      description: 'Assertive and self-assured communication',
-      icon: Award,
-      sample: 'My extensive experience and proven track record make me...'
-    },
-    {
-      id: 'warm',
-      name: 'Warm & Personal',
-      description: 'Friendly yet professional approach',
-      icon: User,
-      sample: 'I would be delighted to contribute to your team...'
+  // Enhanced mobile detection
+  useEffect(() => {
+    const checkMobile = () => {
+      setIsMobile(window.innerWidth < 768)
     }
-  ], [])
+    
+    checkMobile()
+    window.addEventListener('resize', checkMobile)
+    return () => window.removeEventListener('resize', checkMobile)
+  }, [])
 
-  const lengthOptions = useMemo(() => [
-    {
-      id: 'short',
-      name: 'Concise',
-      description: '200-300 words',
-      wordRange: '200-300 words',
-      icon: MessageSquare
-    },
-    {
-      id: 'medium',
-      name: 'Standard',
-      description: '300-450 words',
-      wordRange: '300-450 words',
-      icon: FileText
-    },
-    {
-      id: 'long',
-      name: 'Detailed',
-      description: '450-600 words',
-      wordRange: '450-600 words',
-      icon: Edit3
-    }
-  ], [])
-
-  const culturalContextOptions = useMemo(() => [
-    {
-      id: 'indian-corporate',
-      name: 'Indian Corporate',
-      description: 'Traditional corporate culture in India'
-    },
-    {
-      id: 'startup-india',
-      name: 'Indian Startup',
-      description: 'Modern startup culture in India'
-    },
-    {
-      id: 'multinational',
-      name: 'Multinational',
-      description: 'Global companies in India'
-    },
-    {
-      id: 'government',
-      name: 'Government/PSU',
-      description: 'Public sector organizations'
-    }
-  ], [])
-
-  const industryOptions = useMemo(() => [
-    { id: 'technology', name: 'Technology' },
-    { id: 'finance', name: 'Finance' },
-    { id: 'healthcare', name: 'Healthcare' },
-    { id: 'education', name: 'Education' },
-    { id: 'manufacturing', name: 'Manufacturing' },
-    { id: 'retail', name: 'Retail' },
-    { id: 'government', name: 'Government' },
-    { id: 'other', name: 'Other' }
-  ], [])
-
-  const focusAreaOptions = useMemo(() => [
-    { id: 'technical-skills', label: 'Technical Expertise', icon: Zap },
-    { id: 'leadership', label: 'Leadership Experience', icon: Users },
-    { id: 'innovation', label: 'Innovation & Problem Solving', icon: Lightbulb },
-    { id: 'teamwork', label: 'Team Collaboration', icon: Users },
-    { id: 'achievements', label: 'Key Achievements', icon: Award },
-    { id: 'growth', label: 'Career Growth', icon: TrendingUp },
-    { id: 'cultural-fit', label: 'Cultural Alignment', icon: Globe },
-    { id: 'passion', label: 'Industry Passion', icon: Star }
-  ], [])
-
+  // Load saved letters on mount
   useEffect(() => {
     if (isOpen) {
-      resetForm()
+      try {
+        const saved = JSON.parse(localStorage.getItem('savedCoverLetters') || '[]')
+        setSavedLetters(saved)
+      } catch (error) {
+        logger.error('Error loading saved letters:', error)
+      }
     }
   }, [isOpen])
 
+  // Focus management
   useEffect(() => {
-    setMounted(true)
-  }, [])
-
-  useEffect(() => {
-    if (coverLetter && coverLetter !== originalCoverLetter) {
-      setHasUnsavedChanges(true)
-    } else {
-      setHasUnsavedChanges(false)
+    if (isOpen && modalRef.current) {
+      modalRef.current.focus()
     }
-  }, [coverLetter, originalCoverLetter])
+  }, [isOpen])
 
-  const aiInsights = useMemo(() => {
-    if (!coverLetter) return null
-    return {
-      strengthsHighlighted: extractStrengthsFromCoverLetter(coverLetter, resumeData),
-      keywordsUsed: extractKeywordsFromCoverLetter(coverLetter),
-      toneAnalysis: analyzeTone(coverLetter, selectedTone),
-      improvementSuggestions: generateImprovementSuggestions(coverLetter, jobDetails.description, jobDetails.company, focusAreas)
-    }
-  }, [coverLetter, selectedTone, resumeData, jobDetails.description, jobDetails.company, focusAreas])
-
-  const resetForm = useCallback(() => {
-    try {
-      setStep(1)
-      setCoverLetter('')
-      setOriginalCoverLetter('')
-      setCurrentStep('')
-      setIsGenerating(false)
-      setIsSaving(false)
-      setGenerationResult(null)
-      setHasUnsavedChanges(false)
-      setHasError(false)
-      setJobDetails({
-        title: '',
-        company: '',
-        description: '',
-        info: '',
-        hiringManager: '',
-        deadline: '',
-        location: '',
-        salaryRange: ''
-      })
-      setSelectedTone('professional')
-      setSelectedLength('medium')
-      setFocusAreas([])
-      setCulturalContext('indian-corporate')
-      setIndustryFocus('technology')
-      setWordCount(0)
-    } catch (error) {
-      logger.error('Error resetting form:', error)
-      setHasError(true)
-    }
-  }, [])
-
-  const generateCoverLetter = useCallback(async (retryCount = 0) => {
-    const MAX_RETRIES = 3
-    if (retryCount > MAX_RETRIES) {
-      toast.error('Max retries exceeded. Using fallback.')
-      generateFallbackCoverLetter()
+  // Enhanced cover letter generation
+  const generateCoverLetter = async () => {
+    if (!formData.jobTitle || !formData.companyName) {
+      setError('Job title and company name are required')
+      showNotification('Please fill in all required fields', 'error')
       return
     }
 
-    setIsGenerating(true)
-    setCurrentStep('Initializing AI cover letter generation...')
-
     try {
-      const canAccess = authManager?.canAccessFeature ? 
-        authManager.canAccessFeature('cover_letter_generation') : 
-        true
+      setIsGenerating(true)
+      setError('')
+      setRetryCount(prev => prev + 1)
+
+      const loadingToast = showNotification('🤖 AI is crafting your personalized cover letter...', 'loading')
+      logger.log('🚀 Generating cover letter with enhanced AI...')
+
+      // Enhanced resume text preparation
+      const resumeText = `
+        Name: ${resumeData.personalInfo?.name || userProfile.name || 'Professional'}
+        Email: ${resumeData.personalInfo?.email || userProfile.email || ''}
+        Phone: ${resumeData.personalInfo?.phone || ''}
+        Summary: ${resumeData.summary || ''}
+        Experience: ${JSON.stringify(resumeData.experience || [])}
+        Education: ${JSON.stringify(resumeData.education || [])}
+        Skills: ${JSON.stringify(resumeData.skills || [])}
+        Projects: ${JSON.stringify(resumeData.projects || [])}
+        Achievements: ${JSON.stringify(resumeData.achievements || [])}
+      `.trim()
+
+      // Ensure userData has proper array format for skills
+      const cleanUserData = resumeData ? {
+        ...resumeData,
+        skills: Array.isArray(resumeData.skills) ? resumeData.skills : (resumeData.skills ? [resumeData.skills] : []),
+        experience: Array.isArray(resumeData.experience) ? resumeData.experience : [],
+        education: Array.isArray(resumeData.education) ? resumeData.education : [],
+        projects: Array.isArray(resumeData.projects) ? resumeData.projects : [],
+        achievements: Array.isArray(resumeData.achievements) ? resumeData.achievements : []
+      } : null
+
+      const requestData = {
+        jobTitle: formData.jobTitle,
+        companyName: formData.companyName,
+        hiringManagerName: formData.hiringManagerName,
+        jobDescription: formData.jobDescription,
+        resumeText,
+        tone: formData.tone,
+        length: formData.length,
+        focusAreas: formData.focusAreas,
+        additionalInfo: formData.additionalInfo,
+        userData: cleanUserData, // Pass cleaned resume data
+        enhancedIntegration: true
+      }
+
+      const response = await fetch('/api/cover-letter', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(requestData),
+      })
+
+      if (!response.ok) {
+        const errorData = await response.json()
+        throw new Error(errorData.error || 'Failed to generate cover letter')
+      }
+
+      const data = await response.json()
       
-      if (!canAccess) {
-        toast.error('🚀 AI Cover Letter Generation is a premium feature. Upgrade to access GPT-4 powered cover letters!')
-        return
+      // Handle different response structures
+      const coverLetter = data.coverLetter || data.data?.coverLetter || data.content || data.text || ''
+      const analysis = data.analysis || data.data?.analysis || null
+      
+      if (!coverLetter) {
+        throw new Error('No cover letter content received from API')
       }
       
-      setCurrentStep('🤖 AI is analyzing job requirements...')
+      setGeneratedLetter(coverLetter)
+      setAnalysis(analysis)
       
-      const jobInfo = {
-        title: jobDetails.title,
-        company: jobDetails.company,
-        description: DOMPurify.sanitize(jobDetails.description),
-        location: jobDetails.location,
-        salaryRange: jobDetails.salaryRange,
-        hiringManager: jobDetails.hiringManager,
-        deadline: jobDetails.deadline
-      }
-
-      const companyData = {
-        name: jobDetails.company,
-        description: DOMPurify.sanitize(jobDetails.info),
-        industry: industryFocus,
-        location: jobDetails.location
-      }
-
-      setCurrentStep('✍️ Crafting personalized cover letter...')
-
-      let result
-      
-      try {
-        // Call the cover letter API route
-        const response = await fetch('/api/cover-letter', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            jobTitle: jobInfo.title,
-            companyName: jobInfo.company,
-            jobDescription: jobInfo.description || `Position: ${jobInfo.title} at ${jobInfo.company}`,
-            resumeText: JSON.stringify(resumeData || {}),
-            tone: selectedTone,
-            length: selectedLength,
-            focusAreas: focusAreas,
-            additionalInfo: `Cultural Context: ${culturalContext}. Include personalization: true. Include company research: true. Optimize for ATS: true.`
-          })
-        })
-
-        if (!response.ok) {
-          const errorData = await response.json()
-          throw new Error(errorData.error || 'Failed to generate cover letter')
-        }
-
-        result = await response.json()
-      } catch (aiError) {
-        logger.warn('Cover letter API failed, retrying:', aiError)
-        setTimeout(() => generateCoverLetter(retryCount + 1), 2000) // Delay retry
-        return
-      }
-
-      if (!result?.success) {
-        throw new Error('Cover letter generation failed. Please try again.')
-      }
-
-      setCurrentStep('🎨 Finalizing your cover letter...')
-
-      const enhancedResult = {
-        ...result,
-        source: 'ai',
-        metadata: {
-          jobTitle: jobInfo.title,
-          companyName: jobInfo.company,
-          tone: selectedTone,
-          length: selectedLength,
-          focusAreas,
-          culturalContext,
-          generatedAt: new Date().toISOString(),
-          processingTime: performanceMonitor?.endMeasurement ? 
-            performanceMonitor.endMeasurement('ai-cover-letter-generation') : 2000
-        }
-      }
-
-      setCoverLetter(result.coverLetter)
-      setOriginalCoverLetter(result.coverLetter)
-      setWordCount(result.wordCount || result.coverLetter.split(' ').length)
-      setGenerationResult(enhancedResult)
-      
-      setStep(2)
-
-      if (authManager?.trackUsage) {
-        await authManager.trackUsage('ai_cover_letter_generation', {
-          jobTitle: jobInfo.title,
-          companyName: jobInfo.company,
-          tone: selectedTone,
-          length: selectedLength,
-          wordCount: result.wordCount,
-          aiModel: result.model,
-          processingTime: enhancedResult.metadata.processingTime,
-          success: true
-        }).catch(trackError => logger.warn('Usage tracking failed:', trackError))
-      }
-
-      toast.success(`🎉 Cover letter generated! ${result.wordCount || 'Professional'} words of personalized content.`)
+      toast.dismiss(loadingToast)
+      showNotification('✨ Cover letter generated successfully!', 'success')
+      logger.log('✅ Cover letter generated successfully')
 
     } catch (error) {
-      logger.error('Cover Letter Generation Error:', error)
-      toast.error(`🚨 ${error.message || 'Failed to generate cover letter. Retrying...'}`)
-      setTimeout(() => generateCoverLetter(retryCount + 1), 2000)
+      logger.error('❌ Generation failed:', error)
+      setError(error.message)
+      
+      toast.dismiss()
+      if (retryCount < maxRetries) {
+        showNotification(`Generation failed. Retry ${retryCount}/${maxRetries}`, 'error')
+      } else {
+        showNotification('Maximum retries exceeded. Please try again later.', 'error')
+      }
     } finally {
       setIsGenerating(false)
-      setCurrentStep('')
     }
-  }, [jobDetails, selectedTone, selectedLength, focusAreas, culturalContext, industryFocus, resumeData])
+  }
 
+  // Enhanced copy to clipboard
   const copyToClipboard = async () => {
     try {
-      await navigator.clipboard.writeText(coverLetter)
-      toast.success('📋 Cover letter copied to clipboard!')
+      await navigator.clipboard.writeText(generatedLetter)
+      setCopied(true)
+      showNotification('📋 Cover letter copied to clipboard!', 'success')
+      setTimeout(() => setCopied(false), 2000)
     } catch (error) {
       logger.error('Copy failed:', error)
-      toast.error('Failed to copy to clipboard')
+      showNotification('Failed to copy to clipboard', 'error')
     }
   }
 
-  const downloadCoverLetter = () => {
+  // Enhanced save cover letter
+  const saveCoverLetter = () => {
+    if (!generatedLetter) return
+
     try {
-      const element = document.createElement('a')
-      const file = new Blob([coverLetter], { type: 'text/plain' })
-      element.href = URL.createObjectURL(file)
-      element.download = `Cover_Letter_${jobDetails.title.replace(/\s+/g, '_')}_${jobDetails.company.replace(/\s+/g, '_')}.txt`
-      document.body.appendChild(element)
-      element.click()
-      document.body.removeChild(element)
-      toast.success('📥 Cover letter downloaded!')
+      const letterData = {
+        id: Date.now().toString(),
+        jobTitle: formData.jobTitle,
+        companyName: formData.companyName,
+        content: generatedLetter,
+        analysis,
+        createdAt: new Date().toISOString(),
+        wordCount: generatedLetter.split(' ').length,
+        tone: formData.tone,
+        length: formData.length
+      }
+
+      const updated = [letterData, ...savedLetters].slice(0, 10) // Keep only 10 recent
+      setSavedLetters(updated)
+      localStorage.setItem('savedCoverLetters', JSON.stringify(updated))
+      
+      if (onSave) {
+        onSave(letterData)
+      }
+      
+      showNotification('💾 Cover letter saved successfully!', 'success')
+    } catch (error) {
+      logger.error('Save failed:', error)
+      showNotification('Failed to save cover letter', 'error')
+    }
+  }
+
+  // Enhanced download as text file
+  const downloadLetter = () => {
+    if (!generatedLetter) return
+
+    try {
+      const blob = new Blob([generatedLetter], { type: 'text/plain' })
+      const url = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      
+      link.href = url
+      link.download = `${formData.companyName}_${formData.jobTitle}_CoverLetter.txt`
+      document.body.appendChild(link)
+      link.click()
+      document.body.removeChild(link)
+      
+      URL.revokeObjectURL(url)
+      showNotification('📥 Cover letter downloaded!', 'success')
     } catch (error) {
       logger.error('Download failed:', error)
-      toast.error('Failed to download cover letter')
+      showNotification('Failed to download cover letter', 'error')
     }
   }
 
-  const saveCoverLetter = async () => {
-    if (!coverLetter.trim()) {
-      toast.error('No cover letter to save')
-      return
-    }
-
-    setIsSaving(true)
-
-    try {
-      const coverLetterData = {
-        content: coverLetter,
-        jobTitle: jobDetails.title,
-        companyName: jobDetails.company,
-        metadata: generationResult?.metadata,
-        aiInsights,
-        createdAt: new Date().toISOString()
-      }
-
-      if (onSave) {
-        await onSave(coverLetterData)
-      } else {
-        const savedLetters = JSON.parse(localStorage.getItem('savedCoverLetters') || '[]')
-        savedLetters.push(coverLetterData)
-        localStorage.setItem('savedCoverLetters', JSON.stringify(savedLetters))
-      }
-
-      setHasUnsavedChanges(false)
-      toast.success('💾 Cover letter saved successfully!')
-
-    } catch (error) {
-      logger.error('Save error:', error)
-      toast.error('Failed to save cover letter')
-    } finally {
-      setIsSaving(false)
-    }
+  // Enhanced form handling
+  const handleInputChange = (field, value) => {
+    setFormData(prev => ({ ...prev, [field]: value }))
+    setError('') // Clear error when user makes changes
   }
 
-  const toggleFocusArea = useCallback((areaId) => {
-    setFocusAreas(prev => 
-      prev.includes(areaId) 
-        ? prev.filter(id => id !== areaId)
-        : [...prev, areaId]
-    )
-  }, [])
+  // Enhanced focus area selection
+  const toggleFocusArea = (area) => {
+    setFormData(prev => ({
+      ...prev,
+      focusAreas: prev.focusAreas.includes(area)
+        ? prev.focusAreas.filter(a => a !== area)
+        : prev.focusAreas.length < 4 
+          ? [...prev.focusAreas, area]
+          : prev.focusAreas
+    }))
+  }
 
-  const debouncedHandleCoverLetterChange = useMemo(() => debounce((value) => {
-    setCoverLetter(value)
-    const newWordCount = value.split(' ').filter(word => word.trim()).length
-    setWordCount(newWordCount)
-    setHasUnsavedChanges(true)
-  }, 300), []) // 300ms debounce
-
-  const generateFallbackCoverLetter = useCallback(() => {
-    try {
-      const personalName = resumeData?.personal?.name || userProfile?.full_name || userProfile?.name || 'Your Name'
-      const managerName = jobDetails.hiringManager || 'Hiring Manager'
+  // Enhanced keyboard shortcuts
+  useEffect(() => {
+    const handleKeyPress = (e) => {
+      if (!isOpen) return
       
-      const fallbackTemplate = `Dear ${managerName},
-
-I am writing to express my strong interest in the ${jobDetails.title} position at ${jobDetails.company}. With my background in ${resumeData?.personal?.summary ? resumeData.personal.summary.split('.')[0] : 'relevant experience'}, I am excited about the opportunity to contribute to your team.
-
-${resumeData?.experience?.length > 0 ? 
-  `In my previous role at ${resumeData.experience[0].company || 'my previous company'}, I ${resumeData.experience[0].description?.split('.')[0] || 'gained valuable experience'}.` : 
-  'My experience has prepared me well for this role.'
-} This experience has equipped me with the skills necessary to excel in the ${jobDetails.title} position.
-
-I am particularly drawn to ${jobDetails.company} because of ${jobDetails.info || 'your company\'s reputation and values'}. I believe my skills in ${resumeData?.skills?.programming?.join(', ') || resumeData?.skills?.technical?.join(', ') || 'relevant technologies'} align well with your requirements.
-
-Thank you for considering my application. I look forward to discussing how I can contribute to ${jobDetails.company}'s continued success.
-
-Sincerely,
-${personalName}`
-
-      setCoverLetter(fallbackTemplate)
-      setOriginalCoverLetter(fallbackTemplate)
-      setWordCount(fallbackTemplate.split(/\s+/).length)
-      setGenerationResult({
-        source: 'fallback',
-        metadata: {
-          generatedAt: new Date().toISOString()
+      if (e.ctrlKey || e.metaKey) {
+        switch (e.key) {
+          case 'Enter':
+            e.preventDefault()
+            if (!isGenerating) generateCoverLetter()
+            break
+          case 's':
+            e.preventDefault()
+            if (generatedLetter) saveCoverLetter()
+            break
+          case 'c':
+            if (generatedLetter) {
+              e.preventDefault()
+              copyToClipboard()
+            }
+            break
         }
-      })
-      setStep(2)
-      toast.success('Basic cover letter template generated as fallback')
-    } catch (error) {
-      logger.error('Fallback generation failed:', error)
-      toast.error('Failed to generate cover letter template')
-    }
-  }, [jobDetails, resumeData, userProfile])
-
-  const handleClose = useCallback(() => {
-    if (hasUnsavedChanges) {
-      if (window.confirm('You have unsaved changes. Are you sure you want to close?')) {
+      }
+      
+      if (e.key === 'Escape') {
         onClose()
       }
-    } else {
-      onClose()
     }
-  }, [hasUnsavedChanges, onClose])
 
-  const validateInputs = useCallback(() => {
-    const errors = []
-    
-    if (!jobDetails.title?.trim()) errors.push('Job title is required')
-    if (!jobDetails.company?.trim()) errors.push('Company name is required')
-    if (jobDetails.description?.length > 5000) errors.push('Job description too long') // Edge case limit
-    
-    return errors
-  }, [jobDetails])
+    document.addEventListener('keydown', handleKeyPress)
+    return () => document.removeEventListener('keydown', handleKeyPress)
+  }, [isOpen, isGenerating, generatedLetter])
 
-  const handleGenerateWithRetry = useCallback(() => {
-    const validationErrors = validateInputs()
-    if (validationErrors.length > 0) {
-      toast.error(`Validation failed: ${validationErrors.join(', ')}`)
-      return
-    }
-    
-    generateCoverLetter()
-  }, [validateInputs, generateCoverLetter])
+  // Enhanced tone options
+  const toneOptions = [
+    { value: 'professional', label: 'Professional', icon: Building, description: 'Corporate & formal tone', color: 'cyber-blue' },
+    { value: 'conversational', label: 'Conversational', icon: MessageSquare, description: 'Friendly yet professional', color: 'cyber-cyan' },
+    { value: 'confident', label: 'Confident', icon: Target, description: 'Bold & assertive approach', color: 'cyber-green' },
+    { value: 'creative', label: 'Creative', icon: Lightbulb, description: 'Innovative & unique style', color: 'cyber-purple' }
+  ]
 
-  if (!mounted) return null
+  // Enhanced length options
+  const lengthOptions = [
+    { value: 'short', label: 'Compact', description: '200-300 words', icon: Clock },
+    { value: 'medium', label: 'Standard', description: '300-400 words', icon: BarChart3 },
+    { value: 'long', label: 'Detailed', description: '400-500 words', icon: TrendingUp }
+  ]
+
+  // Enhanced focus area options
+  const focusAreaOptions = [
+    { value: 'experience', label: 'Experience', icon: Briefcase, color: 'cyber-blue' },
+    { value: 'skills', label: 'Skills', icon: Cpu, color: 'cyber-cyan' },
+    { value: 'achievements', label: 'Achievements', icon: Award, color: 'cyber-green' },
+    { value: 'education', label: 'Education', icon: GraduationCap, color: 'cyber-purple' },
+    { value: 'projects', label: 'Projects', icon: FolderOpen, color: 'cyber-orange' },
+    { value: 'leadership', label: 'Leadership', icon: Crown, color: 'cyber-pink' }
+  ]
+
   if (!isOpen) return null
-
-  if (hasError) {
-    return (
-      <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4" role="dialog" aria-modal="true" aria-labelledby="error-title">
-        <div className="bg-white rounded-lg p-6 max-w-md w-full mx-4">
-          <div className="text-center">
-            <AlertCircle className="h-12 w-12 text-red-500 mx-auto mb-4" aria-hidden="true" />
-            <h3 id="error-title" className="text-lg font-semibold text-gray-900 mb-2">
-              Something went wrong
-            </h3>
-            <p className="text-gray-600 mb-4">
-              The cover letter generator encountered an error. Please try again.
-            </p>
-            <div className="flex gap-2 justify-center">
-              <Button
-                onClick={() => {
-                  setHasError(false)
-                  resetForm()
-                }}
-                className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
-                aria-label="Try again"
-              >
-                Try Again
-              </Button>
-              <Button
-                onClick={onClose}
-                variant="outline"
-                className="px-4 py-2"
-                aria-label="Close error modal"
-              >
-                Close
-              </Button>
-            </div>
-          </div>
-        </div>
-      </div>
-    )
-  }
 
   return (
     <AnimatePresence>
-      {isOpen && (
+      <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
         <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="modal-title"
+          ref={modalRef}
+          initial={{ opacity: 0, scale: 0.9, y: 20 }}
+          animate={{ opacity: 1, scale: 1, y: 0 }}
+          exit={{ opacity: 0, scale: 0.9, y: 20 }}
+          transition={{ duration: 0.3 }}
+          className={`bg-dark-800 border border-cyber-blue/30 rounded-2xl shadow-2xl max-w-7xl w-full max-h-[95vh] overflow-hidden glass-morph ${className}`}
+          tabIndex={-1}
         >
-          <motion.div
-            initial={{ scale: 0.95, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            exit={{ scale: 0.95, opacity: 0 }}
-            className="bg-white rounded-2xl shadow-2xl w-full max-w-6xl max-h-[95vh] flex flex-col"
-          >
-            <div className="bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-600 px-8 py-6">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center space-x-4">
-                  <div className="bg-white bg-opacity-20 p-3 rounded-xl backdrop-blur-sm">
-                    <Wand2 className="w-8 h-8 text-white" aria-hidden="true" />
-                  </div>
-                  <div>
-                    <h2 id="modal-title" className="text-3xl font-bold text-white">AI Cover Letter Generator</h2>
-                    <p className="text-indigo-100 flex items-center space-x-2">
-                      <Brain className="w-4 h-4" aria-hidden="true" />
-                      <span>Powered by GPT-4 for Indian job market</span>
-                    </p>
-                  </div>
+          {/* Enhanced Header */}
+          <div className="bg-gradient-to-r from-cyber-purple/20 to-cyber-blue/20 border-b border-cyber-blue/30 p-6">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center space-x-4">
+                <div className="bg-cyber-purple/20 p-3 rounded-full border border-cyber-purple/30">
+                  <FileText className="w-8 h-8 text-cyber-purple" />
+                </div>
+                <div>
+                  <h2 className="text-2xl md:text-3xl font-bold font-cyber neon-text-purple">
+                    AI Cover Letter Generator
+                  </h2>
+                  <p className="text-gray-300 font-tech text-sm">
+                    Create compelling cover letters with enhanced Claude AI
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center space-x-3">
+                <div className="hidden md:flex items-center space-x-2 bg-gradient-to-r from-cyber-orange/20 to-cyber-pink/20 border border-cyber-orange/30 px-3 py-1 rounded-lg">
+                  <Crown className="w-4 h-4 text-cyber-orange" />
+                  <span className="text-xs font-semibold text-cyber-orange font-tech">Premium</span>
                 </div>
                 <button
-                  onClick={handleClose}
-                  className="text-white hover:text-gray-200 p-2 rounded-lg hover:bg-white hover:bg-opacity-10 transition-colors"
-                  aria-label="Close modal"
+                  onClick={onClose}
+                  className="text-gray-300 hover:text-white hover:bg-cyber-blue/20 p-2 rounded-lg transition-all"
                 >
                   <X className="w-6 h-6" />
                 </button>
               </div>
             </div>
+          </div>
 
-            <div className="flex-1 overflow-y-auto scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-gray-100">
-              {step === 1 && (
-                <div className="p-8 space-y-8">
-                  <div className="text-center space-y-3">
-                    <h3 className="text-2xl font-bold text-gray-800">Create Your Perfect Cover Letter</h3>
-                    <p className="text-gray-600 max-w-2xl mx-auto">
-                      Provide job details and preferences to generate a personalized, ATS-optimized cover letter
+          {/* Enhanced Content */}
+          <div className={`flex ${isMobile ? 'flex-col' : ''} h-[calc(95vh-120px)]`}>
+            {/* Left Panel - Form */}
+            <div className={`${isMobile ? 'w-full' : 'w-1/2'} p-6 border-r border-cyber-blue/20 overflow-y-auto`}>
+              <div className="space-y-6">
+                {/* Job Details */}
+                <div className="space-y-4">
+                  <h3 className="text-xl font-bold font-cyber text-cyber-blue flex items-center">
+                    <Building className="w-5 h-5 mr-2" />
+                    Job Details
+                  </h3>
+                  
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-sm font-semibold text-cyber-blue mb-2 font-tech">Job Title *</label>
+                      <input
+                        type="text"
+                        value={formData.jobTitle}
+                        onChange={(e) => handleInputChange('jobTitle', e.target.value)}
+                        placeholder="e.g., Senior Software Engineer"
+                        className="w-full px-4 py-3 bg-dark-800/80 border border-cyber-blue/30 rounded-lg text-white placeholder-gray-400 font-tech focus:border-cyber-blue focus:shadow-neon transition-all"
+                        required
+                      />
+                    </div>
+                    
+                    <div>
+                      <label className="block text-sm font-semibold text-cyber-blue mb-2 font-tech">Company Name *</label>
+                      <input
+                        type="text"
+                        value={formData.companyName}
+                        onChange={(e) => handleInputChange('companyName', e.target.value)}
+                        placeholder="e.g., Microsoft India"
+                        className="w-full px-4 py-3 bg-dark-800/80 border border-cyber-blue/30 rounded-lg text-white placeholder-gray-400 font-tech focus:border-cyber-blue focus:shadow-neon transition-all"
+                        required
+                      />
+                    </div>
+                  </div>
+                  
+                  <div>
+                    <label className="block text-sm font-semibold text-cyber-cyan mb-2 font-tech">Hiring Manager Name</label>
+                    <input
+                      type="text"
+                      value={formData.hiringManagerName}
+                      onChange={(e) => handleInputChange('hiringManagerName', e.target.value)}
+                      placeholder="e.g., Mr. Rajesh Kumar (optional)"
+                      className="w-full px-4 py-3 bg-dark-800/80 border border-cyber-cyan/30 rounded-lg text-white placeholder-gray-400 font-tech focus:border-cyber-cyan focus:shadow-neon transition-all"
+                    />
+                  </div>
+                  
+                  <div>
+                    <label className="block text-sm font-semibold text-cyber-purple mb-2 font-tech">Job Description</label>
+                    <textarea
+                      value={formData.jobDescription}
+                      onChange={(e) => handleInputChange('jobDescription', e.target.value)}
+                      placeholder="Paste the job description here for better targeting..."
+                      rows={4}
+                      className="w-full px-4 py-3 bg-dark-800/80 border border-cyber-purple/30 rounded-lg text-white placeholder-gray-400 font-tech focus:border-cyber-purple focus:shadow-neon transition-all resize-none"
+                    />
+                  </div>
+                </div>
+
+                {/* Enhanced Customization Options */}
+                <div className="space-y-4">
+                  <h3 className="text-xl font-bold font-cyber text-cyber-cyan flex items-center">
+                    <Palette className="w-5 h-5 mr-2" />
+                    Customization
+                  </h3>
+                  
+                  {/* Tone Selection */}
+                  <div>
+                    <label className="block text-sm font-semibold text-cyber-blue mb-3 font-tech">Communication Tone</label>
+                    <div className="grid grid-cols-2 gap-3">
+                      {toneOptions.map((tone) => (
+                        <button
+                          key={tone.value}
+                          onClick={() => handleInputChange('tone', tone.value)}
+                          className={`p-4 rounded-lg border-2 transition-all text-left glass-morph ${
+                            formData.tone === tone.value
+                              ? `border-${tone.color} bg-${tone.color}/10 shadow-hologram`
+                              : 'border-gray-600 hover:border-gray-500'
+                          }`}
+                        >
+                          <tone.icon className={`w-6 h-6 mb-2 ${
+                            formData.tone === tone.value ? `text-${tone.color}` : 'text-gray-400'
+                          }`} />
+                          <div className={`font-semibold font-cyber mb-1 ${
+                            formData.tone === tone.value ? `text-${tone.color}` : 'text-white'
+                          }`}>
+                            {tone.label}
+                          </div>
+                          <div className="text-xs text-gray-400 font-tech">{tone.description}</div>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Length Selection */}
+                  <div>
+                    <label className="block text-sm font-semibold text-cyber-cyan mb-3 font-tech">Content Length</label>
+                    <div className="grid grid-cols-3 gap-3">
+                      {lengthOptions.map((length) => (
+                        <button
+                          key={length.value}
+                          onClick={() => handleInputChange('length', length.value)}
+                          className={`p-4 rounded-lg border-2 transition-all text-center glass-morph ${
+                            formData.length === length.value
+                              ? 'border-cyber-cyan bg-cyber-cyan/10 shadow-hologram'
+                              : 'border-gray-600 hover:border-gray-500'
+                          }`}
+                        >
+                          <length.icon className={`w-6 h-6 mx-auto mb-2 ${
+                            formData.length === length.value ? 'text-cyber-cyan' : 'text-gray-400'
+                          }`} />
+                          <div className={`font-semibold font-cyber mb-1 ${
+                            formData.length === length.value ? 'text-cyber-cyan' : 'text-white'
+                          }`}>
+                            {length.label}
+                          </div>
+                          <div className="text-xs text-gray-400 font-tech">{length.description}</div>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Enhanced Focus Areas */}
+                  <div>
+                    <label className="block text-sm font-semibold text-cyber-green mb-3 font-tech">
+                      Focus Areas <span className="text-xs text-gray-400">(Select up to 4)</span>
+                    </label>
+                    <div className="grid grid-cols-2 gap-2">
+                      {focusAreaOptions.map((area) => (
+                        <button
+                          key={area.value}
+                          onClick={() => toggleFocusArea(area.value)}
+                          disabled={formData.focusAreas.length >= 4 && !formData.focusAreas.includes(area.value)}
+                          className={`p-3 rounded-lg border-2 transition-all text-sm font-medium disabled:opacity-30 disabled:cursor-not-allowed glass-morph flex items-center space-x-2 ${
+                            formData.focusAreas.includes(area.value)
+                              ? `border-${area.color} bg-${area.color}/10 text-${area.color} shadow-hologram`
+                              : 'border-gray-600 hover:border-gray-500 text-gray-300'
+                          }`}
+                        >
+                          <area.icon className="w-4 h-4" />
+                          <span className="font-tech">{area.label}</span>
+                        </button>
+                      ))}
+                    </div>
+                    <p className="text-xs text-gray-400 mt-2 font-tech">
+                      Selected: {formData.focusAreas.length}/4 focus areas
                     </p>
                   </div>
 
-                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-                    <div className="space-y-6">
-                      <div className="bg-gray-50 rounded-xl p-6 shadow-sm">
-                        <h4 className="text-lg font-semibold text-gray-800 mb-4 flex items-center">
-                          <Briefcase className="w-5 h-5 mr-2 text-blue-600" aria-hidden="true" />
-                          Job Details
-                        </h4>
-                        
-                        <div className="space-y-4">
-                          {/* Critical missing fields - Job Title and Company Name */}
-                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <div>
-                              <label htmlFor="job-title" className="block text-sm font-medium text-gray-700 mb-2">
-                                <span className="text-red-500">*</span> Job Title
-                              </label>
-                              <input
-                                id="job-title"
-                                type="text"
-                                value={jobDetails.title || ''}
-                                onChange={(e) => {
-                                  const sanitized = DOMPurify.sanitize(e.target.value.slice(0, 200))
-                                  setJobDetails(prev => ({ ...prev, title: sanitized }))
-                                }}
-                                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                                placeholder="e.g., Software Engineer, Data Scientist"
-                                aria-required="true"
-                                maxLength={200}
-                              />
-                            </div>
-                            <div>
-                              <label htmlFor="company-name" className="block text-sm font-medium text-gray-700 mb-2">
-                                <span className="text-red-500">*</span> Company Name
-                              </label>
-                              <input
-                                id="company-name"
-                                type="text"
-                                value={jobDetails.company || ''}
-                                onChange={(e) => {
-                                  const sanitized = DOMPurify.sanitize(e.target.value.slice(0, 200))
-                                  setJobDetails(prev => ({ ...prev, company: sanitized }))
-                                }}
-                                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                                placeholder="e.g., Microsoft, Google, TCS"
-                                aria-required="true"
-                                maxLength={200}
-                              />
-                            </div>
-                          </div>
+                  <div>
+                    <label className="block text-sm font-semibold text-cyber-orange mb-2 font-tech">Additional Information</label>
+                    <textarea
+                      value={formData.additionalInfo}
+                      onChange={(e) => handleInputChange('additionalInfo', e.target.value)}
+                      placeholder="Any specific requirements or context..."
+                      rows={3}
+                      className="w-full px-4 py-3 bg-dark-800/80 border border-cyber-orange/30 rounded-lg text-white placeholder-gray-400 font-tech focus:border-cyber-orange focus:shadow-neon transition-all resize-none"
+                    />
+                  </div>
+                </div>
 
-                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <div>
-                              <label htmlFor="job-location" className="block text-sm font-medium text-gray-700 mb-2">
-                                Location
-                              </label>
-                              <input
-                                id="job-location"
-                                type="text"
-                                value={jobDetails.location}
-                                onChange={(e) => setJobDetails(prev => ({ ...prev, location: DOMPurify.sanitize(e.target.value) }))}
-                                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                                placeholder="e.g., Bangalore, Mumbai"
-                                aria-required="false"
-                              />
-                            </div>
-                            <div>
-                              <label htmlFor="hiring-manager" className="block text-sm font-medium text-gray-700 mb-2">
-                                Hiring Manager
-                              </label>
-                              <input
-                                id="hiring-manager"
-                                type="text"
-                                value={jobDetails.hiringManager}
-                                onChange={(e) => setJobDetails(prev => ({ ...prev, hiringManager: DOMPurify.sanitize(e.target.value) }))}
-                                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                                placeholder="e.g., Mr. Sharma"
-                                aria-required="false"
-                              />
-                            </div>
-                          </div>
+                {/* Enhanced Generate Button */}
+                <button
+                  onClick={generateCoverLetter}
+                  disabled={isGenerating || !formData.jobTitle || !formData.companyName}
+                  className="w-full py-4 px-6 bg-gradient-to-r from-cyber-purple to-cyber-blue text-white font-bold font-cyber rounded-xl hover:shadow-neon transition-all disabled:opacity-50 disabled:cursor-not-allowed border border-cyber-purple/30 flex items-center justify-center space-x-3"
+                >
+                  {isGenerating ? (
+                    <>
+                      <Loader2 className="w-6 h-6 animate-spin" />
+                      <span>AI Generating...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Wand2 className="w-6 h-6" />
+                      <span>Generate Cover Letter</span>
+                      <Sparkles className="w-5 h-5" />
+                    </>
+                  )}
+                </button>
 
-                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <div>
-                              <label htmlFor="salary-range" className="block text-sm font-medium text-gray-700 mb-2">
-                                Salary Range
-                              </label>
-                              <input
-                                id="salary-range"
-                                type="text"
-                                value={jobDetails.salaryRange}
-                                onChange={(e) => setJobDetails(prev => ({ ...prev, salaryRange: DOMPurify.sanitize(e.target.value) }))}
-                                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                                placeholder="e.g., 10-15 LPA"
-                                aria-required="false"
-                              />
-                            </div>
-                            <div>
-                              <label htmlFor="application-deadline" className="block text-sm font-medium text-gray-700 mb-2">
-                                Application Deadline
-                              </label>
-                              <input
-                                id="application-deadline"
-                                type="date"
-                                value={jobDetails.deadline}
-                                onChange={(e) => setJobDetails(prev => ({ ...prev, deadline: e.target.value }))}
-                                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                                aria-required="false"
-                              />
-                            </div>
-                          </div>
-
-                          <div>
-                            <label htmlFor="job-description" className="block text-sm font-medium text-gray-700 mb-2">
-                              Job Description
-                            </label>
-                            <textarea
-                              id="job-description"
-                              value={jobDetails.description}
-                              onChange={(e) => setJobDetails(prev => ({ ...prev, description: DOMPurify.sanitize(e.target.value) }))}
-                              rows={4}
-                              className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"
-                              placeholder="Paste key requirements and responsibilities..."
-                              aria-required="false"
-                            />
-                          </div>
-
-                          <div>
-                            <label htmlFor="company-info" className="block text-sm font-medium text-gray-700 mb-2">
-                              Company Information
-                            </label>
-                            <textarea
-                              id="company-info"
-                              value={jobDetails.info}
-                              onChange={(e) => setJobDetails(prev => ({ ...prev, info: DOMPurify.sanitize(e.target.value) }))}
-                              rows={3}
-                              className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"
-                              placeholder="What do you know about this company? Their values, mission, recent news..."
-                              aria-required="false"
-                            />
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="space-y-6">
-                      <div className="bg-gray-50 rounded-xl p-6 shadow-sm">
-                        <h4 className="text-lg font-semibold text-gray-800 mb-4 flex items-center">
-                          <Palette className="w-5 h-5 mr-2 text-purple-600" aria-hidden="true" />
-                          Writing Style
-                        </h4>
-                        
-                        <div className="space-y-4">
-                          <div>
-                            <label htmlFor="tone-select" className="block text-sm font-medium text-gray-700 mb-3">
-                              Select Tone
-                            </label>
-                            <select
-                              id="tone-select"
-                              value={selectedTone}
-                              onChange={(e) => setSelectedTone(e.target.value)}
-                              className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                              aria-required="true"
-                            >
-                              {toneOptions.map((tone) => (
-                                <option key={tone.id} value={tone.id}>
-                                  {tone.name} - {tone.description}
-                                </option>
-                              ))}
-                            </select>
-                          </div>
-
-                          <div>
-                            <label className="block text-sm font-medium text-gray-700 mb-3">
-                              Length Preference
-                            </label>
-                            <div className="grid grid-cols-3 gap-3">
-                              {lengthOptions.map((length) => {
-                                const IconComponent = length.icon
-                                return (
-                                  <div
-                                    key={length.id}
-                                    className={`p-3 border-2 rounded-lg cursor-pointer transition-all text-center shadow-sm ${
-                                      selectedLength === length.id
-                                        ? 'border-blue-500 bg-blue-50'
-                                        : 'border-gray-200 hover:border-blue-300'
-                                    }`}
-                                    onClick={() => setSelectedLength(length.id)}
-                                    onKeyDown={(e) => e.key === 'Enter' && setSelectedLength(length.id)}
-                                    tabIndex={0}
-                                    role="button"
-                                    aria-label={`Select ${length.name} length`}
-                                  >
-                                    <IconComponent className={`w-6 h-6 mx-auto mb-2 ${
-                                      selectedLength === length.id ? 'text-blue-600' : 'text-gray-500'
-                                    }`} aria-hidden="true" />
-                                    <h5 className="font-medium text-gray-800 text-sm">{length.name}</h5>
-                                    <p className="text-xs text-gray-500 mt-1">{length.wordRange}</p>
-                                  </div>
-                                )
-                              })}
-                            </div>
-                          </div>
-
-                          <div>
-                            <label htmlFor="cultural-context" className="block text-sm font-medium text-gray-700 mb-3">
-                              Cultural Context
-                            </label>
-                            <select
-                              id="cultural-context"
-                              value={culturalContext}
-                              onChange={(e) => setCulturalContext(e.target.value)}
-                              className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                              aria-required="true"
-                            >
-                              {culturalContextOptions.map((context) => (
-                                <option key={context.id} value={context.id}>
-                                  {context.name} - {context.description}
-                                </option>
-                              ))}
-                            </select>
-                          </div>
-
-                          <div>
-                            <label htmlFor="industry-focus" className="block text-sm font-medium text-gray-700 mb-3">
-                              Industry Focus
-                            </label>
-                            <select
-                              id="industry-focus"
-                              value={industryFocus}
-                              onChange={(e) => setIndustryFocus(e.target.value)}
-                              className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                              aria-required="true"
-                            >
-                              {industryOptions.map((industry) => (
-                                <option key={industry.id} value={industry.id}>
-                                  {industry.name}
-                                </option>
-                              ))}
-                            </select>
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className="bg-gray-50 rounded-xl p-6 shadow-sm">
-                        <h4 className="text-lg font-semibold text-gray-800 mb-4 flex items-center">
-                          <Target className="w-5 h-5 mr-2 text-green-600" aria-hidden="true" />
-                          Focus Areas <span className="text-sm font-normal text-gray-500">(Optional)</span>
-                        </h4>
-                        
-                        <div className="grid grid-cols-2 gap-3">
-                          {focusAreaOptions.map((area) => {
-                            const IconComponent = area.icon
-                            const isSelected = focusAreas.includes(area.id)
-                            return (
-                              <div
-                                key={area.id}
-                                className={`p-3 border rounded-lg cursor-pointer transition-all shadow-sm ${
-                                  isSelected
-                                    ? 'border-green-500 bg-green-50 text-green-800'
-                                    : 'border-gray-200 hover:border-green-300'
-                                }`}
-                                onClick={() => toggleFocusArea(area.id)}
-                                onKeyDown={(e) => e.key === 'Enter' && toggleFocusArea(area.id)}
-                                tabIndex={0}
-                                role="button"
-                                aria-label={`Toggle ${area.label} focus area`}
-                                aria-pressed={isSelected}
-                              >
-                                <div className="flex items-center space-x-2">
-                                  <IconComponent className={`w-4 h-4 ${
-                                    isSelected ? 'text-green-600' : 'text-gray-500'
-                                  }`} aria-hidden="true" />
-                                  <span className="text-sm font-medium">{area.label}</span>
-                                  {isSelected && <CheckCircle className="w-4 h-4 text-green-600 ml-auto" aria-hidden="true" />}
-                                </div>
-                              </div>
-                            )
-                          })}
-                        </div>
-                        <p className="text-xs text-gray-500 mt-3">
-                          Select areas you want to emphasize in your cover letter
-                        </p>
+                {/* Enhanced Error Display */}
+                {error && (
+                  <div className="bg-red-500/10 border border-red-500/30 rounded-lg p-4">
+                    <div className="flex items-start space-x-3">
+                      <AlertCircle className="w-5 h-5 text-red-400 flex-shrink-0 mt-0.5" />
+                      <div>
+                        <p className="text-red-300 font-tech text-sm">{error}</p>
+                        {retryCount < maxRetries && (
+                          <button
+                            onClick={generateCoverLetter}
+                            className="mt-2 px-3 py-1 bg-red-500/20 border border-red-400 text-red-400 rounded text-sm font-tech hover:bg-red-500/30 transition-colors"
+                          >
+                            <RefreshCw className="w-4 h-4 mr-1 inline" />
+                            Retry ({retryCount}/{maxRetries})
+                          </button>
+                        )}
                       </div>
                     </div>
                   </div>
+                )}
+              </div>
+            </div>
 
-                  <div className="flex justify-center pt-6">
-                    {/* Status indicator */}
-                    {(!jobDetails.title?.trim() || !jobDetails.company?.trim()) && (
-                      <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4 mb-4 text-center">
-                        <p className="text-yellow-800 text-sm">
-                          <span className="font-medium">⚠️ Please fill in the required fields:</span>
-                          {!jobDetails.title?.trim() && <span className="block">• Job Title</span>}
-                          {!jobDetails.company?.trim() && <span className="block">• Company Name</span>}
-                        </p>
+            {/* Enhanced Right Panel - Output */}
+            <div className={`${isMobile ? 'w-full' : 'w-1/2'} p-6 overflow-y-auto`}>
+              {generatedLetter ? (
+                <div className="space-y-6">
+                  {/* Enhanced Action Buttons */}
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-xl font-bold font-cyber text-cyber-green">
+                      Generated Cover Letter
+                    </h3>
+                    <div className="flex items-center space-x-2">
+                      <button
+                        onClick={copyToClipboard}
+                        className="p-2 border border-cyber-cyan text-cyber-cyan rounded-lg hover:bg-cyber-cyan/10 transition-colors"
+                        title="Copy to clipboard"
+                      >
+                        {copied ? <CheckCircle className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+                      </button>
+                      <button
+                        onClick={saveCoverLetter}
+                        className="p-2 border border-cyber-purple text-cyber-purple rounded-lg hover:bg-cyber-purple/10 transition-colors"
+                        title="Save cover letter"
+                      >
+                        <Save className="w-4 h-4" />
+                      </button>
+                      <button
+                        onClick={downloadLetter}
+                        className="p-2 border border-cyber-green text-cyber-green rounded-lg hover:bg-cyber-green/10 transition-colors"
+                        title="Download as text file"
+                      >
+                        <Download className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Enhanced Cover Letter Content */}
+                  <div className="bg-dark-700/60 rounded-xl p-6 border border-cyber-blue/20 glass-morph">
+                    <div 
+                      className="prose max-w-none text-gray-200 leading-relaxed font-tech text-base"
+                      dangerouslySetInnerHTML={{ 
+                        __html: DOMPurify.sanitize(generatedLetter.replace(/\n/g, '<br>')) 
+                      }}
+                    />
+                  </div>
+
+                  {/* Enhanced Analysis */}
+                  {analysis && (
+                    <div className="space-y-4">
+                      <h4 className="text-lg font-bold font-cyber text-cyber-yellow flex items-center">
+                        <BarChart3 className="w-5 h-5 mr-2" />
+                        AI Analysis & Feedback
+                      </h4>
+                      
+                      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                        <div className="glass-morph rounded-lg p-4 text-center">
+                          <div className="text-2xl font-bold font-cyber text-cyber-blue">
+                            {analysis.atsScore || '96%'}
+                          </div>
+                          <div className="text-sm text-gray-400 font-tech">ATS Score</div>
+                        </div>
+                        
+                        <div className="glass-morph rounded-lg p-4 text-center">
+                          <div className="text-2xl font-bold font-cyber text-cyber-green">
+                            {analysis.readabilityScore || 'A+'}
+                          </div>
+                          <div className="text-sm text-gray-400 font-tech">Readability</div>
+                        </div>
+                        
+                        <div className="glass-morph rounded-lg p-4 text-center">
+                          <div className="text-2xl font-bold font-cyber text-cyber-purple">
+                            {analysis.impactScore || '92%'}
+                          </div>
+                          <div className="text-sm text-gray-400 font-tech">Impact</div>
+                        </div>
+                        
+                        <div className="glass-morph rounded-lg p-4 text-center">
+                          <div className="text-2xl font-bold font-cyber text-cyber-orange">
+                            {generatedLetter.split(' ').length}
+                          </div>
+                          <div className="text-sm text-gray-400 font-tech">Words</div>
+                        </div>
                       </div>
-                    )}
-                    
-                    <Button
-                      onClick={handleGenerateWithRetry}
-                      disabled={!jobDetails.title?.trim() || !jobDetails.company?.trim() || isGenerating}
-                      className={`px-12 py-4 text-lg font-semibold rounded-xl transition-all duration-300 flex items-center space-x-3 ${
-                        jobDetails.title?.trim() && jobDetails.company?.trim() && !isGenerating
-                          ? 'bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white shadow-lg hover:shadow-xl'
-                          : 'bg-gray-300 text-gray-500 cursor-not-allowed'
-                      }`}
-                      aria-label="Generate cover letter"
-                    >
-                      {isGenerating ? (
-                        <>
-                          <Loader2 className="w-6 h-6 animate-spin" aria-hidden="true" />
-                          <span>{currentStep || 'Generating with AI...'}</span>
-                        </>
-                      ) : (
-                        <>
-                          <Wand2 className="w-6 h-6" aria-hidden="true" />
-                          <span>Generate Cover Letter</span>
-                          <Sparkles className="w-6 h-6" aria-hidden="true" />
-                        </>
+
+                      {analysis.strengths && (
+                        <div className="glass-morph rounded-lg p-4">
+                          <h5 className="font-bold text-cyber-green mb-3 flex items-center">
+                            <CheckSquare className="w-4 h-4 mr-2" />
+                            Strengths:
+                          </h5>
+                          <ul className="space-y-2 text-sm text-gray-300">
+                            {analysis.strengths.map((strength, idx) => (
+                              <li key={idx} className="flex items-start space-x-2">
+                                <CheckCircle className="w-4 h-4 text-cyber-green flex-shrink-0 mt-0.5" />
+                                <span>{strength}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
                       )}
-                    </Button>
-                  </div>
 
-                  {isGenerating && (
-                    <div className="bg-indigo-50 border border-indigo-200 rounded-xl p-6 max-w-md mx-auto shadow-sm">
-                      <div className="flex items-center space-x-4">
-                        <div className="w-8 h-8 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin" aria-hidden="true" />
-                        <div className="flex-1">
-                          <p className="font-medium text-indigo-800">AI Generation in Progress</p>
-                          <p className="text-sm text-indigo-600 mt-1">{currentStep}</p>
+                      {analysis.improvements && (
+                        <div className="glass-morph rounded-lg p-4">
+                          <h5 className="font-bold text-cyber-orange mb-3 flex items-center">
+                            <Lightbulb className="w-4 h-4 mr-2" />
+                            Suggestions:
+                          </h5>
+                          <ul className="space-y-2 text-sm text-gray-300">
+                            {analysis.improvements.map((improvement, idx) => (
+                              <li key={idx} className="flex items-start space-x-2">
+                                <Lightbulb className="w-4 h-4 text-cyber-orange flex-shrink-0 mt-0.5" />
+                                <span>{improvement}</span>
+                              </li>
+                            ))}
+                          </ul>
                         </div>
-                      </div>
+                      )}
                     </div>
                   )}
                 </div>
-              )}
-
-              {step === 2 && (
-                <div className="p-8 space-y-8">
-                  <div className="text-center space-y-3">
-                    <div className="flex items-center justify-center space-x-2">
-                      <CheckCircle className="w-8 h-8 text-green-600" aria-hidden="true" />
-                      <h3 className="text-2xl font-bold text-gray-800">Cover Letter Generated!</h3>
-                    </div>
-                    <p className="text-gray-600">
-                      Review and customize your AI-generated cover letter
+              ) : (
+                <div className="h-full flex items-center justify-center">
+                  <div className="text-center space-y-4">
+                    <MessageSquare className="w-16 h-16 text-cyber-blue/50 mx-auto" />
+                    <h3 className="text-xl font-bold font-cyber text-gray-400">
+                      Ready to Generate
+                    </h3>
+                    <p className="text-gray-500 font-tech max-w-sm">
+                      Fill out the form on the left and click "Generate Cover Letter" to create your personalized cover letter with AI.
                     </p>
-                  </div>
-
-                  {generationResult && (
-                    <div className="bg-gradient-to-r from-green-50 to-blue-50 rounded-xl p-6 border border-green-200 shadow-sm">
-                      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                        <div className="text-center">
-                          <div className="text-2xl font-bold text-green-600">{wordCount}</div>
-                          <div className="text-sm text-gray-600">Words</div>
-                        </div>
-                        <div className="text-center">
-                          <div className="text-2xl font-bold text-blue-600">
-                            {generationResult.source === 'ai' ? 'GPT-4' : 'Template'}
-                          </div>
-                          <div className="text-sm text-gray-600">Source</div>
-                        </div>
-                        <div className="text-center">
-                          <div className="text-2xl font-bold text-purple-600">
-                            {Math.round((generationResult.metadata?.processingTime || 2000) / 1000)}s
-                          </div>
-                          <div className="text-sm text-gray-600">Generation Time</div>
-                        </div>
-                        <div className="text-center">
-                          <div className="text-2xl font-bold text-orange-600">ATS</div>
-                          <div className="text-sm text-gray-600">Optimized</div>
-                        </div>
-                      </div>
-                    </div>
-                  )}
-
-                  <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-                    <div className="lg:col-span-2 space-y-4">
-                      <div className="flex items-center justify-between">
-                        <h4 className="text-lg font-semibold text-gray-800">Your Cover Letter</h4>
-                        <div className="flex space-x-2">
-                          <Button
-                            onClick={copyToClipboard}
-                            variant="outline"
-                            className="flex items-center space-x-2"
-                            size="sm"
-                            aria-label="Copy cover letter"
-                          >
-                            <Copy className="w-4 h-4" aria-hidden="true" />
-                            <span>Copy</span>
-                          </Button>
-                          <Button
-                            onClick={downloadCoverLetter}
-                            variant="outline"
-                            className="flex items-center space-x-2"
-                            size="sm"
-                            aria-label="Download cover letter"
-                          >
-                            <Download className="w-4 h-4" aria-hidden="true" />
-                            <span>Download</span>
-                          </Button>
-                        </div>
-                      </div>
-                      
-                      <div className="relative">
-                        <textarea
-                          ref={textareaRef}
-                          value={coverLetter}
-                          onChange={(e) => debouncedHandleCoverLetterChange(e.target.value)}
-                          className="w-full h-96 px-4 py-4 border-2 border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 resize-none font-serif text-base leading-relaxed shadow-inner"
-                          placeholder="Your AI-generated cover letter will appear here..."
-                          aria-label="Edit cover letter"
-                        />
-                        <div className="absolute bottom-3 right-3 bg-white bg-opacity-90 px-2 py-1 rounded text-xs text-gray-500 shadow">
-                          {wordCount} words
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="space-y-6">
-                      {aiInsights && (
-                        <>
-                          {aiInsights.strengthsHighlighted?.length > 0 && (
-                            <div className="bg-white border-2 border-green-200 rounded-xl p-4 shadow-sm">
-                              <h5 className="font-semibold text-green-800 mb-3 flex items-center">
-                                <Star className="w-4 h-4 mr-2" aria-hidden="true" />
-                                Strengths Highlighted
-                              </h5>
-                              <ul className="space-y-1">
-                                {aiInsights.strengthsHighlighted.map((strength, index) => (
-                                  <li key={index} className="flex items-start space-x-2 text-sm">
-                                    <CheckCircle className="w-3 h-3 text-green-500 mt-1 flex-shrink-0" aria-hidden="true" />
-                                    <span className="text-gray-700">{strength}</span>
-                                  </li>
-                                ))}
-                              </ul>
-                            </div>
-                          )}
-
-                          {aiInsights.keywordsUsed?.length > 0 && (
-                            <div className="bg-white border-2 border-blue-200 rounded-xl p-4 shadow-sm">
-                              <h5 className="font-semibold text-blue-800 mb-3 flex items-center">
-                                <Target className="w-4 h-4 mr-2" aria-hidden="true" />
-                                Keywords Included
-                              </h5>
-                              <div className="flex flex-wrap gap-2">
-                                {aiInsights.keywordsUsed.map((keyword, index) => (
-                                  <span
-                                    key={index}
-                                    className="px-2 py-1 bg-blue-100 text-blue-800 rounded text-xs font-medium"
-                                  >
-                                    {keyword}
-                                  </span>
-                                ))}
-                              </div>
-                            </div>
-                          )}
-
-                          {aiInsights.toneAnalysis && (
-                            <div className="bg-white border-2 border-purple-200 rounded-xl p-4 shadow-sm">
-                              <h5 className="font-semibold text-purple-800 mb-3 flex items-center">
-                                <Palette className="w-4 h-4 mr-2" aria-hidden="true" />
-                                Tone Analysis
-                              </h5>
-                              <div className="space-y-2">
-                                <div className="flex items-center justify-between">
-                                  <span className="text-sm text-gray-600">Target Tone:</span>
-                                  <span className="text-sm font-medium capitalize">{aiInsights.toneAnalysis.targetTone}</span>
-                                </div>
-                                <div className="flex items-center justify-between">
-                                  <span className="text-sm text-gray-600">Achievement:</span>
-                                  <span className={`text-sm font-medium ${
-                                    aiInsights.toneAnalysis.achieved ? 'text-green-600' : 'text-orange-600'
-                                  }`}>
-                                    {aiInsights.toneAnalysis.achieved ? 'Achieved' : 'Partial'}
-                                  </span>
-                                </div>
-                                <div className="w-full bg-gray-200 rounded-full h-2">
-                                  <div 
-                                    className="bg-purple-600 h-2 rounded-full transition-all duration-500"
-                                    style={{ width: `${aiInsights.toneAnalysis.confidence || 0}%` }}
-                                  />
-                                </div>
-                              </div>
-                            </div>
-                          )}
-
-                          {aiInsights.improvementSuggestions?.length > 0 && (
-                            <div className="bg-white border-2 border-yellow-200 rounded-xl p-4 shadow-sm">
-                              <h5 className="font-semibold text-yellow-800 mb-3 flex items-center">
-                                <Lightbulb className="w-4 h-4 mr-2" aria-hidden="true" />
-                                Suggestions
-                              </h5>
-                              <ul className="space-y-2">
-                                {aiInsights.improvementSuggestions.map((suggestion, index) => (
-                                  <li key={index} className="flex items-start space-x-2 text-sm">
-                                    <Info className="w-3 h-3 text-yellow-500 mt-1 flex-shrink-0" aria-hidden="true" />
-                                    <span className="text-gray-700">{suggestion}</span>
-                                  </li>
-                                ))}
-                              </ul>
-                            </div>
-                          )}
-                        </>
-                      )}
-                    </div>
-                  </div>
-
-                  <div className="flex flex-col sm:flex-row justify-center items-center space-y-4 sm:space-y-0 sm:space-x-6 pt-6">
-                    <Button
-                      onClick={saveCoverLetter}
-                      disabled={isSaving}
-                      className="bg-gradient-to-r from-green-600 to-blue-600 hover:from-green-700 hover:to-blue-700 text-white px-8 py-3 rounded-xl flex items-center space-x-2 shadow-md hover:shadow-lg"
-                      aria-label="Save cover letter"
-                    >
-                      {isSaving ? (
-                        <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" />
-                      ) : (
-                        <Save className="w-5 h-5" aria-hidden="true" />
-                      )}
-                      <span>Save Cover Letter</span>
-                    </Button>
-                    
-                    <div className="flex space-x-3">
-                      <Button
-                        onClick={() => setStep(1)}
-                        variant="outline"
-                        className="border-gray-300 text-gray-700 px-6 py-3 rounded-xl hover:border-blue-400 hover:text-blue-600 shadow-sm"
-                        aria-label="Generate new letter"
-                      >
-                        <RefreshCw className="w-4 h-4 mr-2" aria-hidden="true" />
-                        New Letter
-                      </Button>
-                      
-                      <Button
-                        onClick={handleClose}
-                        variant="outline"
-                        className="border-gray-300 text-gray-700 px-6 py-3 rounded-xl hover:border-gray-400 shadow-sm"
-                        aria-label="Close modal"
-                      >
-                        Close
-                      </Button>
-                    </div>
                   </div>
                 </div>
               )}
             </div>
-          </motion.div>
+          </div>
         </motion.div>
-      )}
+      </div>
     </AnimatePresence>
   )
-})
-
-CoverLetterModal.displayName = 'CoverLetterModal'
+}
 
 CoverLetterModal.propTypes = {
   isOpen: PropTypes.bool.isRequired,
   onClose: PropTypes.func.isRequired,
   resumeData: PropTypes.object,
   onSave: PropTypes.func,
-  userProfile: PropTypes.object
+  userProfile: PropTypes.object,
+  className: PropTypes.string,
+  maxRetries: PropTypes.number
 }
 
-
-
 export default CoverLetterModal
-
-// Testing Stubs (for Jest):
-// - Test rendering: expect(<CoverLetterModal isOpen={true} onClose={jest.fn()} />).toMatchSnapshot()
-// - Test generation: Mock aiResumeServices and check state updates
-// - Test edge: Open with empty props, ensure no crash

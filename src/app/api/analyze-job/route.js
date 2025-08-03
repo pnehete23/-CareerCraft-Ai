@@ -15,6 +15,7 @@ export async function POST(request) {
       hasJobDescription: !!jobDescription,
       jobDescriptionLength: jobDescription?.length || 0,
       hasResumeData: !!resumeData
+      
     })
 
     // Enhanced validation

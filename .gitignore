@@ -84,4 +84,9 @@ Thumbs.db
 
 # Project specific
 /dir
-/resume-builder-india/ 
+/resume-builder-india/
+
+# Claude AI files
+.claude/
+temp/
+nul 

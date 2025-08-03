@@ -2,13 +2,13 @@
 
 import { useState, useEffect } from 'react'
 import { Download, FileText, Sparkles, Loader2, CheckCircle, AlertCircle, Eye, Star, Target, X, Lightbulb, RefreshCw, Brain } from 'lucide-react'
-import Button from '@/ui/Button'
-import TextArea from '@/ui/TextArea'
-import Select from '@/ui/Select'
-import { latexResumeGenerator } from '@/lib/latex-resume-generator'
+import Button from '../ui/Button'
+import TextArea from '../ui/TextArea'
+import Select from '../ui/Select'
+import { latexResumeGenerator } from '../lib/latex-resume-generator'
 import { toast } from 'react-hot-toast'
 
-export default function LaTeXResumeGenerator({ userData, onClose }) {
+export default function LaTeXResumeGenerator({ userData, onClose, isOpen = true }) {
   const [jobDescription, setJobDescription] = useState('')
   const [selectedTemplate, setSelectedTemplate] = useState('modern')
   const [isGenerating, setIsGenerating] = useState(false)
@@ -728,26 +728,31 @@ ${project.description || 'Project description'}\\\\
   const hasUserData = userData && userData.personalInfo?.name
   const showWelcomeScreen = !hasUserData && !jobDescription.trim() && !uploadedResumeText
 
+  // Don't render if modal is not open
+  if (!isOpen) {
+    return null
+  }
+
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-      <div className="bg-white rounded-2xl shadow-2xl max-w-7xl w-full max-h-[95vh] overflow-y-auto">
+    <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+      <div className="bg-dark-800 border border-cyber-blue/30 rounded-2xl shadow-2xl max-w-7xl w-full max-h-[95vh] overflow-y-auto glass-morph">
         
         {/* Header */}
-        <div className="bg-gradient-to-r from-purple-600 to-blue-600 text-white p-6 rounded-t-2xl">
+        <div className="bg-gradient-to-r from-cyber-blue/20 to-cyber-purple/20 border-b border-cyber-blue/30 text-white p-6 rounded-t-2xl">
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-4">
-              <div className="bg-white bg-opacity-20 p-3 rounded-full">
-                <FileText className="w-8 h-8" />
+              <div className="bg-cyber-blue/20 p-3 rounded-full border border-cyber-blue/30">
+                <FileText className="w-8 h-8 text-cyber-blue" />
               </div>
               <div>
-                <h2 className="text-3xl font-bold">Professional LaTeX Resume Generator</h2>
-                <p className="text-purple-100 text-lg">AI-powered, ATS-optimized, Overleaf-ready resumes</p>
+                <h2 className="text-2xl font-bold font-cyber neon-text">LaTeX Resume Generator</h2>
+                <p className="text-gray-300 font-tech">Professional PDF generation with Claude AI</p>
               </div>
             </div>
-            <Button 
-              variant="ghost" 
-              onClick={onClose} 
-              className="text-white hover:bg-white hover:bg-opacity-20 rounded-full p-2"
+            <Button
+              variant="ghost"
+              onClick={onClose}
+              className="text-gray-300 hover:text-white hover:bg-cyber-blue/20 border-none"
             >
               <X className="w-6 h-6" />
             </Button>

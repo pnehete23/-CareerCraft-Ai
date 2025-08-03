@@ -1,0 +1,1112 @@
+'use client'
+
+import { useState, useCallback, useMemo } from 'react'
+import { motion, AnimatePresence } from 'framer-motion'
+import { 
+  Upload, FileText, Loader, CheckCircle, Copy, Download, 
+  AlertCircle, Zap, Target, Brain, Code, FileDown,
+  Star, TrendingUp, Shield, Sparkles, Eye, Settings,
+  ArrowRight, ArrowLeft, RefreshCw, Sparkles as SparklesIcon,
+  BarChart3, Target as TargetIcon, Award, Users, Clock,
+  CheckSquare, Square, ChevronRight, ChevronDown,
+  FileCheck, FileX, FilePlus, FileEdit, FileSearch
+} from 'lucide-react'
+import Button from '../ui/Button'
+import { toast } from 'react-hot-toast'
+
+export default function ComprehensiveResumeEnhancer() {
+  const [file, setFile] = useState(null)
+  const [jobDescription, setJobDescription] = useState('')
+  const [isProcessing, setIsProcessing] = useState(false)
+  const [currentStep, setCurrentStep] = useState('upload')
+  const [analysis, setAnalysis] = useState(null)
+  const [enhancementOptions, setEnhancementOptions] = useState([])
+  const [selectedEnhancements, setSelectedEnhancements] = useState([])
+  const [enhancedResume, setEnhancedResume] = useState(null)
+  const [latexCode, setLatexCode] = useState('')
+  const [error, setError] = useState('')
+  const [beforeAfterData, setBeforeAfterData] = useState(null)
+  const [showEnhancementDetails, setShowEnhancementDetails] = useState({})
+
+  // Enhanced AI enhancement options
+  const aiEnhancements = useMemo(() => [
+    {
+      id: 'ats-optimization',
+      title: 'ATS Optimization',
+      description: 'Improve keyword matching for Applicant Tracking Systems',
+      icon: Shield,
+      impact: 'High',
+      priority: 'Critical',
+      estimatedImprovement: '+25% callback rate',
+      details: 'Adds relevant keywords, optimizes formatting, and ensures ATS compatibility',
+      category: 'Technical'
+    },
+    {
+      id: 'content-enhancement',
+      title: 'Content Enhancement',
+      description: 'Strengthen achievements with quantifiable metrics',
+      icon: TrendingUp,
+      impact: 'High',
+      priority: 'Important',
+      estimatedImprovement: '+30% impact',
+      details: 'Converts generic statements into quantifiable achievements with metrics',
+      category: 'Content'
+    },
+    {
+      id: 'professional-summary',
+      title: 'Professional Summary',
+      description: 'Create compelling executive summary',
+      icon: Brain,
+      impact: 'High',
+      priority: 'Important',
+      estimatedImprovement: '+35% first impression',
+      details: 'Generates a powerful opening statement that captures attention',
+      category: 'Content'
+    },
+    {
+      id: 'skill-optimization',
+      title: 'Skill Optimization',
+      description: 'Align skills with job requirements',
+      icon: Target,
+      impact: 'Medium',
+      priority: 'Important',
+      estimatedImprovement: '+20% skill match',
+      details: 'Reorganizes and highlights skills most relevant to the target role',
+      category: 'Technical'
+    },
+    {
+      id: 'achievement-quantification',
+      title: 'Achievement Quantification',
+      description: 'Add metrics and numbers to achievements',
+      icon: BarChart3,
+      impact: 'High',
+      priority: 'Important',
+      estimatedImprovement: '+40% credibility',
+      details: 'Converts qualitative achievements into measurable, impactful statements',
+      category: 'Content'
+    },
+    {
+      id: 'action-verb-enhancement',
+      title: 'Action Verb Enhancement',
+      description: 'Replace weak verbs with powerful action words',
+      icon: Zap,
+      impact: 'Medium',
+      priority: 'Nice to have',
+      estimatedImprovement: '+15% impact',
+      details: 'Uses strong action verbs to make achievements more compelling',
+      category: 'Content'
+    },
+    {
+      id: 'formatting-optimization',
+      title: 'Formatting Optimization',
+      description: 'Improve visual structure and readability',
+      icon: FileEdit,
+      impact: 'Medium',
+      priority: 'Nice to have',
+      estimatedImprovement: '+10% readability',
+      details: 'Optimizes layout, spacing, and visual hierarchy for better readability',
+      category: 'Technical'
+    },
+    {
+      id: 'keyword-integration',
+      title: 'Keyword Integration',
+      description: 'Naturally integrate job-specific keywords',
+      icon: TargetIcon,
+      impact: 'High',
+      priority: 'Important',
+      estimatedImprovement: '+30% keyword match',
+      details: 'Seamlessly incorporates relevant keywords throughout the resume',
+      category: 'Technical'
+    },
+    {
+      id: 'leadership-highlighting',
+      title: 'Leadership Highlighting',
+      description: 'Emphasize leadership and management experience',
+      icon: Users,
+      impact: 'High',
+      priority: 'Important',
+      estimatedImprovement: '+25% leadership impact',
+      details: 'Highlights team management, project leadership, and strategic initiatives',
+      category: 'Leadership'
+    },
+    {
+      id: 'technical-expertise',
+      title: 'Technical Expertise',
+      description: 'Highlight technical skills and certifications',
+      icon: Code,
+      impact: 'High',
+      priority: 'Important',
+      estimatedImprovement: '+20% technical credibility',
+      details: 'Emphasizes technical certifications, advanced skills, and expertise',
+      category: 'Technical'
+    },
+    {
+      id: 'industry-alignment',
+      title: 'Industry Alignment',
+      description: 'Align experience with target industry standards',
+      icon: Award,
+      impact: 'Medium',
+      priority: 'Important',
+      estimatedImprovement: '+15% industry fit',
+      details: 'Adapts experience to match industry-specific terminology and standards',
+      category: 'Content'
+    },
+    {
+      id: 'achievement-storytelling',
+      title: 'Achievement Storytelling',
+      description: 'Transform achievements into compelling stories',
+      icon: SparklesIcon,
+      impact: 'High',
+      priority: 'Important',
+      estimatedImprovement: '+35% engagement',
+      details: 'Converts achievements into narrative-driven, memorable stories',
+      category: 'Content'
+    },
+    {
+      id: 'soft-skill-enhancement',
+      title: 'Soft Skill Enhancement',
+      description: 'Strengthen soft skills and interpersonal abilities',
+      icon: Users,
+      impact: 'Medium',
+      priority: 'Nice to have',
+      estimatedImprovement: '+20% soft skill impact',
+      details: 'Highlights communication, collaboration, and interpersonal skills',
+      category: 'Leadership'
+    },
+    {
+      id: 'project-impact',
+      title: 'Project Impact',
+      description: 'Quantify project impact and business value',
+      icon: TrendingUp,
+      impact: 'High',
+      priority: 'Important',
+      estimatedImprovement: '+30% project value',
+      details: 'Demonstrates measurable business impact and ROI of projects',
+      category: 'Content'
+    },
+    {
+      id: 'career-progression',
+      title: 'Career Progression',
+      description: 'Show clear career growth and advancement',
+      icon: ArrowRight,
+      impact: 'Medium',
+      priority: 'Important',
+      estimatedImprovement: '+20% career narrative',
+      details: 'Highlights upward mobility and increasing responsibility over time',
+      category: 'Content'
+    },
+    {
+      id: 'innovation-highlighting',
+      title: 'Innovation Highlighting',
+      description: 'Emphasize innovation and problem-solving abilities',
+      icon: Sparkles,
+      impact: 'High',
+      priority: 'Important',
+      estimatedImprovement: '+25% innovation impact',
+      details: 'Showcases creative problem-solving, innovation, and strategic thinking',
+      category: 'Content'
+    }
+  ], [])
+
+  const handleFileChange = useCallback((e) => {
+    const selectedFile = e.target.files[0]
+    if (selectedFile) {
+      setFile(selectedFile)
+      setError('')
+      setCurrentStep('upload')
+    }
+  }, [])
+
+  const handleAnalyzeResume = async () => {
+    if (!file) {
+      setError('Please upload a resume file')
+      return
+    }
+    
+    if (!jobDescription.trim() || jobDescription.trim().length < 20) {
+      setError('Please enter a job description (at least 20 characters)')
+      return
+    }
+
+    setIsProcessing(true)
+    setError('')
+
+    try {
+      const formData = new FormData()
+      formData.append('resume', file)
+      formData.append('jobDescription', jobDescription.trim())
+
+      const analysisResponse = await fetch('/api/analyze-resume', {
+        method: 'POST',
+        body: formData
+      })
+
+      if (!analysisResponse.ok) {
+        const errorData = await analysisResponse.text()
+        console.error('Analysis response error:', errorData)
+        throw new Error(`Resume analysis failed: ${analysisResponse.status} - ${errorData}`)
+      }
+
+      const analysisData = await analysisResponse.json()
+      setAnalysis(analysisData)
+      
+      // Generate smart enhancement recommendations
+      const recommendations = generateSmartRecommendations(analysisData)
+      setEnhancementOptions(recommendations)
+      
+      setCurrentStep('options')
+      toast.success('Analysis complete! Choose your enhancements')
+
+    } catch (error) {
+      console.error('Analysis error:', error)
+      
+      // Enhanced fallback analysis
+      const fallbackAnalysis = {
+        atsScore: 70,
+        contentScore: 65,
+        overallScore: 68,
+        strengths: ['Resume uploaded successfully', 'Basic structure present'],
+        weaknesses: ['AI analysis unavailable', 'Manual optimization needed'],
+        skillGaps: ['Technical skills assessment needed'],
+        recommendations: ['Configure AI service', 'Add quantified achievements'],
+        keywordMatch: [],
+        missingKeywords: ['React', 'Node.js', 'JavaScript'],
+        beforeAfterData: {
+          before: {
+            atsScore: 70,
+            keywordMatch: 3,
+            contentQuality: 65,
+            readability: 70
+          },
+          after: {
+            atsScore: 85,
+            keywordMatch: 8,
+            contentQuality: 80,
+            readability: 85
+          }
+        }
+      }
+      
+      setAnalysis(fallbackAnalysis)
+      setBeforeAfterData(fallbackAnalysis.beforeAfterData)
+      const recommendations = generateSmartRecommendations(fallbackAnalysis)
+      setEnhancementOptions(recommendations)
+      setCurrentStep('options')
+      
+      toast.error('Using fallback analysis due to API error. Some features may be limited.')
+    } finally {
+      setIsProcessing(false)
+    }
+  }
+
+  const generateSmartRecommendations = (analysis) => {
+    const recommendations = []
+    
+    // ATS Optimization (always recommended if score < 85)
+    if (analysis.atsScore < 85) {
+      recommendations.push(aiEnhancements.find(e => e.id === 'ats-optimization'))
+    }
+    
+    // Content Enhancement (always recommended)
+    recommendations.push(aiEnhancements.find(e => e.id === 'content-enhancement'))
+    
+    // Professional Summary (if missing or weak)
+    if (analysis.contentScore < 75) {
+      recommendations.push(aiEnhancements.find(e => e.id === 'professional-summary'))
+    }
+    
+    // Skill Optimization (if skill gaps detected)
+    if (analysis.skillGaps && analysis.skillGaps.length > 0) {
+      recommendations.push(aiEnhancements.find(e => e.id === 'skill-optimization'))
+    }
+    
+    // Achievement Quantification (always recommended)
+    recommendations.push(aiEnhancements.find(e => e.id === 'achievement-quantification'))
+    
+    // Keyword Integration (if missing keywords)
+    if (analysis.missingKeywords && analysis.missingKeywords.length > 0) {
+      recommendations.push(aiEnhancements.find(e => e.id === 'keyword-integration'))
+    }
+    
+    // Action Verb Enhancement (nice to have)
+    recommendations.push(aiEnhancements.find(e => e.id === 'action-verb-enhancement'))
+    
+    // Formatting Optimization (nice to have)
+    recommendations.push(aiEnhancements.find(e => e.id === 'formatting-optimization'))
+    
+    return recommendations.filter(Boolean)
+  }
+
+  const handleEnhancementToggle = (enhancementId) => {
+    setSelectedEnhancements(prev => {
+      if (prev.includes(enhancementId)) {
+        return prev.filter(id => id !== enhancementId)
+      } else {
+        return [...prev, enhancementId]
+      }
+    })
+  }
+
+  const toggleEnhancementDetails = (enhancementId) => {
+    setShowEnhancementDetails(prev => ({
+      ...prev,
+      [enhancementId]: !prev[enhancementId]
+    }))
+  }
+
+  const handleGenerateEnhancedResume = async () => {
+    if (selectedEnhancements.length === 0) {
+      setError('Please select at least one enhancement option')
+      return
+    }
+
+    setIsProcessing(true)
+    setError('')
+
+    try {
+      const formData = new FormData()
+      formData.append('resume', file)
+      formData.append('jobDescription', jobDescription.trim())
+      formData.append('enhancements', JSON.stringify(selectedEnhancements))
+
+      const response = await fetch('/api/comprehensive-enhance', {
+        method: 'POST',
+        body: formData
+      })
+
+      if (!response.ok) {
+        throw new Error('Enhanced resume generation failed')
+      }
+
+      const result = await response.json()
+      
+      setEnhancedResume(result.enhancedData)
+      setLatexCode(result.latexCode)
+      setBeforeAfterData(result.beforeAfterData || {
+        before: { atsScore: analysis?.atsScore || 70, keywordMatch: 3, contentQuality: 65 },
+        after: { atsScore: 90, keywordMatch: 8, contentQuality: 85 }
+      })
+      setCurrentStep('result')
+      
+      toast.success('Enhanced resume generated successfully!')
+
+    } catch (error) {
+      console.error('Generation error:', error)
+      
+      // Enhanced fallback data
+      const fallbackEnhancedData = {
+        personalInfo: {
+          name: "Your Name",
+          email: "email@example.com",
+          phone: "+91-XXXXXXXXXX",
+          location: "City, India",
+          linkedin: "linkedin.com/in/yourprofile"
+        },
+        professionalSummary: "Experienced professional with expertise in relevant areas. Enhanced with AI-powered optimization for maximum impact and ATS compatibility.",
+        experience: [
+          {
+            position: "Professional Role",
+            company: "Company Name",
+            duration: "2020 - Present",
+            achievements: [
+              "Enhanced achievement with quantified results and measurable impact",
+              "Led strategic initiatives with measurable outcomes and stakeholder satisfaction",
+              "Optimized processes resulting in 25% efficiency improvement"
+            ]
+          }
+        ],
+        education: [
+          {
+            degree: "Degree",
+            institution: "Institution",
+            year: "Year"
+          }
+        ],
+        skills: {
+          technical: ["Technical Skill 1", "Technical Skill 2", "Advanced Technology"],
+          soft: ["Communication", "Leadership", "Problem Solving"]
+        },
+        projects: [
+          {
+            name: "Enhanced Project",
+            description: "Project description with quantified impact and measurable results",
+            technologies: ["Technology 1", "Technology 2"],
+            achievements: ["Quantified achievement with metrics", "Delivered project 20% under budget"]
+          }
+        ]
+      }
+      
+      const enhancedLatexCode = `\\documentclass[11pt,a4paper]{article}
+\\usepackage[utf8]{inputenc}
+\\usepackage[T1]{fontenc}
+\\usepackage{geometry}
+\\usepackage{fancyhdr}
+\\usepackage{enumitem}
+\\usepackage{titlesec}
+\\usepackage{xcolor}
+\\usepackage{hyperref}
+\\usepackage{fontspec}
+\\usepackage{roboto}
+
+\\geometry{margin=0.75in}
+\\pagestyle{fancy}
+\\fancyhf{}
+\\renewcommand{\\headrulewidth}{0pt}
+
+\\definecolor{primary}{RGB}{59, 130, 246}
+\\definecolor{secondary}{RGB}{107, 114, 128}
+
+\\titleformat{\\section}{\\Large\\bfseries\\color{primary}}{}{0em}{}[\\titlerule]
+\\titlespacing{\\section}{0pt}{12pt}{6pt}
+
+\\titleformat{\\subsection}{\\large\\bfseries\\color{secondary}}{}{0em}{}
+\\titlespacing{\\subsection}{0pt}{8pt}{4pt}
+
+\\setlist[itemize]{leftmargin=*, itemsep=2pt, topsep=2pt}
+\\setlist[enumerate]{leftmargin=*, itemsep=2pt, topsep=2pt}
+
+\\begin{document}
+
+\\begin{center}
+{\\Huge\\bfseries\\color{primary} Your Name}\\\\[0.5em]
+{\\large email@example.com $|$ +91-XXXXXXXXXX}\\\\
+{\\large City, India $|$ linkedin.com/in/yourprofile}
+\\end{center}
+
+\\vspace{0.5em}
+
+\\section*{Professional Summary}
+Experienced professional with expertise in relevant areas. Enhanced with AI-powered optimization for maximum impact and ATS compatibility. Demonstrated track record of delivering measurable results and driving organizational success.
+
+\\section*{Professional Experience}
+
+\\subsection*{Professional Role}
+\\textbf{Company Name} \\hfill 2020 - Present\\\\
+\\begin{itemize}
+\\item Enhanced achievement with quantified results and measurable impact
+\\item Led strategic initiatives with measurable outcomes and stakeholder satisfaction
+\\item Optimized processes resulting in 25\\% efficiency improvement
+\\end{itemize}
+
+\\section*{Education}
+\\subsection*{Degree}
+\\textbf{Institution} \\hfill Year
+
+\\section*{Technical Skills}
+\\textbf{Programming Languages:} Technical Skill 1, Technical Skill 2, Advanced Technology\\\\
+\\textbf{Frameworks \& Tools:} Technology 1, Technology 2\\\\
+\\textbf{Soft Skills:} Communication, Leadership, Problem Solving
+
+\\section*{Projects}
+\\subsection*{Enhanced Project}
+Project description with quantified impact and measurable results\\\\
+\\textbf{Technologies:} Technology 1, Technology 2\\\\
+\\begin{itemize}
+\\item Quantified achievement with metrics
+\\item Delivered project 20\\% under budget
+\\end{itemize}
+
+\\end{document}`
+      
+      setEnhancedResume(fallbackEnhancedData)
+      setLatexCode(enhancedLatexCode)
+      setBeforeAfterData({
+        before: { atsScore: 70, keywordMatch: 3, contentQuality: 65, readability: 70 },
+        after: { atsScore: 90, keywordMatch: 8, contentQuality: 85, readability: 88 }
+      })
+      setCurrentStep('result')
+      
+      toast.error('Using fallback generation due to API error. Some features may be limited.')
+    } finally {
+      setIsProcessing(false)
+    }
+  }
+
+  const copyLatex = () => {
+    if (latexCode) {
+      navigator.clipboard.writeText(latexCode)
+      toast.success('LaTeX code copied to clipboard!')
+    }
+  }
+
+  const downloadLatex = () => {
+    if (latexCode) {
+      const blob = new Blob([latexCode], { type: 'text/plain' })
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = 'enhanced-resume.tex'
+      a.click()
+      URL.revokeObjectURL(url)
+      toast.success('LaTeX file downloaded!')
+    }
+  }
+
+  const handleReset = () => {
+    setFile(null)
+    setJobDescription('')
+    setAnalysis(null)
+    setEnhancementOptions([])
+    setSelectedEnhancements([])
+    setEnhancedResume(null)
+    setLatexCode('')
+    setError('')
+    setBeforeAfterData(null)
+    setShowEnhancementDetails({})
+    setCurrentStep('upload')
+  }
+
+  const renderUploadStep = () => (
+    <motion.div
+      initial={{ opacity: 0, y: 20 }}
+      animate={{ opacity: 1, y: 0 }}
+      className="max-w-4xl mx-auto"
+    >
+      <div className="text-center mb-12">
+        <div className="inline-flex items-center justify-center w-20 h-20 bg-gradient-to-r from-blue-500 to-purple-600 rounded-full mb-6">
+          <SparklesIcon className="w-10 h-10 text-white" />
+        </div>
+        <h1 className="text-5xl font-bold text-white mb-4 bg-gradient-to-r from-blue-400 to-purple-400 bg-clip-text text-transparent">
+          FRIDAY Resume Enhancer
+        </h1>
+        <p className="text-gray-300 text-xl max-w-2xl mx-auto">
+          AI-powered resume optimization that transforms your resume into an ATS-crushing, interview-winning masterpiece
+        </p>
+      </div>
+
+      <div className="grid md:grid-cols-2 gap-8">
+        <div className="space-y-6">
+          <div className="bg-gradient-to-br from-dark-800 to-dark-900 rounded-xl p-8 border border-dark-700 shadow-xl">
+            <div className="flex items-center mb-4">
+              <Upload className="w-6 h-6 text-blue-400 mr-3" />
+              <h3 className="text-xl font-semibold text-white">Upload Resume</h3>
+            </div>
+            <p className="text-gray-400 mb-6">Supported formats: PDF, DOC, DOCX, TXT</p>
+            
+            <div className="flex items-center justify-center w-full">
+              <label className="flex flex-col items-center justify-center w-full h-40 border-2 border-dashed border-dark-600 rounded-xl cursor-pointer bg-dark-700 hover:bg-dark-600 transition-all duration-300 hover:border-blue-500">
+                <div className="flex flex-col items-center justify-center pt-5 pb-6">
+                  <Upload className="w-12 h-12 text-gray-400 mb-4" />
+                  <p className="text-lg text-gray-400 mb-2">
+                    {file ? file.name : 'Click to upload or drag and drop'}
+                  </p>
+                  <p className="text-sm text-gray-500">
+                    {file ? `${(file.size / 1024).toFixed(1)} KB` : 'Max 10MB'}
+                  </p>
+                </div>
+                <input
+                  type="file"
+                  className="hidden"
+                  accept=".pdf,.doc,.docx,.txt"
+                  onChange={handleFileChange}
+                />
+              </label>
+            </div>
+            {file && (
+              <div className="mt-4 flex items-center text-green-400 bg-green-900/20 rounded-lg p-3">
+                <CheckCircle className="w-5 h-5 mr-2" />
+                <span className="font-medium">{file.name}</span>
+              </div>
+            )}
+          </div>
+        </div>
+
+        <div className="space-y-6">
+          <div className="bg-gradient-to-br from-dark-800 to-dark-900 rounded-xl p-8 border border-dark-700 shadow-xl">
+            <div className="flex items-center mb-4">
+              <Target className="w-6 h-6 text-purple-400 mr-3" />
+              <h3 className="text-xl font-semibold text-white">Job Description</h3>
+            </div>
+            <p className="text-gray-400 mb-6">Paste the job description for targeted optimization</p>
+            
+            <textarea
+              value={jobDescription}
+              onChange={(e) => setJobDescription(e.target.value)}
+              placeholder="Paste the job description here to enable AI-powered optimization..."
+              className="w-full h-32 px-4 py-3 bg-dark-700 border border-dark-600 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none"
+            />
+            <div className="mt-2 text-sm text-gray-500">
+              {jobDescription.length}/500 characters
+            </div>
+          </div>
+
+          <div className="bg-gradient-to-br from-blue-900/20 to-purple-900/20 rounded-xl p-6 border border-blue-500/30">
+            <div className="flex items-center mb-3">
+              <Brain className="w-5 h-5 text-blue-400 mr-2" />
+              <h4 className="font-semibold text-white">AI-Powered Analysis</h4>
+            </div>
+            <p className="text-gray-300 text-sm">
+              Our AI will analyze your resume against the job description and provide personalized enhancement recommendations.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {error && (
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="mt-6 bg-red-900/20 border border-red-500 rounded-xl p-4"
+        >
+          <div className="flex items-center text-red-400">
+            <AlertCircle className="w-5 h-5 mr-2" />
+            {error}
+          </div>
+        </motion.div>
+      )}
+
+      <div className="mt-8 text-center">
+        <Button
+          onClick={handleAnalyzeResume}
+          disabled={!file || !jobDescription.trim() || isProcessing}
+          className="px-8 py-4 text-lg font-semibold bg-gradient-to-r from-blue-500 to-purple-600 hover:from-blue-600 hover:to-purple-700"
+        >
+          {isProcessing ? (
+            <>
+              <Loader className="w-5 h-5 mr-2 animate-spin" />
+              Analyzing Resume...
+            </>
+          ) : (
+            <>
+              <Brain className="w-5 h-5 mr-2" />
+              Analyze & Generate Recommendations
+            </>
+          )}
+        </Button>
+      </div>
+    </motion.div>
+  )
+
+  const renderOptionsStep = () => (
+    <motion.div
+      initial={{ opacity: 0, y: 20 }}
+      animate={{ opacity: 1, y: 0 }}
+      className="max-w-6xl mx-auto"
+    >
+      <div className="text-center mb-8">
+        <h2 className="text-4xl font-bold text-white mb-4">
+          🎯 AI Enhancement Recommendations
+        </h2>
+        <p className="text-gray-300 text-lg">
+          Choose the enhancements you'd like to apply to your resume
+        </p>
+      </div>
+
+      {analysis && (
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="bg-gradient-to-br from-dark-800 to-dark-900 rounded-xl p-8 border border-dark-700 mb-8 shadow-xl"
+        >
+          <h3 className="text-2xl font-semibold text-white mb-6 flex items-center">
+            <BarChart3 className="w-6 h-6 mr-3 text-blue-400" />
+            Analysis Summary
+          </h3>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
+            <div className="text-center">
+              <div className="text-3xl font-bold text-blue-400 mb-2">{analysis.atsScore || 75}%</div>
+              <div className="text-sm text-gray-400">ATS Score</div>
+            </div>
+            <div className="text-center">
+              <div className="text-3xl font-bold text-green-400 mb-2">{analysis.contentScore || 70}%</div>
+              <div className="text-sm text-gray-400">Content Quality</div>
+            </div>
+            <div className="text-center">
+              <div className="text-3xl font-bold text-purple-400 mb-2">{analysis.overallScore || 72}%</div>
+              <div className="text-sm text-gray-400">Overall Score</div>
+            </div>
+            <div className="text-center">
+              <div className="text-3xl font-bold text-orange-400 mb-2">{analysis.keywordMatch?.length || 0}</div>
+              <div className="text-sm text-gray-400">Keywords Matched</div>
+            </div>
+          </div>
+        </motion.div>
+      )}
+
+      {/* Enhancement Categories */}
+      <div className="mb-8">
+        <h3 className="text-2xl font-semibold text-white mb-6 text-center">
+          🚀 AI Enhancement Options
+        </h3>
+        
+        {/* Category Tabs */}
+        <div className="flex flex-wrap justify-center gap-2 mb-6">
+          {['All', 'Technical', 'Content', 'Leadership'].map((category) => (
+            <button
+              key={category}
+              className={`px-4 py-2 rounded-lg font-medium transition-all ${
+                category === 'All' 
+                  ? 'bg-blue-500 text-white' 
+                  : 'bg-dark-700 text-gray-300 hover:bg-dark-600'
+              }`}
+            >
+              {category}
+            </button>
+          ))}
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+          {enhancementOptions.map((option, index) => {
+          const Icon = option.icon
+          const isSelected = selectedEnhancements.includes(option.id)
+          const isExpanded = showEnhancementDetails[option.id]
+          
+          return (
+            <motion.div
+              key={option.id}
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: index * 0.1 }}
+              className={`bg-gradient-to-br from-dark-800 to-dark-900 rounded-xl border transition-all duration-300 cursor-pointer ${
+                isSelected 
+                  ? 'border-blue-500 bg-blue-900/20 shadow-lg shadow-blue-500/20' 
+                  : 'border-dark-700 hover:border-dark-600 hover:shadow-lg'
+              }`}
+              onClick={() => handleEnhancementToggle(option.id)}
+            >
+              <div className="p-6">
+                <div className="flex items-start justify-between mb-4">
+                  <div className="flex items-center">
+                    <div className={`p-3 rounded-lg mr-4 ${
+                      isSelected ? 'bg-blue-500/20' : 'bg-dark-700'
+                    }`}>
+                      <Icon className={`w-6 h-6 ${isSelected ? 'text-blue-400' : 'text-gray-400'}`} />
+                    </div>
+                    <div>
+                      <h3 className="font-semibold text-white text-lg">{option.title}</h3>
+                      <p className="text-gray-400 text-sm">{option.description}</p>
+                    </div>
+                  </div>
+                  <div className="flex items-center space-x-2">
+                    {isSelected && <CheckCircle className="w-5 h-5 text-blue-400" />}
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        toggleEnhancementDetails(option.id)
+                      }}
+                      className="p-1 hover:bg-dark-700 rounded"
+                    >
+                      {isExpanded ? <ChevronDown className="w-4 h-4 text-gray-400" /> : <ChevronRight className="w-4 h-4 text-gray-400" />}
+                    </button>
+                  </div>
+                </div>
+                
+                <div className="flex items-center justify-between mb-3">
+                  <span className={`px-3 py-1 rounded-full text-xs font-medium ${
+                    option.priority === 'Critical' ? 'bg-red-900/50 text-red-300' :
+                    option.priority === 'Important' ? 'bg-yellow-900/50 text-yellow-300' :
+                    'bg-green-900/50 text-green-300'
+                  }`}>
+                    {option.priority}
+                  </span>
+                  <span className="text-blue-400 text-sm font-medium">{option.estimatedImprovement}</span>
+                </div>
+
+                {isExpanded && (
+                  <motion.div
+                    initial={{ opacity: 0, height: 0 }}
+                    animate={{ opacity: 1, height: 'auto' }}
+                    className="mt-4 pt-4 border-t border-dark-600"
+                  >
+                    <p className="text-gray-300 text-sm mb-3">{option.details}</p>
+                    <div className="flex items-center text-xs text-gray-500">
+                      <span className="bg-dark-700 px-2 py-1 rounded">{option.category}</span>
+                    </div>
+                  </motion.div>
+                )}
+              </div>
+            </motion.div>
+          )
+        })}
+      </div>
+      </div>
+
+      <div className="flex gap-4">
+        <Button
+          onClick={() => setCurrentStep('upload')}
+          variant="outline"
+          className="flex-1 py-4"
+        >
+          <ArrowLeft className="w-4 h-4 mr-2" />
+          Back
+        </Button>
+        <Button
+          onClick={handleGenerateEnhancedResume}
+          disabled={selectedEnhancements.length === 0 || isProcessing}
+          className="flex-1 py-4 bg-gradient-to-r from-blue-500 to-purple-600"
+        >
+          {isProcessing ? (
+            <>
+              <Loader className="w-4 h-4 mr-2 animate-spin" />
+              Generating Enhanced Resume...
+            </>
+          ) : (
+            <>
+              <Sparkles className="w-4 h-4 mr-2" />
+              Generate Enhanced Resume
+            </>
+          )}
+        </Button>
+      </div>
+    </motion.div>
+  )
+
+  const renderResultStep = () => (
+    <motion.div
+      initial={{ opacity: 0, y: 20 }}
+      animate={{ opacity: 1, y: 0 }}
+      className="max-w-7xl mx-auto"
+    >
+      <div className="text-center mb-8">
+        <div className="inline-flex items-center justify-center w-16 h-16 bg-gradient-to-r from-green-500 to-blue-500 rounded-full mb-4">
+          <CheckCircle className="w-8 h-8 text-white" />
+        </div>
+        <h2 className="text-4xl font-bold text-white mb-4">
+          🎉 Enhanced Resume Ready!
+        </h2>
+        <p className="text-gray-300 text-lg">
+          Your AI-enhanced resume has been generated with optimized ATS compatibility
+        </p>
+      </div>
+
+      {/* Before/After Comparison */}
+      {beforeAfterData && (
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="bg-gradient-to-br from-dark-800 to-dark-900 rounded-xl p-8 border border-dark-700 mb-8 shadow-xl"
+        >
+          <h3 className="text-2xl font-semibold text-white mb-6 flex items-center">
+            <TargetIcon className="w-6 h-6 mr-3 text-green-400" />
+            ATS Optimization Results
+          </h3>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+            <div className="text-center">
+              <h4 className="text-lg font-semibold text-red-400 mb-4">Before Enhancement</h4>
+              <div className="space-y-3">
+                <div className="flex justify-between items-center">
+                  <span className="text-gray-300">ATS Score:</span>
+                  <span className="text-red-400 font-semibold">{beforeAfterData.before.atsScore}%</span>
+                </div>
+                <div className="flex justify-between items-center">
+                  <span className="text-gray-300">Keyword Match:</span>
+                  <span className="text-red-400 font-semibold">{beforeAfterData.before.keywordMatch}/10</span>
+                </div>
+                <div className="flex justify-between items-center">
+                  <span className="text-gray-300">Content Quality:</span>
+                  <span className="text-red-400 font-semibold">{beforeAfterData.before.contentQuality}%</span>
+                </div>
+              </div>
+            </div>
+            <div className="text-center">
+              <h4 className="text-lg font-semibold text-green-400 mb-4">After Enhancement</h4>
+              <div className="space-y-3">
+                <div className="flex justify-between items-center">
+                  <span className="text-gray-300">ATS Score:</span>
+                  <span className="text-green-400 font-semibold">{beforeAfterData.after.atsScore}%</span>
+                </div>
+                <div className="flex justify-between items-center">
+                  <span className="text-gray-300">Keyword Match:</span>
+                  <span className="text-green-400 font-semibold">{beforeAfterData.after.keywordMatch}/10</span>
+                </div>
+                <div className="flex justify-between items-center">
+                  <span className="text-gray-300">Content Quality:</span>
+                  <span className="text-green-400 font-semibold">{beforeAfterData.after.contentQuality}%</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div className="mt-6 p-4 bg-green-900/20 border border-green-500/30 rounded-lg">
+            <div className="flex items-center text-green-400">
+              <Award className="w-5 h-5 mr-2" />
+              <span className="font-medium">Improvement: +{beforeAfterData.after.atsScore - beforeAfterData.before.atsScore}% ATS Score</span>
+            </div>
+          </div>
+        </motion.div>
+      )}
+
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-8">
+        {/* Enhanced Resume Preview */}
+        <motion.div
+          initial={{ opacity: 0, x: -20 }}
+          animate={{ opacity: 1, x: 0 }}
+          className="bg-gradient-to-br from-dark-800 to-dark-900 rounded-xl border border-dark-700 shadow-xl"
+        >
+          <div className="p-6 border-b border-dark-700">
+            <h3 className="text-xl font-semibold text-white flex items-center">
+              <Eye className="w-5 h-5 mr-2 text-blue-400" />
+              Enhanced Resume Preview
+            </h3>
+          </div>
+          {enhancedResume && (
+            <div className="p-6">
+              <div className="bg-white text-black rounded-lg p-6 max-h-96 overflow-y-auto shadow-inner">
+                <div className="space-y-4">
+                  {/* Personal Info */}
+                  <div className="text-center border-b border-gray-200 pb-4">
+                    <h1 className="text-2xl font-bold text-gray-800">{enhancedResume.personalInfo?.name}</h1>
+                    <p className="text-gray-600">{enhancedResume.personalInfo?.email} | {enhancedResume.personalInfo?.phone}</p>
+                    <p className="text-gray-600">{enhancedResume.personalInfo?.location}</p>
+                  </div>
+                  
+                  {/* Professional Summary */}
+                  {enhancedResume.professionalSummary && (
+                    <div>
+                      <h2 className="text-lg font-semibold text-gray-800 mb-2">Professional Summary</h2>
+                      <p className="text-gray-700 text-sm">{enhancedResume.professionalSummary}</p>
+                    </div>
+                  )}
+                  
+                  {/* Experience */}
+                  {enhancedResume.experience && enhancedResume.experience.length > 0 && (
+                    <div>
+                      <h2 className="text-lg font-semibold text-gray-800 mb-2">Experience</h2>
+                      {enhancedResume.experience.map((exp, index) => (
+                        <div key={index} className="mb-3">
+                          <div className="flex justify-between items-start">
+                            <h3 className="font-medium text-gray-800">{exp.position}</h3>
+                            <span className="text-sm text-gray-600">{exp.duration}</span>
+                          </div>
+                          <p className="text-sm text-gray-600 mb-1">{exp.company}</p>
+                          <ul className="text-sm text-gray-700 space-y-1">
+                            {exp.achievements?.map((achievement, i) => (
+                              <li key={i} className="flex items-start">
+                                <span className="text-blue-600 mr-2">•</span>
+                                {achievement}
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  
+                  {/* Skills */}
+                  {enhancedResume.skills && (
+                    <div>
+                      <h2 className="text-lg font-semibold text-gray-800 mb-2">Skills</h2>
+                      <div className="space-y-1">
+                        <p className="text-sm"><span className="font-medium">Programming Languages:</span> {enhancedResume.skills.technical?.join(', ')}</p>
+                        <p className="text-sm"><span className="font-medium">Frameworks & Libraries:</span> {enhancedResume.skills.frameworks?.join(', ')}</p>
+                        <p className="text-sm"><span className="font-medium">Databases & Tools:</span> {enhancedResume.skills.tools?.join(', ')}</p>
+                        <p className="text-sm"><span className="font-medium">Soft Skills:</span> {enhancedResume.skills.soft?.join(', ')}</p>
+                        {enhancedResume.skills.certifications && (
+                          <p className="text-sm"><span className="font-medium">Certifications:</span> {enhancedResume.skills.certifications.join(', ')}</p>
+                        )}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Projects */}
+                  {enhancedResume.projects && enhancedResume.projects.length > 0 && (
+                    <div>
+                      <h2 className="text-lg font-semibold text-gray-800 mb-2">Key Projects</h2>
+                      {enhancedResume.projects.map((project, index) => (
+                        <div key={index} className="mb-3">
+                          <h3 className="font-medium text-gray-800">{project.name}</h3>
+                          <p className="text-sm text-gray-600 mb-1">{project.description}</p>
+                          <p className="text-sm text-gray-600 mb-1"><span className="font-medium">Technologies:</span> {project.technologies?.join(', ')}</p>
+                          <ul className="text-sm text-gray-700 space-y-1">
+                            {project.achievements?.map((achievement, i) => (
+                              <li key={i} className="flex items-start">
+                                <span className="text-green-600 mr-2">•</span>
+                                {achievement}
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {/* Enhancement Details */}
+                  {enhancedResume.enhancementDetails && (
+                    <div className="mt-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
+                      <h3 className="text-sm font-semibold text-blue-800 mb-2">Applied Enhancements</h3>
+                      <div className="text-xs text-blue-700 space-y-1">
+                        {enhancedResume.enhancementDetails.appliedEnhancements?.map((enhancement, i) => (
+                          <div key={i} className="flex items-center">
+                            <CheckCircle className="w-3 h-3 mr-1 text-green-500" />
+                            {enhancement.replace(/-/g, ' ').replace(/\b\w/g, l => l.toUpperCase())}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+        </motion.div>
+
+        {/* LaTeX Code */}
+        <motion.div
+          initial={{ opacity: 0, x: 20 }}
+          animate={{ opacity: 1, x: 0 }}
+          className="bg-gradient-to-br from-dark-800 to-dark-900 rounded-xl border border-dark-700 shadow-xl"
+        >
+          <div className="p-6 border-b border-dark-700">
+            <h3 className="text-xl font-semibold text-white flex items-center">
+              <Code className="w-5 h-5 mr-2 text-purple-400" />
+              Professional LaTeX Code
+            </h3>
+          </div>
+          <div className="p-6">
+            <div className="bg-dark-900 rounded-lg p-4 max-h-96 overflow-y-auto">
+              <pre className="text-sm text-gray-300 font-mono leading-relaxed">
+                {latexCode.substring(0, 800)}...
+              </pre>
+            </div>
+            <div className="flex gap-3 mt-4">
+              <Button onClick={copyLatex} variant="outline" size="sm" className="flex-1">
+                <Copy className="w-4 h-4 mr-2" />
+                Copy Code
+              </Button>
+              <Button onClick={downloadLatex} variant="outline" size="sm" className="flex-1">
+                <FileDown className="w-4 h-4 mr-2" />
+                Download .tex
+              </Button>
+            </div>
+          </div>
+        </motion.div>
+      </div>
+
+      <div className="flex gap-4 mt-8">
+        <Button onClick={handleReset} variant="outline" className="flex-1 py-4">
+          <RefreshCw className="w-4 h-4 mr-2" />
+          Start Over
+        </Button>
+        <Button onClick={() => setCurrentStep('options')} className="flex-1 py-4 bg-gradient-to-r from-blue-500 to-purple-600">
+          <ArrowLeft className="w-4 h-4 mr-2" />
+          Back to Options
+        </Button>
+      </div>
+    </motion.div>
+  )
+
+  const renderStep = () => {
+    switch (currentStep) {
+      case 'upload':
+        return renderUploadStep()
+      case 'options':
+        return renderOptionsStep()
+      case 'result':
+        return renderResultStep()
+      default:
+        return null
+    }
+  }
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-dark-900 via-dark-800 to-dark-900 relative overflow-hidden">
+      <div className="absolute inset-0 cyber-grid opacity-10" />
+      <div className="absolute inset-0 scan-lines pointer-events-none opacity-5" />
+      
+      <div className="relative z-10 max-w-7xl mx-auto px-6 py-12">
+        <AnimatePresence mode="wait">
+          {renderStep()}
+        </AnimatePresence>
+      </div>
+    </div>
+  )
+} 

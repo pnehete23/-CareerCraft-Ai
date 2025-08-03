@@ -1,249 +1,400 @@
 'use client'
 
-import React from 'react'
-import { Star, Quote, ChevronLeft, ChevronRight } from 'lucide-react'
-import { motion } from 'framer-motion'
 import { useState, useEffect } from 'react'
-
-const testimonials = [
-  {
-    id: 1,
-    name: 'Priya Sharma',
-    role: 'Software Engineer',
-    company: 'TCS',
-    image: '/images/testimonials/priya.jpg',
-    content: 'Got placed in TCS with 6.5 LPA package! The ATS optimization really worked. I received interview calls from 8 out of 10 companies I applied to.',
-    rating: 5,
-    location: 'Mumbai, Maharashtra'
-  },
-  {
-    id: 2,
-    name: 'Rahul Kumar',
-    role: 'Data Analyst',
-    company: 'Infosys',
-    image: '/images/testimonials/rahul.jpg',
-    content: 'Perfect resume templates for Indian IT companies. The AI suggestions were spot-on for highlighting my technical skills and projects.',
-    rating: 5,
-    location: 'Bangalore, Karnataka'
-  },
-  {
-    id: 3,
-    name: 'Sneha Patel',
-    role: 'Business Analyst',
-    company: 'Wipro',
-    image: '/images/testimonials/sneha.jpg',
-    content: 'The government job template helped me clear UPSC interviews! The format was exactly what they expected. Highly recommended for govt job aspirants.',
-    rating: 5,
-    location: 'Delhi, NCR'
-  },
-  {
-    id: 4,
-    name: 'Amit Singh',
-    role: 'Frontend Developer',
-    company: 'HCL Technologies',
-    image: '/images/testimonials/amit.jpg',
-    content: 'From college student to HCL employee in 3 months! The cover letter generator was a game-changer. Got my dream job with 5.2 LPA starting salary.',
-    rating: 5,
-    location: 'Noida, UP'
-  },
-  {
-    id: 5,
-    name: 'Kavya Nair',
-    role: 'HR Specialist',
-    company: 'Cognizant',
-    image: '/images/testimonials/kavya.jpg',
-    content: 'As an HR professional, I can confirm these resumes are perfectly formatted for ATS systems. Recommended to all my friends and colleagues.',
-    rating: 5,
-    location: 'Chennai, Tamil Nadu'
-  },
-  {
-    id: 6,
-    name: 'Ravi Gupta',
-    role: 'Marketing Manager',
-    company: 'Accenture',
-    image: '/images/testimonials/ravi.jpg',
-    content: 'Switched from technical to marketing role seamlessly. The industry-specific templates made all the difference. Worth every rupee!',
-    rating: 5,
-    location: 'Pune, Maharashtra'
-  }
-]
+import { motion, AnimatePresence } from 'framer-motion'
+import { 
+  Star, 
+  Quote, 
+  ChevronLeft, 
+  ChevronRight,
+  Award,
+  Building2,
+  MapPin,
+  Briefcase,
+  Users,
+  TrendingUp
+} from 'lucide-react'
 
 export default function Testimonials() {
-  const [currentSlide, setCurrentSlide] = useState(0)
+  const [currentIndex, setCurrentIndex] = useState(0)
   const [isAutoPlaying, setIsAutoPlaying] = useState(true)
 
-  // Auto-slide functionality
+  const testimonials = [
+    {
+      id: 1,
+      name: 'Rajesh Kumar',
+      role: 'Software Engineer',
+      company: 'TCS',
+      location: 'Bangalore',
+      avatar: '👨‍💻',
+      rating: 5,
+      text: 'ResumeCraft helped me land my dream job at TCS! The AI-powered suggestions were spot-on for the Indian tech market. Got 3 interview calls within a week!',
+      highlight: 'Got hired at TCS',
+      industry: 'Technology',
+      experience: '3 years'
+    },
+    {
+      id: 2,
+      name: 'Priya Sharma',
+      role: 'Data Scientist',
+      company: 'Infosys',
+      location: 'Hyderabad',
+      avatar: '👩‍💼',
+      rating: 5,
+      text: 'The LaTeX export feature is amazing! My resume looks incredibly professional. The ATS optimization really works - I passed every screening.',
+      highlight: '100% ATS success rate',
+      industry: 'Data Science',
+      experience: '5 years'
+    },
+    {
+      id: 3,
+      name: 'Arjun Patel',
+      role: 'Product Manager',
+      company: 'Flipkart',
+      location: 'Mumbai',
+      avatar: '👨‍🎓',
+      rating: 5,
+      text: 'Switched from engineering to product management using ResumeCraft. The AI understood my transition and created a compelling narrative. Highly recommended!',
+      highlight: 'Successful career switch',
+      industry: 'E-commerce',
+      experience: '4 years'
+    },
+    {
+      id: 4,
+      name: 'Sneha Reddy',
+      role: 'DevOps Engineer',
+      company: 'Wipro',
+      location: 'Chennai',
+      avatar: '👩‍🔬',
+      rating: 5,
+      text: 'The cover letter generator is phenomenal! Created personalized letters for each application. Saved hours of work and got better response rates.',
+      highlight: '80% response rate',
+      industry: 'DevOps',
+      experience: '2 years'
+    },
+    {
+      id: 5,
+      name: 'Vikram Singh',
+      role: 'Full Stack Developer',
+      company: 'Paytm',
+      location: 'Delhi',
+      avatar: '👨‍💻',
+      rating: 5,
+      text: 'Best investment I made for my career! The Indian job market focus really shows. Got offers from 3 unicorn startups. The templates are world-class.',
+      highlight: '3 unicorn offers',
+      industry: 'FinTech',
+      experience: '6 years'
+    }
+  ]
+
+  const stats = [
+    { icon: Users, label: 'Happy Users', value: '10,000+', color: 'cyber-blue' },
+    { icon: Award, label: 'Success Rate', value: '95%', color: 'cyber-purple' },
+    { icon: Building2, label: 'Companies', value: '500+', color: 'cyber-cyan' },
+    { icon: TrendingUp, label: 'Avg. Salary Increase', value: '40%', color: 'cyber-green' }
+  ]
+
   useEffect(() => {
     if (!isAutoPlaying) return
 
     const interval = setInterval(() => {
-      setCurrentSlide((prev) => (prev + 1) % testimonials.length)
+      setCurrentIndex((prev) => (prev + 1) % testimonials.length)
     }, 5000)
 
     return () => clearInterval(interval)
-  }, [isAutoPlaying])
+  }, [isAutoPlaying, testimonials.length])
 
-  const nextSlide = () => {
-    setCurrentSlide((prev) => (prev + 1) % testimonials.length)
+  const handlePrevious = () => {
+    setCurrentIndex((prev) => (prev - 1 + testimonials.length) % testimonials.length)
+    setIsAutoPlaying(false)
   }
 
-  const prevSlide = () => {
-    setCurrentSlide((prev) => (prev - 1 + testimonials.length) % testimonials.length)
+  const handleNext = () => {
+    setCurrentIndex((prev) => (prev + 1) % testimonials.length)
+    setIsAutoPlaying(false)
   }
 
-  const goToSlide = (index) => {
-    setCurrentSlide(index)
-  }
+  const currentTestimonial = testimonials[currentIndex]
 
   return (
-    <section className="py-20 md:py-28 bg-gradient-to-br from-indigo-50 via-white to-purple-50">
-      <div className="container-custom">
-        {/* Header */}
-        <div className="text-center mb-16">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6 }}
-            viewport={{ once: true }}
-          >
-            <div className="inline-flex items-center bg-yellow-100 text-yellow-700 px-4 py-2 rounded-full text-sm font-semibold mb-6">
-              <Star className="w-4 h-4 mr-2 fill-current" />
-              1,50,000+ Happy Users
-            </div>
-            <h2 className="text-3xl md:text-4xl lg:text-5xl font-bold text-gray-900 mb-6">
-              Success Stories from
-              <span className="block text-transparent bg-clip-text bg-gradient-to-r from-indigo-600 to-purple-600">
-                Real Job Seekers
-              </span>
-            </h2>
-            <p className="text-lg md:text-xl text-gray-600 max-w-3xl mx-auto leading-relaxed">
-              Join thousands of professionals who landed their dream jobs using our AI-powered resume builder
-            </p>
-          </motion.div>
-        </div>
+    <section className="relative py-24 bg-dark-900 overflow-hidden">
+      {/* Background Effects */}
+      <div className="absolute inset-0 cyber-grid opacity-10" />
+      
+      {/* Floating particles */}
+      {[...Array(20)].map((_, i) => (
+        <div
+          key={i}
+          className="floating-particle absolute"
+          style={{
+            left: `${Math.random() * 100}%`,
+            top: `${Math.random() * 100}%`,
+            animationDelay: `${Math.random() * 8}s`,
+            animationDuration: `${8 + Math.random() * 4}s`
+          }}
+        />
+      ))}
 
-        {/* Main Testimonial Display */}
-        <div 
-          className="relative max-w-4xl mx-auto mb-12"
-          onMouseEnter={() => setIsAutoPlaying(false)}
-          onMouseLeave={() => setIsAutoPlaying(true)}
+      {/* Scanning lines */}
+      <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-cyber-green to-transparent" />
+      <div className="absolute bottom-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-cyber-blue to-transparent" />
+
+      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        
+        {/* Section Header */}
+        <motion.div
+          initial={{ opacity: 0, y: 30 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.8 }}
+          className="text-center mb-20"
         >
-          <motion.div
-            key={currentSlide}
-            initial={{ opacity: 0, x: 50 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: -50 }}
-            transition={{ duration: 0.5 }}
-            className="bg-white rounded-3xl shadow-2xl p-8 md:p-12"
-          >
-            <div className="flex flex-col md:flex-row items-center gap-8">
-              {/* Avatar */}
-              <div className="relative flex-shrink-0">
-                <div className="w-24 h-24 md:w-32 md:h-32 bg-gradient-to-br from-indigo-400 to-purple-500 rounded-full flex items-center justify-center text-white text-2xl md:text-3xl font-bold shadow-lg">
-                  {testimonials[currentSlide].name.split(' ').map(n => n[0]).join('')}
-                </div>
-                <div className="absolute -bottom-2 -right-2 bg-green-500 rounded-full p-2">
-                  <svg className="w-4 h-4 text-white" fill="currentColor" viewBox="0 0 20 20">
-                    <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
-                  </svg>
-                </div>
-              </div>
+          <div className="inline-flex items-center px-6 py-3 rounded-full glass-morph glow-border mb-6">
+            <Star className="w-5 h-5 text-cyber-green mr-3 animate-pulse" />
+            <span className="text-sm font-cyber text-cyber-green uppercase tracking-wider">
+              Success Stories
+            </span>
+          </div>
 
-              {/* Content */}
-              <div className="flex-1 text-center md:text-left">
-                <div className="flex items-center justify-center md:justify-start mb-4">
-                  {[...Array(testimonials[currentSlide].rating)].map((_, i) => (
-                    <Star key={i} className="w-5 h-5 text-yellow-400 fill-current" />
-                  ))}
-                </div>
+          <h2 className="text-5xl md:text-6xl lg:text-7xl font-cyber font-bold mb-6">
+            <span className="neon-text block">CAREER</span>
+            <span className="neon-text-green">SUCCESS</span>
+          </h2>
 
-                <Quote className="w-8 h-8 text-indigo-200 mb-4 mx-auto md:mx-0" />
-                
-                <p className="text-lg md:text-xl text-gray-700 leading-relaxed mb-6">
-                  "{testimonials[currentSlide].content}"
-                </p>
+          <p className="text-xl text-gray-300 font-display max-w-3xl mx-auto leading-relaxed">
+            Join thousands of professionals who've transformed their careers with ResumeCraft. 
+            <span className="text-cyber-cyan"> Real stories, real results.</span>
+          </p>
+        </motion.div>
 
-                <div>
-                  <h4 className="text-xl font-bold text-gray-900 mb-1">
-                    {testimonials[currentSlide].name}
-                  </h4>
-                  <p className="text-indigo-600 font-semibold mb-1">
-                    {testimonials[currentSlide].role} at {testimonials[currentSlide].company}
-                  </p>
-                  <p className="text-gray-500 text-sm">
-                    {testimonials[currentSlide].location}
-                  </p>
-                </div>
-              </div>
-            </div>
-          </motion.div>
-
-          {/* Navigation Arrows */}
-          <button
-            onClick={prevSlide}
-            className="absolute left-4 top-1/2 transform -translate-y-1/2 bg-white/80 backdrop-blur-sm hover:bg-white text-gray-700 p-3 rounded-full shadow-lg transition-all duration-300 hover:scale-110 z-10"
-          >
-            <ChevronLeft className="w-6 h-6" />
-          </button>
-          <button
-            onClick={nextSlide}
-            className="absolute right-4 top-1/2 transform -translate-y-1/2 bg-white/80 backdrop-blur-sm hover:bg-white text-gray-700 p-3 rounded-full shadow-lg transition-all duration-300 hover:scale-110 z-10"
-          >
-            <ChevronRight className="w-6 h-6" />
-          </button>
-        </div>
-
-        {/* Dot Indicators */}
-        <div className="flex justify-center space-x-3 mb-16">
-          {testimonials.map((_, index) => (
-            <button
-              key={index}
-              onClick={() => goToSlide(index)}
-              className={`w-3 h-3 rounded-full transition-all duration-300 ${
-                index === currentSlide 
-                  ? 'bg-indigo-600 scale-125' 
-                  : 'bg-gray-300 hover:bg-gray-400'
-              }`}
-            />
-          ))}
-        </div>
-
-        {/* Stats Grid */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
-          {[
-            { number: '1,50,000+', label: 'Resumes Created', color: 'from-blue-500 to-cyan-500' },
-            { number: '92%', label: 'Success Rate', color: 'from-green-500 to-emerald-500' },
-            { number: '4.9/5', label: 'User Rating', color: 'from-yellow-500 to-orange-500' },
-            { number: '150+', label: 'Partner Companies', color: 'from-purple-500 to-pink-500' }
-          ].map((stat, index) => (
+        {/* Stats */}
+        <motion.div
+          initial={{ opacity: 0, y: 30 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.8, delay: 0.2 }}
+          className="grid grid-cols-2 lg:grid-cols-4 gap-6 mb-20"
+        >
+          {stats.map((stat, index) => (
             <motion.div
-              key={index}
-              className="text-center"
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, delay: index * 0.1 }}
-              viewport={{ once: true }}
+              key={stat.label}
+              initial={{ opacity: 0, scale: 0.8 }}
+              whileInView={{ opacity: 1, scale: 1 }}
+              transition={{ duration: 0.5, delay: index * 0.1 }}
+              className="text-center glass-morph p-6 rounded-xl glow-border group hover:scale-105 transition-all"
             >
-              <div className={`bg-gradient-to-r ${stat.color} rounded-2xl p-6 shadow-lg hover:shadow-xl transition-shadow duration-300`}>
-                <div className="text-3xl md:text-4xl font-bold text-white mb-2">
-                  {stat.number}
-                </div>
-                <div className="text-white/90 font-medium">
-                  {stat.label}
-                </div>
+              <div className={`w-16 h-16 bg-${stat.color}/20 rounded-2xl flex items-center justify-center mx-auto mb-4 group-hover:bg-${stat.color}/30 transition-colors`}>
+                <stat.icon className={`w-8 h-8 text-${stat.color}`} />
+              </div>
+              <div className={`text-3xl font-cyber font-bold text-${stat.color} mb-2`}>
+                {stat.value}
+              </div>
+              <div className="text-gray-400 font-tech text-sm">
+                {stat.label}
               </div>
             </motion.div>
           ))}
-        </div>
+        </motion.div>
 
-        {/* Mobile Swipe Hint */}
-        <div className="block md:hidden text-center mt-8">
-          <p className="text-gray-500 text-sm">
-            <span className="inline-block mr-1">👈</span>
-            Swipe left or right to see more reviews
-            <span className="inline-block ml-1">👉</span>
-          </p>
-        </div>
+        {/* Main Testimonial */}
+        <motion.div
+          initial={{ opacity: 0, y: 30 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.8, delay: 0.4 }}
+          className="max-w-4xl mx-auto mb-12"
+        >
+          <div className="relative">
+            <div className="glass-morph p-12 rounded-2xl glow-border relative overflow-hidden">
+              {/* Background gradient */}
+              <div className="absolute inset-0 bg-gradient-to-br from-cyber-blue/5 via-cyber-purple/5 to-cyber-green/5" />
+              
+              {/* Quote icon */}
+              <div className="absolute top-8 right-8 opacity-20">
+                <Quote className="w-16 h-16 text-cyber-blue" />
+              </div>
+
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={currentTestimonial.id}
+                  initial={{ opacity: 0, x: 50 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: -50 }}
+                  transition={{ duration: 0.5 }}
+                  className="relative z-10"
+                >
+                  {/* Stars */}
+                  <div className="flex items-center justify-center mb-6">
+                    {[...Array(currentTestimonial.rating)].map((_, i) => (
+                      <Star 
+                        key={i} 
+                        className="w-6 h-6 text-cyber-green fill-current mr-1" 
+                      />
+                    ))}
+                  </div>
+
+                  {/* Testimonial Text */}
+                  <blockquote className="text-2xl md:text-3xl font-display text-gray-200 text-center leading-relaxed mb-8">
+                    "{currentTestimonial.text}"
+                  </blockquote>
+
+                  {/* User Info */}
+                  <div className="flex items-center justify-center space-x-6">
+                    <div className="text-center">
+                      <div className="text-4xl mb-2">{currentTestimonial.avatar}</div>
+                      <div className="font-cyber font-bold text-cyber-blue text-xl">
+                        {currentTestimonial.name}
+                      </div>
+                      <div className="text-gray-400 font-tech text-sm">
+                        {currentTestimonial.role} at {currentTestimonial.company}
+                      </div>
+                      <div className="flex items-center justify-center space-x-4 mt-2 text-xs text-gray-500">
+                        <div className="flex items-center space-x-1">
+                          <MapPin className="w-3 h-3" />
+                          <span>{currentTestimonial.location}</span>
+                        </div>
+                        <div className="flex items-center space-x-1">
+                          <Briefcase className="w-3 h-3" />
+                          <span>{currentTestimonial.experience}</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Highlight Badge */}
+                  <div className="flex justify-center mt-6">
+                    <div className="px-6 py-2 bg-gradient-to-r from-cyber-green/20 to-cyber-blue/20 border border-cyber-green/30 rounded-full">
+                      <span className="text-cyber-green font-cyber text-sm font-bold">
+                        ✨ {currentTestimonial.highlight}
+                      </span>
+                    </div>
+                  </div>
+                </motion.div>
+              </AnimatePresence>
+            </div>
+
+            {/* Navigation Buttons */}
+            <div className="absolute top-1/2 -translate-y-1/2 -left-6">
+              <motion.button
+                onClick={handlePrevious}
+                className="w-12 h-12 bg-dark-800/80 backdrop-blur-sm border border-cyber-blue/30 rounded-full flex items-center justify-center text-cyber-blue hover:bg-cyber-blue/10 hover:border-cyber-blue transition-all"
+                whileHover={{ scale: 1.1 }}
+                whileTap={{ scale: 0.9 }}
+              >
+                <ChevronLeft className="w-6 h-6" />
+              </motion.button>
+            </div>
+
+            <div className="absolute top-1/2 -translate-y-1/2 -right-6">
+              <motion.button
+                onClick={handleNext}
+                className="w-12 h-12 bg-dark-800/80 backdrop-blur-sm border border-cyber-blue/30 rounded-full flex items-center justify-center text-cyber-blue hover:bg-cyber-blue/10 hover:border-cyber-blue transition-all"
+                whileHover={{ scale: 1.1 }}
+                whileTap={{ scale: 0.9 }}
+              >
+                <ChevronRight className="w-6 h-6" />
+              </motion.button>
+            </div>
+          </div>
+
+          {/* Testimonial Indicators */}
+          <div className="flex justify-center space-x-3 mt-8">
+            {testimonials.map((_, index) => (
+              <motion.button
+                key={index}
+                onClick={() => {
+                  setCurrentIndex(index)
+                  setIsAutoPlaying(false)
+                }}
+                className={`w-3 h-3 rounded-full transition-all ${
+                  index === currentIndex 
+                    ? 'bg-cyber-blue shadow-neon' 
+                    : 'bg-gray-600 hover:bg-gray-500'
+                }`}
+                whileHover={{ scale: 1.2 }}
+                whileTap={{ scale: 0.9 }}
+              />
+            ))}
+          </div>
+        </motion.div>
+
+        {/* Testimonial Grid */}
+        <motion.div
+          initial={{ opacity: 0, y: 30 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.8, delay: 0.6 }}
+          className="grid md:grid-cols-2 lg:grid-cols-3 gap-6"
+        >
+          {testimonials.slice(0, 3).map((testimonial, index) => (
+            <motion.div
+              key={testimonial.id}
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5, delay: index * 0.1 }}
+              className="glass-morph p-6 rounded-xl glow-border group hover:scale-105 transition-all"
+            >
+              <div className="flex items-center space-x-3 mb-4">
+                <div className="text-2xl">{testimonial.avatar}</div>
+                <div>
+                  <div className="font-cyber font-bold text-cyber-blue">
+                    {testimonial.name}
+                  </div>
+                  <div className="text-gray-400 font-tech text-sm">
+                    {testimonial.role}
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex items-center mb-3">
+                {[...Array(testimonial.rating)].map((_, i) => (
+                  <Star 
+                    key={i} 
+                    className="w-4 h-4 text-cyber-green fill-current mr-1" 
+                  />
+                ))}
+              </div>
+
+              <p className="text-gray-300 font-display text-sm leading-relaxed mb-4">
+                "{testimonial.text.slice(0, 120)}..."
+              </p>
+
+              <div className="flex items-center justify-between text-xs text-gray-500">
+                <span>{testimonial.company}</span>
+                <span>{testimonial.location}</span>
+              </div>
+            </motion.div>
+          ))}
+        </motion.div>
+
+        {/* CTA Section */}
+        <motion.div
+          initial={{ opacity: 0, y: 30 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.8, delay: 0.8 }}
+          className="text-center mt-20"
+        >
+          <div className="glass-morph p-12 rounded-2xl glow-border max-w-4xl mx-auto">
+            <h3 className="text-4xl font-cyber font-bold mb-6">
+              <span className="neon-text">Ready to Join</span>
+              <br />
+              <span className="neon-text-green">Success Stories?</span>
+            </h3>
+            
+            <p className="text-xl text-gray-300 font-display mb-8 max-w-2xl mx-auto">
+              Start your journey today and become our next success story
+            </p>
+
+            <motion.button
+              whileHover={{ scale: 1.05, y: -2 }}
+              whileTap={{ scale: 0.95 }}
+              className="cyber-button px-8 py-4 text-lg font-bold rounded-lg min-w-[200px] relative group"
+            >
+              <Award className="w-6 h-6 inline mr-3 group-hover:rotate-12 transition-transform" />
+              Start Your Success Story
+            </motion.button>
+
+            <p className="text-gray-400 font-tech text-sm mt-4">
+              ✨ Join 10,000+ professionals • 🚀 95% success rate • 💼 Get hired faster
+            </p>
+          </div>
+        </motion.div>
       </div>
     </section>
   )

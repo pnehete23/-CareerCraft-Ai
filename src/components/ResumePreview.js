@@ -1,570 +1,401 @@
 'use client'
 
-import React, { useState } from 'react'
-import { Download, Share2, Edit } from 'lucide-react'
+import React, { useState, useEffect, useRef } from 'react'
+import { motion, AnimatePresence } from 'framer-motion'
+import { 
+  Download, 
+  Eye, 
+  FileText, 
+  CheckCircle, 
+  AlertCircle, 
+  Loader2, 
+  Star,
+  Sparkles,
+  Zap,
+  ArrowRight,
+  RefreshCw
+} from 'lucide-react'
 import Button from '../ui/Button'
-import toast from 'react-hot-toast'
-import { performanceMonitor } from '../lib/performance'
 
-export default function ResumePreview({ resumeData, onEdit }) {
+export default function ResumePreview({ resumeData, template = 'modern', onDataChange }) {
   const [isGenerating, setIsGenerating] = useState(false)
-  const [retryCount, setRetryCount] = useState(0)
-  const MAX_RETRIES = 2
+  const [isDownloading, setIsDownloading] = useState(false)
+  const [previewHtml, setPreviewHtml] = useState('')
+  const [generationError, setGenerationError] = useState('')
+  const [downloadSuccess, setDownloadSuccess] = useState(false)
+  const previewRef = useRef(null)
 
-  const handleDownload = async (isRetry = false) => {
-    // Prevent multiple simultaneous requests
-    if (isGenerating) {
-      toast.error('PDF generation already in progress. Please wait.', {
-        duration: 3000,
-        position: 'top-center'
-      })
-      return
+  // Generate HTML preview from resume data
+  const generateHtmlPreview = (data) => {
+    if (!data) return ''
+
+    const personalInfo = data.personalInfo || {}
+    const experience = data.experience || []
+    const education = data.education || []
+    const skills = data.skills || []
+    const projects = data.projects || []
+    const achievements = data.achievements || []
+
+    return `
+      <div class="resume-preview" style="
+        font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+        max-width: 800px;
+        margin: 0 auto;
+        padding: 40px;
+        background: white;
+        color: #333;
+        line-height: 1.6;
+        box-shadow: 0 0 20px rgba(0,0,0,0.1);
+      ">
+        <!-- Header -->
+        <div style="text-align: center; margin-bottom: 40px; padding-bottom: 20px; border-bottom: 2px solid #2563eb;">
+          <h1 style="margin: 0; font-size: 2.5rem; font-weight: 700; color: #1e40af; text-transform: uppercase; letter-spacing: 1px;">
+            ${personalInfo.name || 'Your Name'}
+          </h1>
+          <p style="margin: 10px 0 0 0; font-size: 1.25rem; color: #3b82f6; font-weight: 500;">
+            ${personalInfo.title || 'Professional Title'}
+          </p>
+          <div style="margin-top: 15px; font-size: 0.95rem; color: #6b7280;">
+            ${personalInfo.email ? `<span style="margin-right: 20px;">📧 ${personalInfo.email}</span>` : ''}
+            ${personalInfo.phone ? `<span style="margin-right: 20px;">📱 ${personalInfo.phone}</span>` : ''}
+            ${personalInfo.address ? `<span>📍 ${personalInfo.address}</span>` : ''}
+          </div>
+        </div>
+
+        ${data.summary ? `
+        <div style="margin-bottom: 30px;">
+          <h2 style="color: #1e40af; font-size: 1.4rem; margin-bottom: 15px; text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 1px solid #e5e7eb; padding-bottom: 5px;">
+            Professional Summary
+          </h2>
+          <p style="margin: 0; color: #374151; text-align: justify;">
+            ${data.summary}
+          </p>
+        </div>
+        ` : ''}
+
+        ${experience.length > 0 ? `
+        <div style="margin-bottom: 30px;">
+          <h2 style="color: #1e40af; font-size: 1.4rem; margin-bottom: 15px; text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 1px solid #e5e7eb; padding-bottom: 5px;">
+            Work Experience
+          </h2>
+          ${experience.map(exp => `
+            <div style="margin-bottom: 20px; padding: 15px; background: #f8fafc; border-left: 4px solid #3b82f6; border-radius: 0 8px 8px 0;">
+              <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px;">
+                <h3 style="margin: 0; color: #1e40af; font-size: 1.1rem; font-weight: 600;">
+                  ${exp.position || 'Position Title'}
+                </h3>
+                <span style="color: #6b7280; font-size: 0.9rem; white-space: nowrap;">
+                  ${exp.startDate || '2020'} - ${exp.endDate || 'Present'}
+                </span>
+              </div>
+              <h4 style="margin: 0 0 10px 0; color: #374151; font-size: 1rem; font-weight: 500;">
+                ${exp.company || 'Company Name'}
+              </h4>
+              <p style="margin: 0; color: #374151; text-align: justify;">
+                ${exp.description || 'Key responsibilities and achievements in this role.'}
+              </p>
+            </div>
+          `).join('')}
+        </div>
+        ` : ''}
+
+        ${education.length > 0 ? `
+        <div style="margin-bottom: 30px;">
+          <h2 style="color: #1e40af; font-size: 1.4rem; margin-bottom: 15px; text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 1px solid #e5e7eb; padding-bottom: 5px;">
+            Education
+          </h2>
+          ${education.map(edu => `
+            <div style="margin-bottom: 15px; padding: 12px; background: #f8fafc; border-radius: 8px;">
+              <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+                <div>
+                  <h3 style="margin: 0; color: #1e40af; font-size: 1.1rem; font-weight: 600;">
+                    ${edu.degree || 'Degree'}
+                  </h3>
+                  <p style="margin: 5px 0 0 0; color: #374151; font-weight: 500;">
+                    ${edu.institution || 'Institution'}
+                  </p>
+                </div>
+                <span style="color: #6b7280; font-size: 0.9rem;">
+                  ${edu.year || '2020'}
+                </span>
+              </div>
+              ${edu.grade ? `<p style="margin: 5px 0 0 0; color: #6b7280; font-size: 0.9rem;">Grade: ${edu.grade}</p>` : ''}
+            </div>
+          `).join('')}
+        </div>
+        ` : ''}
+
+        ${skills.length > 0 ? `
+        <div style="margin-bottom: 30px;">
+          <h2 style="color: #1e40af; font-size: 1.4rem; margin-bottom: 15px; text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 1px solid #e5e7eb; padding-bottom: 5px;">
+            Skills
+          </h2>
+          <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+            ${skills.map(skill => {
+              const skillName = typeof skill === 'string' ? skill : skill.name || skill.skill;
+              return `<span style="
+                background: linear-gradient(135deg, #3b82f6, #1e40af);
+                color: white;
+                padding: 6px 12px;
+                border-radius: 20px;
+                font-size: 0.85rem;
+                font-weight: 500;
+              ">${skillName}</span>`;
+            }).join('')}
+          </div>
+        </div>
+        ` : ''}
+
+        ${projects.length > 0 ? `
+        <div style="margin-bottom: 30px;">
+          <h2 style="color: #1e40af; font-size: 1.4rem; margin-bottom: 15px; text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 1px solid #e5e7eb; padding-bottom: 5px;">
+            Projects
+          </h2>
+          ${projects.map(project => `
+            <div style="margin-bottom: 15px; padding: 12px; background: #f8fafc; border-radius: 8px;">
+              <h3 style="margin: 0 0 8px 0; color: #1e40af; font-size: 1.1rem; font-weight: 600;">
+                ${project.name || project.title || 'Project Name'}
+              </h3>
+              <p style="margin: 0 0 8px 0; color: #374151; text-align: justify;">
+                ${project.description || 'Project description and key achievements.'}
+              </p>
+              ${(project.technologies || project.tech) ? `
+                <p style="margin: 0; color: #6b7280; font-size: 0.9rem;">
+                  <strong>Technologies:</strong> ${Array.isArray(project.technologies) ? project.technologies.join(', ') : (project.technologies || project.tech)}
+                </p>
+              ` : ''}
+            </div>
+          `).join('')}
+        </div>
+        ` : ''}
+
+        ${achievements.length > 0 ? `
+        <div style="margin-bottom: 30px;">
+          <h2 style="color: #1e40af; font-size: 1.4rem; margin-bottom: 15px; text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 1px solid #e5e7eb; padding-bottom: 5px;">
+            Achievements
+          </h2>
+          ${achievements.map(achievement => {
+            const title = achievement.title || achievement.name || achievement;
+            const description = achievement.description || '';
+            return `
+              <div style="margin-bottom: 10px; padding: 10px; background: #f8fafc; border-radius: 8px;">
+                <h3 style="margin: 0; color: #1e40af; font-size: 1rem; font-weight: 600;">
+                  ${title}
+                </h3>
+                ${description ? `<p style="margin: 5px 0 0 0; color: #374151; font-size: 0.9rem;">${description}</p>` : ''}
+              </div>
+            `;
+          }).join('')}
+        </div>
+        ` : ''}
+      </div>
+    `
+  }
+
+  // Update preview when resume data changes
+  useEffect(() => {
+    if (resumeData) {
+      const htmlContent = generateHtmlPreview(resumeData)
+      setPreviewHtml(htmlContent)
     }
-    
-    setIsGenerating(true)
-    
-    // Show loading toast
-    const loadingToast = toast.loading('Generating your resume PDF...', {
-      position: 'top-center'
-    })
-    
+  }, [resumeData])
+
+  // Handle PDF download
+  const handleDownload = async () => {
     try {
-      // Validate resume data before sending
-      if (!resumeData || typeof resumeData !== 'object') {
-        throw new Error('Invalid resume data')
-      }
+      setIsDownloading(true)
+      setGenerationError('')
+      setDownloadSuccess(false)
 
-      // Check if minimum required data is present
-      if (!resumeData.personal?.name || resumeData.personal.name.trim() === '') {
-        throw new Error('Name is required to generate a resume')
-      }
+      console.log('🚀 Starting PDF generation...')
 
-      // Ensure all required sections have valid structure
-      const validatedData = {
-        personal: {
-          name: resumeData.personal?.name?.trim() || '',
-          email: resumeData.personal?.email?.trim() || '',
-          phone: resumeData.personal?.phone?.trim() || '',
-          location: resumeData.personal?.location?.trim() || '',
-          linkedin: resumeData.personal?.linkedin?.trim() || '',
-          github: resumeData.personal?.github?.trim() || ''
-        },
-        experience: Array.isArray(resumeData.experience) ? resumeData.experience.filter(exp => 
-          exp && typeof exp === 'object' && (exp.position || exp.company)
-        ) : [],
-        education: Array.isArray(resumeData.education) ? resumeData.education.filter(edu => 
-          edu && typeof edu === 'object' && (edu.degree || edu.institution)
-        ) : [],
-        skills: (resumeData.skills && typeof resumeData.skills === 'object') ? 
-          Object.fromEntries(
-            Object.entries(resumeData.skills).map(([key, value]) => [
-              key, 
-              typeof value === 'string' ? 
-                value.split(',').map(s => s.trim()).filter(s => s !== '') : 
-                Array.isArray(value) ? value : []
-            ])
-          ) : {},
-        projects: Array.isArray(resumeData.projects) ? resumeData.projects.filter(proj => 
-          proj && typeof proj === 'object' && proj.name
-        ) : [],
-        achievements: Array.isArray(resumeData.achievements) ? resumeData.achievements.filter(ach => 
-          ach && typeof ach === 'string' && ach.trim() !== ''
-        ) : []
-      }
-
-      console.log('Validated resume data:', validatedData)
-
-      // Prepare data in the format expected by the API
-      const apiPayload = {
-        personalInfo: {
-          name: validatedData.personal.name,
-          email: validatedData.personal.email,
-          phone: validatedData.personal.phone,
-          location: validatedData.personal.location,
-          linkedin: validatedData.personal.linkedin,
-          github: validatedData.personal.github
-        },
-        jobType: resumeData.jobType || 'General',
-        experience: validatedData.experience.map(exp => ({
-          position: exp.position || '',
-          company: exp.company || '',
-          location: exp.location || '',
-          startDate: exp.startDate || '',
-          endDate: exp.endDate || '',
-          current: Boolean(exp.current),
-          description: exp.description || '',
-          achievements: Array.isArray(exp.achievements) ? exp.achievements : []
-        })),
-        education: validatedData.education.map(edu => ({
-          degree: edu.degree || '',
-          field: edu.field || '',
-          institution: edu.institution || '',
-          location: edu.location || '',
-          startDate: edu.startDate || '',
-          endDate: edu.endDate || '',
-          gpa: edu.gpa || ''
-        })),
-        skills: validatedData.skills,
-        projects: validatedData.projects.map(project => ({
-          name: project.name || '',
-          description: project.description || '',
-          technologies: Array.isArray(project.technologies) ? project.technologies : [],
-          link: project.link || ''
-        })),
-        achievements: validatedData.achievements,
-        format: 'pdf'
-      }
-
-      // Save current resume data to localStorage for the PDF generation
-      localStorage.setItem('current-resume-data', JSON.stringify(apiPayload))
-      
-      console.log('Sending resume data to API:', apiPayload)
-      
-      // Create abort controller for timeout
-      const controller = new AbortController()
-      const timeoutId = setTimeout(() => controller.abort(), 30000) // 30 second timeout
-      
-      // Start performance monitoring
-      performanceMonitor.startMeasurement('resume-pdf-generation')
-      
-      const response = await fetch('/api/generate-resume', {
+      // Generate PDF using the new API
+      const response = await fetch('/api/generate-pdf', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify(apiPayload),
-        signal: controller.signal
+        body: JSON.stringify({
+          userData: resumeData,
+          template: template
+        }),
       })
-      
-      clearTimeout(timeoutId)
 
-      console.log('API Response status:', response.status)
-      console.log('API Response headers:', response.headers)
-
-      if (response.ok) {
-        const contentType = response.headers.get('Content-Type')
-        console.log('Content-Type:', contentType)
-        
-        if (contentType && contentType.includes('application/pdf')) {
-          // Handle PDF response
-          const blob = await response.blob()
-          console.log('PDF blob size:', blob.size)
-          
-          const url = window.URL.createObjectURL(blob)
-          const a = document.createElement('a')
-          a.style.display = 'none'
-          a.href = url
-          a.download = `${apiPayload.personalInfo?.name || 'resume'}_resume.pdf`
-          document.body.appendChild(a)
-          a.click()
-          document.body.removeChild(a)
-          window.URL.revokeObjectURL(url)
-          
-          console.log('PDF download initiated successfully')
-          toast.dismiss(loadingToast)
-          
-          // End performance monitoring
-          const duration = performanceMonitor.endMeasurement('resume-pdf-generation')
-          
-          toast.success(`Resume PDF generated successfully! (${duration ? Math.round(duration/1000) + 's' : ''})`, {
-            duration: 3000,
-            position: 'top-center'
-          })
-        } else {
-          // Handle JSON response (AI-generated content)
-          const jsonResponse = await response.json()
-          console.log('JSON response received:', jsonResponse)
-          throw new Error('Expected PDF but received JSON response')
-        }
-      } else {
-        const errorText = await response.text()
-        console.error('API Error Response:', errorText)
-        let errorMessage = `Failed to generate PDF: ${response.status} ${response.statusText}`
-        
-        try {
-          const errorJson = JSON.parse(errorText)
-          if (errorJson.error) {
-            errorMessage = errorJson.error
-          }
-        } catch (e) {
-          // Error text is not JSON, use as is
-          if (errorText) {
-            errorMessage = errorText
-          }
-        }
-        
-        throw new Error(errorMessage)
+      if (!response.ok) {
+        const errorData = await response.json()
+        throw new Error(errorData.error || 'Failed to generate PDF')
       }
+
+      const data = await response.json()
+
+      if (!data.success || !data.pdf) {
+        throw new Error('Invalid response from PDF generator')
+      }
+
+      // Convert base64 to blob and download
+      const binaryString = atob(data.pdf)
+      const bytes = new Uint8Array(binaryString.length)
+      for (let i = 0; i < binaryString.length; i++) {
+        bytes[i] = binaryString.charCodeAt(i)
+      }
+
+      const blob = new Blob([bytes], { type: 'application/pdf' })
+      const url = URL.createObjectURL(blob)
+
+      // Create download link
+      const link = document.createElement('a')
+      link.href = url
+      link.download = `${resumeData?.personalInfo?.name || 'Resume'}_Professional.pdf`
+      document.body.appendChild(link)
+      link.click()
+      document.body.removeChild(link)
+
+      // Cleanup
+      URL.revokeObjectURL(url)
+
+      setDownloadSuccess(true)
+      console.log('✅ PDF downloaded successfully!')
+
+      // Reset success message after 3 seconds
+      setTimeout(() => setDownloadSuccess(false), 3000)
+
     } catch (error) {
-      console.error('Error downloading resume:', error)
-      console.error('Resume data that caused error:', resumeData)
-      
-      // Dismiss loading toast
-      toast.dismiss(loadingToast)
-      
-      // End performance monitoring on error
-      performanceMonitor.endMeasurement('resume-pdf-generation')
-      
-      // Provide more specific error messages with toast notifications
-      if (error.name === 'AbortError') {
-        toast.error('Request timed out. Please check your internet connection and try again.', {
-          duration: 5000,
-          position: 'top-center'
-        })
-      } else if (error.message.includes('Invalid resume data')) {
-        toast.error('Resume data is invalid. Please check your resume information and try again.', {
-          duration: 5000,
-          position: 'top-center'
-        })
-      } else if (error.message.includes('Name is required')) {
-        toast.error('Name is required to generate a resume. Please add your name and try again.', {
-          duration: 5000,
-          position: 'top-center'
-        })
-      } else if (error.message.includes('400')) {
-        toast.error('Bad request: The resume data format is incorrect. Please refresh and try again.', {
-          duration: 5000,
-          position: 'top-center'
-        })
-      } else if (error.message.includes('401')) {
-        toast.error('Authentication error: Please refresh the page and try again.', {
-          duration: 5000,
-          position: 'top-center'
-        })
-      } else if (error.message.includes('403')) {
-        toast.error('Access denied: You do not have permission to generate PDFs.', {
-          duration: 5000,
-          position: 'top-center'
-        })
-      } else if (error.message.includes('404')) {
-        toast.error('API endpoint not found. Please contact support.', {
-          duration: 5000,
-          position: 'top-center'
-        })
-      } else if (error.message.includes('500')) {
-        toast.error('Server error: Please try again later.', {
-          duration: 5000,
-          position: 'top-center'
-        })
-      } else if (error.message.includes('Failed to fetch')) {
-        // Offer retry for network errors
-        if (!isRetry && retryCount < MAX_RETRIES) {
-          setRetryCount(prev => prev + 1)
-          toast.error(`Network error. Retrying... (${retryCount + 1}/${MAX_RETRIES})`, {
-            duration: 3000,
-            position: 'top-center'
-          })
-          setTimeout(() => handleDownload(true), 2000)
-          return
-        } else {
-          toast.error('Network error: Please check your internet connection and try again.', {
-            duration: 5000,
-            position: 'top-center'
-          })
-        }
-      } else {
-        toast.error(`Error generating PDF: ${error.message}. Please try again.`, {
-          duration: 5000,
-          position: 'top-center'
-        })
-      }
+      console.error('❌ Download failed:', error)
+      setGenerationError(error.message)
     } finally {
-      setIsGenerating(false)
-      if (!isRetry) {
-        setRetryCount(0) // Reset retry count on successful completion or final failure
-      }
+      setIsDownloading(false)
     }
   }
 
-  const handleShare = () => {
-    if (navigator.share) {
-      navigator.share({
-        title: `${resumeData.personal?.name || 'My'} Resume`,
-        text: 'Check out my resume!',
-        url: window.location.href,
-      }).then(() => {
-        toast.success('Resume shared successfully!', {
-          duration: 3000,
-          position: 'top-center'
-        })
-      }).catch((error) => {
-        console.error('Error sharing:', error)
-        // Fallback to clipboard copy
-        navigator.clipboard.writeText(window.location.href).then(() => {
-          toast.success('Link copied to clipboard!', {
-            duration: 3000,
-            position: 'top-center'
-          })
-        }).catch(() => {
-          toast.error('Unable to share or copy link', {
-            duration: 3000,
-            position: 'top-center'
-          })
-        })
-      })
-    } else {
-      // Fallback - copy to clipboard
-      navigator.clipboard.writeText(window.location.href).then(() => {
-        toast.success('Link copied to clipboard!', {
-          duration: 3000,
-          position: 'top-center'
-        })
-      }).catch(() => {
-        toast.error('Unable to copy link to clipboard', {
-          duration: 3000,
-          position: 'top-center'
-        })
-      })
-    }
-  }
-
-  if (!resumeData) {
-    return (
-      <div className="flex items-center justify-center h-96">
-        <div className="text-center">
-          <div className="text-gray-500 text-lg">No resume data available</div>
-          <Button onClick={() => (window.location.href = '/builder')} className="mt-4">
-            Start Building Resume
-          </Button>
-        </div>
-      </div>
-    )
-  }
+  // Check if resume has sufficient data
+  const hasMinimumData = resumeData && 
+    resumeData.personalInfo?.name && 
+    (resumeData.experience?.length > 0 || resumeData.education?.length > 0)
 
   return (
-    <div className="bg-white">
-      {/* Preview Controls */}
-      <div className="flex items-center justify-between p-6 border-b bg-gray-50">
-        <h2 className="text-xl font-semibold text-gray-900">Resume Preview</h2>
-        <div className="flex items-center space-x-3">
-          {onEdit && (
-            <Button 
-              variant="outline" 
-              size="sm" 
-              onClick={onEdit}
-              className="flex items-center"
-            >
-              <Edit className="w-4 h-4 mr-2" />
-              Edit
-            </Button>
-          )}
-          <Button 
-            variant="outline" 
-            size="sm" 
-            onClick={handleShare}
-            className="flex items-center"
-          >
-            <Share2 className="w-4 h-4 mr-2" />
-            Share
-          </Button>
-          <Button 
-            size="sm" 
-            onClick={handleDownload}
-            disabled={isGenerating}
-            className="flex items-center bg-primary-600 hover:bg-primary-700"
-          >
-            <Download className="w-4 h-4 mr-2" />
-            {isGenerating ? 'Generating...' : 'Download PDF'}
-          </Button>
-        </div>
-      </div>
-
-      {/* Resume Content */}
-      <div className="p-8 max-w-4xl mx-auto">
-        <div className="bg-white shadow-lg rounded-lg overflow-hidden">
-          <div className="p-8 space-y-6">
-            {/* Personal Information */}
-            <div className="text-center border-b pb-6">
-              <h1 className="text-3xl font-bold text-gray-900 mb-2">
-                {resumeData.personal?.name || 'Your Name'}
-              </h1>
-              <div className="flex flex-wrap justify-center gap-4 text-gray-600">
-                {resumeData.personal?.email && (
-                  <span>{resumeData.personal.email}</span>
-                )}
-                {resumeData.personal?.phone && (
-                  <span>{resumeData.personal.phone}</span>
-                )}
-                {resumeData.personal?.location && (
-                  <span>{resumeData.personal.location}</span>
-                )}
-              </div>
-              {(resumeData.personal?.linkedin || resumeData.personal?.github) && (
-                <div className="flex justify-center gap-4 mt-2 text-sm text-primary-600">
-                  {resumeData.personal?.linkedin && (
-                    <span>LinkedIn: {resumeData.personal.linkedin}</span>
-                  )}
-                  {resumeData.personal?.github && (
-                    <span>GitHub: {resumeData.personal.github}</span>
-                  )}
-                </div>
-              )}
+    <div className="w-full bg-dark-900 min-h-screen">
+      {/* Header Controls */}
+      <div className="sticky top-0 z-10 bg-dark-800/95 backdrop-blur-sm border-b border-cyber-blue/20 p-4">
+        <div className="max-w-6xl mx-auto flex items-center justify-between">
+          <div className="flex items-center space-x-4">
+            <div className="flex items-center space-x-2">
+              <Eye className="w-5 h-5 text-cyber-blue" />
+              <h2 className="text-xl font-cyber text-white">Resume Preview</h2>
             </div>
-
-            {/* Summary */}
-            {resumeData.summary && (
-              <div>
-                <h2 className="text-xl font-semibold text-gray-900 mb-3 border-b-2 border-primary-200 pb-1">
-                  Professional Summary
-                </h2>
-                <p className="text-gray-700 leading-relaxed">{resumeData.summary}</p>
-              </div>
-            )}
-
-            {/* Experience */}
-            {resumeData.experience && Array.isArray(resumeData.experience) && resumeData.experience.length > 0 && (
-              <div>
-                <h2 className="text-xl font-semibold text-gray-900 mb-3 border-b-2 border-primary-200 pb-1">
-                  Work Experience
-                </h2>
-                <div className="space-y-4">
-                  {resumeData.experience.map((exp, index) => (
-                    <div key={index} className="border-l-2 border-primary-200 pl-4">
-                      <div className="flex justify-between items-start mb-2">
-                        <div>
-                          <h3 className="font-semibold text-gray-900">{exp.position}</h3>
-                          <p className="text-primary-600 font-medium">{exp.company}</p>
-                        </div>
-                        <div className="text-sm text-gray-500 text-right">
-                          <p>{exp.location}</p>
-                          <p>{exp.startDate} - {exp.current ? 'Present' : exp.endDate}</p>
-                        </div>
-                      </div>
-                      {exp.description && (
-                        <p className="text-gray-700 text-sm mb-2">{exp.description}</p>
-                      )}
-                      {exp.achievements && Array.isArray(exp.achievements) && exp.achievements.length > 0 && (
-                        <ul className="list-disc list-inside text-sm text-gray-700 space-y-1">
-                          {exp.achievements.map((achievement, i) => (
-                            <li key={i}>{achievement}</li>
-                          ))}
-                        </ul>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* Education */}
-            {resumeData.education && Array.isArray(resumeData.education) && resumeData.education.length > 0 && (
-              <div>
-                <h2 className="text-xl font-semibold text-gray-900 mb-3 border-b-2 border-primary-200 pb-1">
-                  Education
-                </h2>
-                <div className="space-y-3">
-                  {resumeData.education.map((edu, index) => (
-                    <div key={index} className="border-l-2 border-primary-200 pl-4">
-                      <div className="flex justify-between items-start">
-                        <div>
-                          <h3 className="font-semibold text-gray-900">{edu.degree} {edu.field && `in ${edu.field}`}</h3>
-                          <p className="text-primary-600">{edu.institution}</p>
-                          {edu.gpa && <p className="text-sm text-gray-600">GPA: {edu.gpa}</p>}
-                        </div>
-                        <div className="text-sm text-gray-500 text-right">
-                          <p>{edu.location}</p>
-                          <p>{edu.startDate} - {edu.endDate}</p>
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* Skills */}
-            {resumeData.skills && Object.keys(resumeData.skills).length > 0 && (
-              <div>
-                <h2 className="text-xl font-semibold text-gray-900 mb-3 border-b-2 border-primary-200 pb-1">
-                  Skills
-                </h2>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {Object.entries(resumeData.skills).map(([category, skills]) => (
-                    <div key={category}>
-                      <h3 className="font-medium text-gray-900 mb-2 capitalize">{category}</h3>
-                      <div className="flex flex-wrap gap-2">
-                        {Array.isArray(skills) ? skills.map((skill, index) => (
-                          <span key={index} className="px-3 py-1 bg-primary-100 text-primary-700 text-sm rounded-full">
-                            {skill}
-                          </span>
-                        )) : (
-                          <span className="px-3 py-1 bg-primary-100 text-primary-700 text-sm rounded-full">
-                            {skills}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* Projects */}
-            {resumeData.projects && Array.isArray(resumeData.projects) && resumeData.projects.length > 0 && (
-              <div>
-                <h2 className="text-xl font-semibold text-gray-900 mb-3 border-b-2 border-primary-200 pb-1">
-                  Projects
-                </h2>
-                <div className="space-y-4">
-                  {resumeData.projects.map((project, index) => (
-                    <div key={index} className="border-l-2 border-primary-200 pl-4">
-                      <h3 className="font-semibold text-gray-900 mb-1">{project.name}</h3>
-                      {project.description && (
-                        <p className="text-gray-700 text-sm mb-2">{project.description}</p>
-                      )}
-                      {project.technologies && Array.isArray(project.technologies) && project.technologies.length > 0 && (
-                        <div className="flex flex-wrap gap-2 mb-2">
-                          {project.technologies.map((tech, i) => (
-                            <span key={i} className="px-2 py-1 bg-gray-100 text-gray-700 text-xs rounded">
-                              {tech}
-                            </span>
-                          ))}
-                        </div>
-                      )}
-                      {project.link && (
-                        <a href={project.link} className="text-primary-600 text-sm hover:underline" target="_blank" rel="noopener noreferrer">
-                          View Project
-                        </a>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* Achievements */}
-            {resumeData.achievements && Array.isArray(resumeData.achievements) && resumeData.achievements.length > 0 && (
-              <div>
-                <h2 className="text-xl font-semibold text-gray-900 mb-3 border-b-2 border-primary-200 pb-1">
-                  Achievements
-                </h2>
-                <ul className="list-disc list-inside text-gray-700 space-y-2">
-                  {resumeData.achievements.map((achievement, index) => (
-                    <li key={index}>{achievement}</li>
-                  ))}
-                </ul>
-              </div>
-            )}
-            {/* If no major sections are available, show a helpful message */}
-            {!resumeData.summary && 
-             (!resumeData.experience || !Array.isArray(resumeData.experience) || resumeData.experience.length === 0) &&
-             (!resumeData.education || !Array.isArray(resumeData.education) || resumeData.education.length === 0) &&
-             (!resumeData.skills || Object.keys(resumeData.skills).length === 0) &&
-             (!resumeData.projects || !Array.isArray(resumeData.projects) || resumeData.projects.length === 0) &&
-             (!resumeData.achievements || !Array.isArray(resumeData.achievements) || resumeData.achievements.length === 0) && (
-              <div className="text-center py-12 bg-gray-50 rounded-lg">
-                <div className="text-gray-500 text-lg mb-4">Your resume preview will appear here</div>
-                <div className="text-gray-400 text-sm">
-                  Add your experience, education, skills, and other details to see your resume preview
-                </div>
-                {onEdit && (
-                  <Button onClick={onEdit} className="mt-4">
-                    Add Content
-                  </Button>
-                )}
+            {hasMinimumData && (
+              <div className="flex items-center space-x-2 px-3 py-1 bg-cyber-green/20 border border-cyber-green/30 rounded-full">
+                <CheckCircle className="w-4 h-4 text-cyber-green" />
+                <span className="text-sm text-cyber-green font-tech">Ready for Download</span>
               </div>
             )}
           </div>
+
+          <div className="flex items-center space-x-3">
+            {generationError && (
+              <div className="flex items-center space-x-2 px-3 py-1 bg-red-500/20 border border-red-500/30 rounded-full">
+                <AlertCircle className="w-4 h-4 text-red-400" />
+                <span className="text-sm text-red-400 font-tech">Generation Failed</span>
+              </div>
+            )}
+
+            {downloadSuccess && (
+              <motion.div
+                initial={{ scale: 0.8, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                className="flex items-center space-x-2 px-3 py-1 bg-cyber-green/20 border border-cyber-green/30 rounded-full"
+              >
+                <CheckCircle className="w-4 h-4 text-cyber-green" />
+                <span className="text-sm text-cyber-green font-tech">Downloaded!</span>
+              </motion.div>
+            )}
+
+            <Button
+              onClick={handleDownload}
+              disabled={!hasMinimumData || isDownloading}
+              variant="primary"
+              className="flex items-center space-x-2 px-6 py-3"
+            >
+              {isDownloading ? (
+                <>
+                  <Loader2 className="w-5 h-5 animate-spin" />
+                  <span>Generating PDF...</span>
+                </>
+              ) : (
+                <>
+                  <Download className="w-5 h-5" />
+                  <span>Download PDF</span>
+                  <Zap className="w-4 h-4" />
+                </>
+              )}
+            </Button>
+          </div>
+        </div>
+      </div>
+
+      {/* Preview Content */}
+      <div className="p-6">
+        <div className="max-w-6xl mx-auto">
+          {!hasMinimumData ? (
+            <div className="text-center py-20">
+              <div className="glass-morph rounded-2xl p-12 max-w-2xl mx-auto glow-border">
+                <FileText className="w-16 h-16 text-cyber-blue mx-auto mb-6" />
+                <h3 className="text-2xl font-bold font-cyber text-cyber-blue mb-4">
+                  Complete Your Resume
+                </h3>
+                <p className="text-gray-300 font-display text-lg mb-6">
+                  Add your personal information and at least one experience or education entry to see the preview.
+                </p>
+                <div className="flex items-center justify-center space-x-4 text-sm text-gray-400 font-tech">
+                  <span className="flex items-center space-x-2">
+                    <CheckCircle className="w-4 h-4 text-cyber-green" />
+                    <span>Personal Info</span>
+                  </span>
+                  <span className="flex items-center space-x-2">
+                    {resumeData?.experience?.length > 0 || resumeData?.education?.length > 0 ? (
+                      <CheckCircle className="w-4 h-4 text-cyber-green" />
+                    ) : (
+                      <div className="w-4 h-4 border-2 border-gray-500 rounded-full" />
+                    )}
+                    <span>Experience/Education</span>
+                  </span>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div className="bg-white rounded-xl shadow-2xl overflow-hidden">
+              <div 
+                ref={previewRef}
+                dangerouslySetInnerHTML={{ __html: previewHtml }}
+                className="resume-preview-container"
+              />
+            </div>
+          )}
+
+          {generationError && (
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="mt-6 max-w-2xl mx-auto"
+            >
+              <div className="bg-red-500/10 border border-red-500/30 rounded-xl p-6">
+                <div className="flex items-start space-x-3">
+                  <AlertCircle className="w-6 h-6 text-red-400 flex-shrink-0 mt-1" />
+                  <div>
+                    <h4 className="text-red-400 font-bold font-cyber mb-2">PDF Generation Failed</h4>
+                    <p className="text-red-300 font-tech text-sm mb-4">{generationError}</p>
+                    <Button
+                      onClick={handleDownload}
+                      variant="outline"
+                      className="text-red-400 border-red-400 hover:bg-red-400/10"
+                    >
+                      <RefreshCw className="w-4 h-4 mr-2" />
+                      Try Again
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            </motion.div>
+          )}
         </div>
       </div>
     </div>

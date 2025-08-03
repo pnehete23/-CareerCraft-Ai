@@ -1,852 +1,501 @@
 'use client'
 
-import { useState, useEffect, useRef } from 'react'
+import { useState, useRef, useEffect } from 'react'
+import { motion, AnimatePresence } from 'framer-motion'
 import { 
-  ArrowRight, 
+  Zap, 
   Star, 
-  Users, 
-  Download, 
-  CheckCircle, 
   Sparkles, 
-  FileText,
-  Crown,
-  Zap,
-  Target,
-  TrendingUp,
-  Award,
-  Globe,
-  Play,
-  Shield,
-  Clock,
-  Eye,
-  Heart,
-  Rocket,
-  BarChart3,
+  ArrowRight, 
+  Check,
   Brain,
-  Diamond,
-  Layers,
-  ChevronRight,
-  Calendar,
-  Building2,
-  MapPin,
-  Mail,
-  Phone
+  Target,
+  Award,
+  Cpu,
+  Shield,
+  Rocket,
+  Code,
+  FileText,
+  User,
+  Settings
 } from 'lucide-react'
 import Link from 'next/link'
-import { motion, useInView, useMotionValue, useTransform, AnimatePresence } from 'framer-motion'
+import dynamic from 'next/dynamic'
 import Button from '../ui/Button'
+import ResumeUploader from './ResumeUploader'
 import ResumeUpskillModal from './ResumeUpskillModal'
+import CoverLetterModal from './CoverLetterModal'
+import UserDashboard from './UserDashboard'
 
-const stats = [
-  { label: 'Resumes Created', value: '2.1M+', icon: FileText, color: 'from-cyan-500 to-blue-500', bgColor: 'bg-cyan-50' },
-  { label: 'Job Placements', value: '650K+', icon: Users, color: 'from-blue-500 to-indigo-500', bgColor: 'bg-blue-50' },
-  { label: 'Success Rate', value: '97.8%', icon: TrendingUp, color: 'from-amber-400 to-yellow-500', bgColor: 'bg-amber-50' },
-  { label: 'Top Companies', value: '1200+', icon: Award, color: 'from-slate-500 to-gray-600', bgColor: 'bg-slate-50' }
-]
-
-const testimonials = [
-  {
-    name: 'Arjun Mehta',
-    role: 'Senior Software Engineer',
-    company: 'Google India',
-    content: 'Landed my dream role at Google with 45 LPA! The AI suggestions were incredibly precise for tech roles.',
-    rating: 5,
-    avatar: '👨‍💻',
-    package: '45 LPA',
-    verified: true,
-    location: 'Bangalore'
-  },
-  {
-    name: 'Priya Sharma',
-    role: 'Product Manager',
-    company: 'Microsoft',
-    content: 'Got 3 offers including Microsoft PM role. The ATS optimization really works!',
-    rating: 5,
-    avatar: '👩‍💼',
-    package: '38 LPA',
-    verified: true,
-    location: 'Hyderabad'
-  },
-  {
-    name: 'Vikram Singh',
-    role: 'Data Scientist',
-    company: 'Amazon',
-    content: 'From 8 LPA to 32 LPA at Amazon. This platform transformed my career completely.',
-    rating: 5,
-    avatar: '👨‍🔬',
-    package: '32 LPA',
-    verified: true,
-    location: 'Mumbai'
-  }
-]
-
-const floatingElements = [
-  { icon: Brain, delay: 0, x: '15%', y: '20%', color: 'text-cyan-500' },
-  { icon: Diamond, delay: 0.8, x: '85%', y: '15%', color: 'text-blue-500' },
-  { icon: Target, delay: 1.2, x: '10%', y: '75%', color: 'text-amber-500' },
-  { icon: Rocket, delay: 1.8, x: '90%', y: '80%', color: 'text-slate-500' },
-  { icon: Crown, delay: 2.2, x: '50%', y: '10%', color: 'text-yellow-500' },
-  { icon: Layers, delay: 2.8, x: '25%', y: '85%', color: 'text-cyan-600' }
-]
-
-const companyLogos = [
-  { name: 'Google', logo: '🔍', package: '25-50 LPA' },
-  { name: 'Microsoft', logo: '💻', package: '20-45 LPA' },
-  { name: 'Amazon', logo: '📦', package: '18-40 LPA' },
-  { name: 'TCS', logo: '🏢', package: '4-15 LPA' },
-  { name: 'Infosys', logo: '💼', package: '5-18 LPA' },
-  { name: 'Flipkart', logo: '🛒', package: '12-35 LPA' }
-]
+// Lazy load LaTeX component only when needed
+const LaTeXResumeGenerator = dynamic(() => import('./LaTeXResumeGenerator'), {
+  ssr: false,
+  loading: () => (
+    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center">
+      <div className="bg-dark-800 rounded-xl p-8 border border-cyber-blue/30">
+        <div className="flex items-center space-x-3">
+          <div className="animate-spin w-6 h-6 border-2 border-cyber-blue border-t-transparent rounded-full"></div>
+          <span className="text-white font-cyber">Loading LaTeX Generator...</span>
+        </div>
+      </div>
+    </div>
+  )
+})
 
 export default function Hero() {
-  const [currentTestimonial, setCurrentTestimonial] = useState(0)
+  const [isInView, setIsInView] = useState(false)
   const [isUpskillModalOpen, setIsUpskillModalOpen] = useState(false)
-  const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 })
-  const [scrollY, setScrollY] = useState(0)
+  const [isCoverLetterModalOpen, setIsCoverLetterModalOpen] = useState(false)
+  const [isLatexModalOpen, setIsLatexModalOpen] = useState(false)
+  const [isDashboardOpen, setIsDashboardOpen] = useState(false)
+  const [showUploader, setShowUploader] = useState(false)
+  const [isClient, setIsClient] = useState(false)
+  const [particles, setParticles] = useState([])
+  const [resumeData, setResumeData] = useState({})
   const heroRef = useRef(null)
-  const isInView = useInView(heroRef, { once: true, amount: 0.1 })
 
-  // Smooth mouse tracking
+  // Set client-side flag after hydration
   useEffect(() => {
-    const handleMouseMove = (e) => {
-      setMousePosition({ 
-        x: (e.clientX / window.innerWidth) * 100,
-        y: (e.clientY / window.innerHeight) * 100
-      })
-    }
-    const handleScroll = () => setScrollY(window.scrollY)
+    setIsClient(true)
     
-    window.addEventListener('mousemove', handleMouseMove)
-    window.addEventListener('scroll', handleScroll)
-    return () => {
-      window.removeEventListener('mousemove', handleMouseMove)
-      window.removeEventListener('scroll', handleScroll)
+    // Generate particles only on client
+    const newParticles = [...Array(20)].map((_, i) => ({
+      id: i,
+      left: Math.random() * 100,
+      top: Math.random() * 100,
+      delay: Math.random() * 8,
+      duration: 8 + Math.random() * 4
+    }))
+    setParticles(newParticles)
+
+    // Load resume data only on client
+    try {
+      const storedResumeData = localStorage.getItem('resumeData')
+      if (storedResumeData) {
+        setResumeData(JSON.parse(storedResumeData))
+      }
+    } catch (error) {
+      console.error('Error loading resume data:', error)
     }
   }, [])
 
-  // Auto testimonial rotation
   useEffect(() => {
-    const interval = setInterval(() => {
-      setCurrentTestimonial((prev) => (prev + 1) % testimonials.length)
-    }, 5000)
-    return () => clearInterval(interval)
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        setIsInView(entry.isIntersecting)
+      },
+      { threshold: 0.1 }
+    )
+
+    if (heroRef.current) {
+      observer.observe(heroRef.current)
+    }
+
+    return () => observer.disconnect()
   }, [])
+
+  // Matrix rain effect - only on client
+  useEffect(() => {
+    if (!isClient) return
+
+    const createMatrixChar = () => {
+      const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789@#$%^&*()'
+      return chars.charAt(Math.floor(Math.random() * chars.length))
+    }
+
+    const matrixContainer = document.querySelector('.matrix-bg')
+    if (matrixContainer) {
+      const columns = Math.floor(window.innerWidth / 20)
+      for (let i = 0; i < columns; i++) {
+        const column = document.createElement('div')
+        column.className = 'matrix-column'
+        column.style.left = i * 20 + 'px'
+        column.style.animationDelay = Math.random() * 2 + 's'
+        column.style.animationDuration = (Math.random() * 3 + 2) + 's'
+        
+        for (let j = 0; j < 20; j++) {
+          const char = document.createElement('span')
+          char.className = 'matrix-char'
+          char.textContent = createMatrixChar()
+          char.style.animationDelay = Math.random() * 2 + 's'
+          column.appendChild(char)
+        }
+        
+        matrixContainer.appendChild(column)
+      }
+    }
+  }, [isClient])
+
+  const handleUploadSuccess = (result) => {
+    console.log('Upload successful:', result)
+    setResumeData(result.data)
+    setShowUploader(false)
+  }
+
+  const handleUploadError = (error) => {
+    console.error('Upload failed:', error)
+    alert('Upload failed: ' + error.message)
+  }
+
+  const handleCoverLetterSave = (coverLetterData) => {
+    console.log('Cover letter saved:', coverLetterData)
+    // Save to localStorage or send to backend
+    try {
+      localStorage.setItem('coverLetterData', JSON.stringify(coverLetterData))
+      alert('Cover letter saved successfully!')
+    } catch (error) {
+      console.error('Error saving cover letter:', error)
+      alert('Error saving cover letter')
+    }
+  }
+
+  const getResumeData = () => {
+    try {
+      const stored = localStorage.getItem('resumeData')
+      return stored ? JSON.parse(stored) : {}
+    } catch (error) {
+      console.error('Error getting resume data:', error)
+      return {}
+    }
+  }
+
+  // Three main features with cyberpunk styling
+  const mainFeatures = [
+    {
+      icon: Brain,
+      title: 'AI-Powered Resume Creation',
+      description: 'Claude AI generates professional resumes tailored for Indian job market with 50 enhancement types',
+      color: 'cyber-blue',
+      delay: 0.2
+    },
+    {
+      icon: Shield,
+      title: 'ATS-Optimized Templates',
+      description: 'Beat applicant tracking systems with our professionally designed templates and keyword optimization',
+      color: 'cyber-cyan',
+      delay: 0.4
+    },
+    {
+      icon: Rocket,
+      title: 'LaTeX Professional Output',
+      description: 'Generate publication-quality PDFs using advanced LaTeX formatting for maximum impact',
+      color: 'cyber-purple',
+      delay: 0.6
+    }
+  ]
 
   return (
-    <section 
-      ref={heroRef}
-      className="relative min-h-screen flex items-center overflow-hidden bg-gradient-to-br from-slate-50 via-white to-indigo-50"
-    >
-      {/* Advanced Background Effects */}
-      <div className="absolute inset-0 overflow-hidden">
-        {/* Gradient Mesh */}
-        <div className="absolute inset-0 bg-gradient-to-br from-blue-600/5 via-purple-600/5 to-pink-600/5"></div>
-        
-        {/* Dynamic Gradient Orbs */}
-        <motion.div 
-          className="absolute -top-1/2 -right-1/2 w-96 h-96"
-          animate={{ 
-            rotate: [0, 360],
-            scale: [1, 1.1, 1]
-          }}
-          transition={{ 
-            duration: 25, 
-            repeat: Infinity,
-            ease: "linear"
-          }}
-        >
-          <div className="w-full h-full bg-gradient-to-br from-cyan-400/15 via-blue-500/15 to-indigo-400/15 rounded-full blur-3xl"></div>
-        </motion.div>
+    <div ref={heroRef} className="relative min-h-screen bg-dark-900 overflow-hidden cyber-grid">
+      {/* Matrix Background Effect */}
+      <div className="matrix-bg"></div>
 
-        <motion.div 
-          className="absolute -bottom-1/2 -left-1/2 w-96 h-96"
-          animate={{ 
-            rotate: [360, 0],
-            scale: [1.1, 1, 1.1]
-          }}
-          transition={{ 
-            duration: 30, 
-            repeat: Infinity,
-            ease: "linear"
-          }}
-        >
-          <div className="w-full h-full bg-gradient-to-br from-amber-400/15 via-yellow-500/15 to-cyan-400/15 rounded-full blur-3xl"></div>
-        </motion.div>
+      {/* Animated Background Particles - Client Only */}
+      {isClient && (
+        <div className="absolute inset-0 overflow-hidden">
+          {particles.map((particle) => (
+            <div
+              key={particle.id}
+              className="floating-particle"
+              style={{
+                left: `${particle.left}%`,
+                top: `${particle.top}%`,
+                animationDelay: `${particle.delay}s`,
+                animationDuration: `${particle.duration}s`
+              }}
+            />
+          ))}
+        </div>
+      )}
 
-        {/* Floating Interactive Elements */}
-        {floatingElements.map((element, index) => (
-          <motion.div
-            key={index}
-            className="absolute"
-            style={{ 
-              left: element.x, 
-              top: element.y,
-              transform: `translate(-50%, -50%)`
-            }}
-            initial={{ opacity: 0, scale: 0 }}
-            animate={{ 
-              opacity: [0.4, 0.8, 0.4],
-              scale: [1, 1.2, 1],
-              rotate: [0, 360],
-              y: [0, -20, 0]
-            }}
-            transition={{
-              delay: element.delay,
-              duration: 6,
-              repeat: Infinity,
-              ease: "easeInOut"
-            }}
-            whileHover={{ scale: 1.5, opacity: 1 }}
-          >
-            <div className="backdrop-blur-xl bg-white/80 border border-white/50 p-4 rounded-2xl shadow-2xl">
-              <element.icon className={`w-6 h-6 ${element.color}`} />
-            </div>
-          </motion.div>
-        ))}
 
-        {/* Mouse Follower */}
-        <motion.div
-          className="absolute w-96 h-96 pointer-events-none"
-          animate={{
-            x: mousePosition.x + '%',
-            y: mousePosition.y + '%'
-          }}
-          transition={{ type: "spring", stiffness: 50, damping: 20 }}
-          style={{ transform: 'translate(-50%, -50%)' }}
-        >
-          <div className="w-full h-full bg-gradient-to-r from-blue-500/10 to-purple-500/10 rounded-full blur-3xl"></div>
-        </motion.div>
-      </div>
 
-      <div className="container mx-auto px-6 lg:px-8 relative z-10">
-        <div className="grid lg:grid-cols-2 gap-16 items-center min-h-screen py-20">
-          {/* Left Column - Enhanced Content */}
-          <motion.div 
-            className="space-y-10"
-            initial={{ opacity: 0, x: -60 }}
-            animate={isInView ? { opacity: 1, x: 0 } : {}}
-            transition={{ duration: 1 }}
-          >
-            {/* Premium Badge */}
-            <motion.div 
-              className="inline-flex items-center"
+      {/* Scanning Lines Effect */}
+      <div className="absolute inset-0 scan-lines pointer-events-none" />
+
+      {/* Main Content */}
+      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-20 pb-16">
+        <div className="grid lg:grid-cols-2 gap-12 items-center min-h-[80vh]">
+          
+          {/* Left Column - Content */}
+          <div className="space-y-8">
+            {/* Cyberpunk Badge */}
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={isInView ? { opacity: 1, y: 0 } : {}}
+              transition={{ duration: 0.6 }}
+              className="inline-flex items-center px-6 py-3 rounded-full glass-morph glow-border"
+            >
+              <Cpu className="w-5 h-5 text-cyber-blue mr-3 animate-pulse" />
+              <span className="text-sm font-cyber text-cyber-blue uppercase tracking-wider">
+                Next-Gen AI Resume Builder
+              </span>
+            </motion.div>
+
+            {/* Main Headline */}
+            <motion.div
+              initial={{ opacity: 0, y: 30 }}
+              animate={isInView ? { opacity: 1, y: 0 } : {}}
+              transition={{ duration: 0.8, delay: 0.1 }}
+              className="space-y-4"
+            >
+              <h1 className="text-5xl md:text-7xl lg:text-8xl font-bold font-cyber leading-tight">
+                <span className="neon-text block">CRAFT THE</span>
+                <span className="neon-text-purple block">FUTURE</span>
+                <span className="neon-text-cyan">RESUME</span>
+              </h1>
+              
+              <div className="h-1 w-32 bg-gradient-to-r from-cyber-blue to-cyber-purple rounded-full" />
+            </motion.div>
+
+            {/* Subtitle */}
+            <motion.p
               initial={{ opacity: 0, y: 30 }}
               animate={isInView ? { opacity: 1, y: 0 } : {}}
               transition={{ duration: 0.8, delay: 0.2 }}
-              whileHover={{ scale: 1.05 }}
+              className="text-xl md:text-2xl text-gray-300 font-display max-w-2xl leading-relaxed"
             >
-              <div className="flex items-center px-6 py-3 bg-gradient-to-r from-cyan-500/10 to-blue-500/10 backdrop-blur-xl rounded-full border border-cyan-200/50 shadow-xl">
-                <Crown className="w-5 h-5 text-cyan-600 mr-2" />
-                <span className="text-sm font-bold bg-gradient-to-r from-cyan-600 to-blue-600 bg-clip-text text-transparent">
-                  India's #1 AI Resume Platform
-                </span>
-                <Sparkles className="w-4 h-4 text-amber-500 ml-2 animate-pulse" />
-              </div>
-            </motion.div>
+              Harness the power of Claude AI to create stunning, ATS-optimized resumes. 
+              <span className="text-cyber-cyan"> Designed for the Indian job market.</span>
+              <span className="text-cyber-purple"> Professional LaTeX output.</span>
+            </motion.p>
 
-            {/* Main Headline - Enhanced */}
-            <div className="space-y-8">
-              <motion.h1 
-                className="text-5xl md:text-6xl lg:text-7xl font-black text-gray-900 leading-[1.1] tracking-tight"
-                initial={{ opacity: 0, y: 40 }}
-                animate={isInView ? { opacity: 1, y: 0 } : {}}
-                transition={{ duration: 1, delay: 0.3 }}
-              >
-                Land Your{' '}
-                <motion.span 
-                  className="relative inline-block"
-                  whileHover={{ scale: 1.05 }}
-                >
-                  <span className="bg-gradient-to-r from-cyan-600 via-blue-600 to-indigo-600 bg-clip-text text-transparent">
-                    Dream Job
-                  </span>
-                  <motion.div
-                    className="absolute -inset-2 bg-gradient-to-r from-cyan-600/20 to-blue-600/20 rounded-2xl blur-xl"
-                    animate={{ 
-                      scale: [1, 1.1, 1],
-                      opacity: [0.5, 0.8, 0.5]
-                    }}
-                    transition={{ 
-                      duration: 3, 
-                      repeat: Infinity,
-                      ease: "easeInOut"
-                    }}
-                  />
-                </motion.span>{' '}
-                at Google, Microsoft & 1200+ Top Companies
-              </motion.h1>
-
-              {/* Enhanced Subheadline */}
-              <motion.div 
-                className="space-y-6"
-                initial={{ opacity: 0, y: 40 }}
-                animate={isInView ? { opacity: 1, y: 0 } : {}}
-                transition={{ duration: 1, delay: 0.5 }}
-              >
-                <p className="text-xl md:text-2xl text-gray-600 leading-relaxed max-w-2xl font-medium">
-                  Create <strong className="text-cyan-600">ATS-optimized resumes</strong> with AI that understands what Indian recruiters and global companies want to see.
-                </p>
-                
-                {/* Key Benefits */}
-                <div className="flex flex-wrap gap-4">
-                  {[
-                    { icon: Zap, text: 'AI-Powered Optimization' },
-                    { icon: Shield, text: 'ATS-Compatible' },
-                    { icon: Clock, text: '5-Minute Setup' }
-                  ].map((benefit, index) => (
-                    <motion.div
-                      key={index}
-                      className="flex items-center space-x-2 bg-white/80 backdrop-blur-sm px-4 py-2 rounded-full shadow-lg border border-gray-100"
-                      initial={{ opacity: 0, scale: 0.8 }}
-                      animate={{ opacity: 1, scale: 1 }}
-                      transition={{ delay: 0.7 + index * 0.1 }}
-                      whileHover={{ scale: 1.05, y: -2 }}
-                    >
-                      <benefit.icon className="w-4 h-4 text-indigo-600" />
-                      <span className="text-sm font-semibold text-gray-700">{benefit.text}</span>
-                    </motion.div>
-                  ))}
-                </div>
-              </motion.div>
-            </div>
-
-            {/* Premium CTA Buttons */}
-            <motion.div 
-              className="flex flex-col sm:flex-row gap-6 items-start"
-              initial={{ opacity: 0, y: 40 }}
+            {/* CTA Buttons - Only Working Features */}
+            <motion.div
+              initial={{ opacity: 0, y: 30 }}
               animate={isInView ? { opacity: 1, y: 0 } : {}}
-              transition={{ duration: 1, delay: 0.7 }}
+              transition={{ duration: 0.8, delay: 0.3 }}
+              className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4"
             >
+              {/* Resume Builder Button - WORKING */}
               <Link href="/builder">
-                <motion.div
-                  whileHover={{ scale: 1.02, y: -4 }}
-                  whileTap={{ scale: 0.98 }}
-                  className="group"
+                <motion.button
+                  whileHover={{ scale: 1.05, y: -2 }}
+                  whileTap={{ scale: 0.95 }}
+                  className="cyber-button px-6 py-4 text-base font-bold rounded-lg w-full relative group"
+                  suppressHydrationWarning
                 >
-                  <div className="relative">
-                    <Button className="bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-600 hover:to-blue-700 text-white text-lg px-10 py-6 font-bold shadow-2xl transition-all duration-500 group relative overflow-hidden rounded-2xl">
-                      <span className="relative z-10 flex items-center">
-                        <Rocket className="w-6 h-6 mr-3 group-hover:rotate-12 transition-transform duration-300" />
-                        Create AI Resume Now
-                        <ArrowRight className="ml-3 w-6 h-6 group-hover:translate-x-2 transition-transform duration-300" />
-                      </span>
-                      <div className="absolute inset-0 bg-gradient-to-r from-blue-600 to-indigo-600 transform scale-x-0 group-hover:scale-x-100 transition-transform origin-left duration-500 rounded-2xl"></div>
-                    </Button>
-                    {/* Glow Effect */}
-                    <div className="absolute -inset-1 bg-gradient-to-r from-cyan-500 to-blue-600 rounded-2xl blur opacity-25 group-hover:opacity-75 transition duration-500"></div>
-                  </div>
-                </motion.div>
+                  <Zap className="w-5 h-5 inline mr-2 group-hover:rotate-12 transition-transform" />
+                  Resume Builder
+                  <ArrowRight className="w-5 h-5 inline ml-2 group-hover:translate-x-1 transition-transform" />
+                </motion.button>
               </Link>
-              
-              <Button
-                onClick={() => setIsUpskillModalOpen(true)}
-                className="bg-white/90 backdrop-blur-sm text-slate-700 border-2 border-slate-200 hover:bg-slate-50 hover:border-slate-300 text-lg px-10 py-6 font-bold shadow-xl transition-all duration-300 group rounded-2xl"
+
+              {/* Cover Letter Button - WORKING */}
+              <motion.button
+                whileHover={{ scale: 1.05, y: -2 }}
+                whileTap={{ scale: 0.95 }}
+                onClick={() => setIsCoverLetterModalOpen(true)}
+                className="cyber-button px-6 py-4 text-base font-bold rounded-lg w-full relative group border-cyber-purple text-cyber-purple"
+                style={{ borderColor: 'var(--cyber-purple)', color: 'var(--cyber-purple)' }}
+                suppressHydrationWarning
               >
-                <Brain className="w-6 h-6 mr-3 group-hover:scale-110 transition-transform text-amber-500" />
-                AI Skill Enhancement
-              </Button>
+                <FileText className="w-5 h-5 inline mr-2 group-hover:rotate-12 transition-transform" />
+                Cover Letter
+                <Sparkles className="w-4 h-4 inline ml-2" />
+              </motion.button>
+
+              {/* LaTeX Generator Button - WORKING */}
+              <motion.button
+                whileHover={{ scale: 1.05, y: -2 }}
+                whileTap={{ scale: 0.95 }}
+                onClick={() => setIsLatexModalOpen(true)}
+                className="cyber-button px-6 py-4 text-base font-bold rounded-lg w-full relative group border-cyber-cyan text-cyber-cyan"
+                style={{ borderColor: 'var(--cyber-cyan)', color: 'var(--cyber-cyan)' }}
+                suppressHydrationWarning
+              >
+                <Code className="w-5 h-5 inline mr-2 group-hover:rotate-12 transition-transform" />
+                LaTeX Generator
+                <Sparkles className="w-4 h-4 inline ml-2" />
+              </motion.button>
+
+              {/* Comprehensive Enhancer Button - NEW */}
+              <Link href="/comprehensive-enhancer">
+                <motion.button
+                  whileHover={{ scale: 1.05, y: -2 }}
+                  whileTap={{ scale: 0.95 }}
+                  className="cyber-button px-6 py-4 text-base font-bold rounded-lg w-full relative group border-cyber-green text-cyber-green"
+                  style={{ borderColor: '#10b981', color: '#10b981' }}
+                  suppressHydrationWarning
+                >
+                  <Brain className="w-5 h-5 inline mr-2 group-hover:rotate-12 transition-transform" />
+                  AI Enhancer
+                  <Rocket className="w-4 h-4 inline ml-2" />
+                </motion.button>
+              </Link>
+
+              {/* Upload Resume Button - WORKING */}
+              <motion.button
+                whileHover={{ scale: 1.05, y: -2 }}
+                whileTap={{ scale: 0.95 }}
+                onClick={() => setShowUploader(!showUploader)}
+                className="cyber-button px-6 py-4 text-base font-bold rounded-lg w-full relative group border-cyber-green text-cyber-green"
+                style={{ borderColor: 'var(--cyber-green)', color: 'var(--cyber-green)' }}
+                suppressHydrationWarning
+              >
+                <Star className="w-5 h-5 inline mr-2 group-hover:rotate-12 transition-transform" />
+                Upload Resume
+              </motion.button>
             </motion.div>
 
-            {/* Enhanced Trust Indicators */}
-            <motion.div 
-              className="space-y-6"
-              initial={{ opacity: 0 }}
-              animate={isInView ? { opacity: 1 } : {}}
-              transition={{ duration: 1, delay: 0.9 }}
+            {/* Stats */}
+            <motion.div
+              initial={{ opacity: 0, y: 30 }}
+              animate={isInView ? { opacity: 1, y: 0 } : {}}
+              transition={{ duration: 0.8, delay: 0.4 }}
+              className="flex flex-wrap gap-8 pt-8"
             >
-              {/* Ratings */}
-              <div className="flex flex-col sm:flex-row items-start sm:items-center gap-6">
-                <div className="flex items-center space-x-3">
-                  <div className="flex -space-x-1">
-                    {[1,2,3,4,5].map(i => (
-                      <motion.div
-                        key={i}
-                        initial={{ scale: 0, rotate: 180 }}
-                        animate={{ scale: 1, rotate: 0 }}
-                        transition={{ delay: 1 + i * 0.1, type: "spring" }}
-                      >
-                        <Star className="w-6 h-6 text-yellow-400 fill-current drop-shadow-sm" />
-                      </motion.div>
-                    ))}
-                  </div>
-                  <div className="flex flex-col">
-                    <span className="text-xl font-bold text-gray-900">4.9/5</span>
-                    <span className="text-sm text-gray-500">50,000+ reviews</span>
-                  </div>
-                </div>
-
-                {/* Trust Badges */}
-                <div className="flex items-center space-x-6 text-sm">
-                  {[
-                    { icon: Shield, text: 'Bank-Grade Security', color: 'text-cyan-600' },
-                    { icon: Download, text: 'Instant PDF Export', color: 'text-blue-600' },
-                    { icon: Globe, text: 'Global Standards', color: 'text-slate-600' }
-                  ].map((badge, index) => (
-                    <motion.div
-                      key={index}
-                      className="flex items-center space-x-2"
-                      initial={{ opacity: 0, x: -20 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      transition={{ delay: 1.2 + index * 0.1 }}
-                    >
-                      <badge.icon className={`w-5 h-5 ${badge.color}`} />
-                      <span className="font-medium text-gray-700">{badge.text}</span>
-                    </motion.div>
-                  ))}
-                </div>
-              </div>
-            </motion.div>
-          </motion.div>
-
-          {/* Right Column - Premium Interactive Section */}
-          <motion.div 
-            className="relative"
-            initial={{ opacity: 0, x: 60 }}
-            animate={isInView ? { opacity: 1, x: 0 } : {}}
-            transition={{ duration: 1, delay: 0.4 }}
-          >
-            {/* Stats Dashboard */}
-            <div className="grid grid-cols-2 gap-6 mb-8">
-              {stats.map((stat, index) => (
+              {[
+                { icon: Target, label: 'Success Rate', value: '95%', color: 'cyber-blue' },
+                { icon: Brain, label: 'AI Powered', value: 'Claude', color: 'cyber-purple' },
+                { icon: Award, label: 'Templates', value: '15+', color: 'cyber-cyan' }
+              ].map((stat, index) => (
                 <motion.div
                   key={index}
-                  className="relative group"
-                  initial={{ opacity: 0, y: 30, scale: 0.9 }}
-                  animate={isInView ? { opacity: 1, y: 0, scale: 1 } : {}}
-                  transition={{ duration: 0.8, delay: 0.6 + index * 0.1 }}
-                  whileHover={{ y: -8, scale: 1.05 }}
+                  initial={{ opacity: 0, scale: 0.8 }}
+                  animate={isInView ? { opacity: 1, scale: 1 } : {}}
+                  transition={{ duration: 0.5, delay: 0.5 + index * 0.1 }}
+                  className="flex items-center space-x-3 glass-morph rounded-full px-6 py-3 glow-border"
                 >
-                  <div className={`${stat.bgColor} backdrop-blur-xl rounded-3xl p-6 text-center border border-white/50 shadow-2xl relative overflow-hidden`}>
-                    <div className="relative z-10">
-                      <div className="flex items-center justify-center mb-3">
-                        <div className={`p-3 rounded-2xl bg-gradient-to-r ${stat.color}`}>
-                          <stat.icon className="w-6 h-6 text-white" />
-                        </div>
-                      </div>
-                      <motion.div 
-                        className="text-3xl font-black text-gray-900 mb-2"
-                        initial={{ scale: 0 }}
-                        animate={{ scale: 1 }}
-                        transition={{ delay: 0.8 + index * 0.1, type: "spring" }}
-                      >
-                        {stat.value}
-                      </motion.div>
-                      <div className="text-sm text-gray-600 font-semibold">{stat.label}</div>
+                  <stat.icon className={`w-6 h-6 text-${stat.color}`} />
+                  <div>
+                    <div className="text-sm text-gray-400 font-tech">{stat.label}</div>
+                    <div className={`text-lg font-bold text-${stat.color} font-cyber`}>
+                      {stat.value}
                     </div>
-                    
-                    {/* Hover Glow */}
-                    <div className={`absolute inset-0 bg-gradient-to-r ${stat.color} opacity-0 group-hover:opacity-10 transition-opacity duration-300 rounded-3xl`}></div>
                   </div>
+                </motion.div>
+              ))}
+            </motion.div>
+          </div>
+
+          {/* Right Column - Features */}
+          <div className="space-y-8">
+            <motion.h2
+              initial={{ opacity: 0, x: 30 }}
+              animate={isInView ? { opacity: 1, x: 0 } : {}}
+              transition={{ duration: 0.8, delay: 0.3 }}
+              className="text-4xl font-bold font-cyber text-center mb-12"
+            >
+              <span className="neon-text-cyan">CORE FEATURES</span>
+            </motion.h2>
+
+            {/* Three Main Features */}
+            <div className="space-y-6">
+              {mainFeatures.map((feature, index) => (
+                <motion.div
+                  key={index}
+                  initial={{ opacity: 0, x: 50 }}
+                  animate={isInView ? { opacity: 1, x: 0 } : {}}
+                  transition={{ duration: 0.8, delay: feature.delay }}
+                  className="feature-card p-6 rounded-xl group hover:scale-105 transition-all duration-300"
+                >
+                  <div className="flex items-start space-x-4">
+                    <div className={`p-3 rounded-lg bg-gradient-to-br from-${feature.color}/20 to-transparent border border-${feature.color}/30`}>
+                      <feature.icon className={`w-8 h-8 text-${feature.color}`} />
+                    </div>
+                    <div className="flex-1">
+                      <h3 className={`text-xl font-bold font-cyber text-${feature.color} mb-2`}>
+                        {feature.title}
+                      </h3>
+                      <p className="text-gray-300 font-display leading-relaxed">
+                        {feature.description}
+                      </p>
+                    </div>
+                  </div>
+                  
+                  {/* Holographic overlay */}
+                  <div className="absolute inset-0 holographic opacity-0 group-hover:opacity-100 transition-opacity duration-300 rounded-xl" />
                 </motion.div>
               ))}
             </div>
 
-            {/* Enhanced Resume Preview */}
-            <motion.div 
-              className="relative group"
-              initial={{ opacity: 0, y: 40 }}
+            {/* Additional Features */}
+            <motion.div
+              initial={{ opacity: 0, y: 30 }}
               animate={isInView ? { opacity: 1, y: 0 } : {}}
-              transition={{ duration: 1, delay: 0.8 }}
-              whileHover={{ y: -10, rotateY: 5 }}
-              style={{ transformStyle: 'preserve-3d' }}
+              transition={{ duration: 0.8, delay: 0.8 }}
+              className="grid grid-cols-2 gap-4 pt-8"
             >
-              <div className="relative bg-white/95 backdrop-blur-xl rounded-3xl shadow-2xl p-8 border border-white/50 overflow-hidden">
-                {/* Glassmorphism Browser Header */}
-                <div className="flex items-center space-x-3 mb-8 pb-4 border-b border-gray-100">
-                  <div className="flex space-x-2">
-                    <div className="w-3 h-3 bg-red-400 rounded-full shadow-sm"></div>
-                    <div className="w-3 h-3 bg-yellow-400 rounded-full shadow-sm"></div>
-                    <div className="w-3 h-3 bg-green-400 rounded-full shadow-sm"></div>
-                  </div>
-                  <div className="flex-1 bg-gray-100/80 rounded-xl px-4 py-2 ml-4">
-                    <span className="text-xs text-gray-500 font-medium">resume-ai.pro/builder</span>
-                  </div>
-                  <div className="flex space-x-1">
-                    <div className="w-6 h-6 bg-gray-100 rounded-lg flex items-center justify-center">
-                      <Star className="w-3 h-3 text-gray-400" />
-                    </div>
-                  </div>
+              {[
+                'Real-time Preview',
+                'Indian Job Market',
+                'ATS Compatible',
+                'Export Options'
+              ].map((feature, index) => (
+                <div
+                  key={index}
+                  className="flex items-center space-x-2 glass-morph rounded-lg px-4 py-3"
+                >
+                  <Check className="w-5 h-5 text-cyber-green" />
+                  <span className="text-gray-300 font-tech text-sm">{feature}</span>
                 </div>
-                
-                {/* Resume Content Preview */}
-                <div className="space-y-6">
-                  {/* Header Section */}
-                  <div className="text-center pb-6 border-b border-gray-100">
-                    <motion.div 
-                      className="w-20 h-20 bg-gradient-to-r from-indigo-500 to-purple-500 rounded-full mx-auto mb-4 flex items-center justify-center shadow-xl"
-                      animate={{ rotate: [0, 360] }}
-                      transition={{ duration: 20, repeat: Infinity, ease: "linear" }}
-                    >
-                      <span className="text-white font-bold text-2xl">🚀</span>
-                    </motion.div>
-                    <div className="space-y-2">
-                      <div className="h-6 bg-gray-800 rounded-lg w-3/4 mx-auto"></div>
-                      <div className="h-4 bg-gray-400 rounded-lg w-1/2 mx-auto"></div>
-                      <div className="flex justify-center space-x-4 mt-3">
-                        <div className="flex items-center space-x-1">
-                          <Mail className="w-3 h-3 text-gray-400" />
-                          <div className="h-3 bg-gray-300 rounded w-20"></div>
-                        </div>
-                        <div className="flex items-center space-x-1">
-                          <Phone className="w-3 h-3 text-gray-400" />
-                          <div className="h-3 bg-gray-300 rounded w-16"></div>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Skills Section */}
-                  <div>
-                    <div className="flex items-center mb-4">
-                      <Brain className="w-5 h-5 text-cyan-600 mr-2" />
-                      <div className="h-5 bg-cyan-600 rounded-lg w-1/3"></div>
-                    </div>
-                    <div className="grid grid-cols-3 gap-2">
-                      {['React', 'Node.js', 'Python', 'AWS', 'Docker', 'MongoDB'].map((skill, index) => (
-                        <motion.div
-                          key={skill}
-                          className="bg-gradient-to-r from-cyan-50 to-blue-50 text-cyan-700 px-3 py-2 rounded-xl text-xs font-semibold text-center border border-cyan-100"
-                          initial={{ scale: 0, opacity: 0 }}
-                          animate={{ scale: 1, opacity: 1 }}
-                          transition={{ delay: 1.2 + index * 0.1 }}
-                          whileHover={{ scale: 1.05 }}
-                        >
-                          {skill}
-                        </motion.div>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Experience Section */}
-                  <div>
-                    <div className="flex items-center mb-4">
-                      <Building2 className="w-5 h-5 text-slate-600 mr-2" />
-                      <div className="h-5 bg-slate-600 rounded-lg w-2/5"></div>
-                    </div>
-                    <div className="space-y-4">
-                      {[1, 2].map((item, index) => (
-                        <motion.div 
-                          key={item}
-                          className="p-4 bg-gradient-to-r from-slate-50 to-cyan-50 rounded-2xl border border-slate-100"
-                          initial={{ x: -30, opacity: 0 }}
-                          animate={{ x: 0, opacity: 1 }}
-                          transition={{ delay: 1.5 + index * 0.2 }}
-                          whileHover={{ scale: 1.02 }}
-                        >
-                          <div className="flex items-center justify-between mb-2">
-                            <div className="h-4 bg-gray-700 rounded w-2/3"></div>
-                            <div className="flex items-center space-x-1">
-                              <Calendar className="w-3 h-3 text-gray-400" />
-                              <div className="h-3 bg-gray-400 rounded w-16"></div>
-                            </div>
-                          </div>
-                          <div className="h-3 bg-gray-500 rounded w-1/2 mb-2"></div>
-                          <div className="space-y-1">
-                            <div className="h-2 bg-gray-400 rounded w-full"></div>
-                            <div className="h-2 bg-gray-400 rounded w-4/5"></div>
-                          </div>
-                        </motion.div>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-                
-                {/* Success Indicators */}
-                <motion.div 
-                  className="absolute -top-4 -right-4 bg-gradient-to-r from-cyan-500 to-blue-500 text-white px-4 py-2 rounded-2xl text-sm font-bold shadow-2xl border-2 border-white"
-                  initial={{ scale: 0, rotate: -45 }}
-                  animate={{ scale: 1, rotate: 0 }}
-                  transition={{ delay: 1.8, type: "spring" }}
-                  whileHover={{ scale: 1.1, rotate: 5 }}
-                >
-                  <CheckCircle className="w-4 h-4 inline mr-1" />
-                  97% ATS Score
-                </motion.div>
-
-                <motion.div 
-                  className="absolute -bottom-4 -left-4 bg-gradient-to-r from-amber-500 to-yellow-500 text-white px-4 py-2 rounded-2xl text-sm font-bold shadow-2xl border-2 border-white"
-                  initial={{ scale: 0, rotate: 45 }}
-                  animate={{ scale: 1, rotate: 0 }}
-                  transition={{ delay: 2, type: "spring" }}
-                  whileHover={{ scale: 1.1, rotate: -5 }}
-                >
-                  <Zap className="w-4 h-4 inline mr-1" />
-                  AI Optimized
-                </motion.div>
-
-                {/* Floating Enhancement Badge */}
-                <motion.div 
-                  className="absolute top-1/2 -right-8 bg-gradient-to-r from-slate-600 to-gray-700 text-white px-3 py-2 rounded-xl text-xs font-bold shadow-xl transform -rotate-12"
-                  initial={{ scale: 0, x: 50 }}
-                  animate={{ scale: 1, x: 0 }}
-                  transition={{ delay: 2.2, type: "spring" }}
-                  whileHover={{ scale: 1.1, rotate: -8 }}
-                >
-                  +300% Callbacks
-                </motion.div>
-              </div>
+              ))}
             </motion.div>
-
-            {/* Premium Testimonial Carousel */}
-            <motion.div 
-              className="mt-8 relative"
-              initial={{ opacity: 0, y: 40 }}
-              animate={isInView ? { opacity: 1, y: 0 } : {}}
-              transition={{ duration: 1, delay: 1.2 }}
-            >
-              <div className="bg-white/95 backdrop-blur-xl rounded-3xl p-8 shadow-2xl border border-white/50 overflow-hidden">
-                <AnimatePresence mode="wait">
-                  <motion.div
-                    key={currentTestimonial}
-                    initial={{ opacity: 0, x: 100 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    exit={{ opacity: 0, x: -100 }}
-                    transition={{ duration: 0.6 }}
-                    className="text-center"
-                  >
-                    {/* User Avatar */}
-                    <div className="relative inline-block mb-6">
-                      <div className="w-16 h-16 bg-gradient-to-r from-cyan-500 to-blue-500 rounded-full flex items-center justify-center text-2xl mb-2 shadow-xl">
-                        {testimonials[currentTestimonial].avatar}
-                      </div>
-                      <motion.div
-                        className="absolute -inset-2 bg-gradient-to-r from-cyan-400 to-blue-400 rounded-full blur-lg opacity-30"
-                        animate={{ scale: [1, 1.2, 1] }}
-                        transition={{ duration: 2, repeat: Infinity }}
-                      />
-                    </div>
-
-                    {/* Rating Stars */}
-                    <div className="flex justify-center mb-4">
-                      {[...Array(5)].map((_, i) => (
-                        <motion.div
-                          key={i}
-                          initial={{ scale: 0, rotate: 180 }}
-                          animate={{ scale: 1, rotate: 0 }}
-                          transition={{ delay: i * 0.1 }}
-                        >
-                          <Star className="w-5 h-5 text-yellow-400 fill-current mx-0.5" />
-                        </motion.div>
-                      ))}
-                    </div>
-
-                    {/* Testimonial Content */}
-                    <blockquote className="text-gray-700 text-lg leading-relaxed mb-6 italic max-w-md mx-auto">
-                      "{testimonials[currentTestimonial].content}"
-                    </blockquote>
-
-                    {/* User Info */}
-                    <div className="space-y-3">
-                      <div>
-                        <div className="font-bold text-gray-900 text-lg">
-                          {testimonials[currentTestimonial].name}
-                        </div>
-                        <div className="text-gray-600 font-medium">
-                          {testimonials[currentTestimonial].role}
-                        </div>
-                      </div>
-
-                      {/* Company & Package Info */}
-                      <div className="flex items-center justify-center space-x-4 text-sm">
-                        <div className="flex items-center space-x-2 px-3 py-2 bg-gradient-to-r from-cyan-50 to-blue-50 rounded-full border border-cyan-200">
-                          <Building2 className="w-4 h-4 text-cyan-600" />
-                          <span className="font-semibold text-cyan-700">
-                            {testimonials[currentTestimonial].company}
-                          </span>
-                        </div>
-                        <div className="flex items-center space-x-2 px-3 py-2 bg-gradient-to-r from-amber-50 to-yellow-50 rounded-full border border-amber-200">
-                          <BarChart3 className="w-4 h-4 text-amber-600" />
-                          <span className="font-bold text-amber-700">
-                            ₹{testimonials[currentTestimonial].package}
-                          </span>
-                        </div>
-                        <div className="flex items-center space-x-1">
-                          <MapPin className="w-4 h-4 text-gray-500" />
-                          <span className="text-gray-600 font-medium">
-                            {testimonials[currentTestimonial].location}
-                          </span>
-                        </div>
-                        {testimonials[currentTestimonial].verified && (
-                          <CheckCircle className="w-5 h-5 text-cyan-500" />
-                        )}
-                      </div>
-                    </div>
-                  </motion.div>
-                </AnimatePresence>
-
-                {/* Testimonial Navigation */}
-                <div className="flex justify-center space-x-3 mt-6">
-                  {testimonials.map((_, index) => (
-                    <button
-                      key={index}
-                      onClick={() => setCurrentTestimonial(index)}
-                      className={`transition-all duration-300 rounded-full ${
-                        index === currentTestimonial 
-                          ? 'w-8 h-3 bg-gradient-to-r from-cyan-500 to-blue-600' 
-                          : 'w-3 h-3 bg-gray-300 hover:bg-gray-400'
-                      }`}
-                    />
-                  ))}
-                </div>
-              </div>
-            </motion.div>
-          </motion.div>
+          </div>
         </div>
 
-        {/* Premium Company Logos Section */}
-        <motion.div 
-          className="mt-24 text-center"
-          initial={{ opacity: 0, y: 40 }}
-          animate={isInView ? { opacity: 1, y: 0 } : {}}
-          transition={{ duration: 1, delay: 1.5 }}
-        >
-          <div className="mb-12">
-            <p className="text-sm font-bold text-gray-500 uppercase tracking-wider mb-4">
-              Join professionals at world's leading companies
-            </p>
-            <motion.h3 
-              className="text-2xl md:text-3xl font-bold text-gray-900"
-              whileHover={{ scale: 1.02 }}
+        {/* Upload Section */}
+        <AnimatePresence>
+          {showUploader && (
+            <motion.div
+              initial={{ opacity: 0, height: 0, y: -20 }}
+              animate={{ opacity: 1, height: 'auto', y: 0 }}
+              exit={{ opacity: 0, height: 0, y: -20 }}
+              transition={{ duration: 0.5 }}
+              className="mt-16"
             >
-              Trusted by <span className="bg-gradient-to-r from-cyan-600 to-blue-600 bg-clip-text text-transparent">2.1M+ Professionals</span>
-            </motion.h3>
-          </div>
-
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-8 items-center">
-            {companyLogos.map((company, index) => (
-              <motion.div
-                key={company.name}
-                className="group"
-                initial={{ opacity: 0, scale: 0.8 }}
-                animate={isInView ? { opacity: 1, scale: 1 } : {}}
-                transition={{ delay: 1.8 + index * 0.1 }}
-                whileHover={{ scale: 1.1, y: -8 }}
-              >
-                <div className="bg-white/80 backdrop-blur-sm rounded-2xl p-6 shadow-xl border border-white/50 text-center transition-all duration-300 group-hover:shadow-2xl group-hover:bg-white">
-                  <div className="text-4xl mb-3 group-hover:scale-110 transition-transform">
-                    {company.logo}
-                  </div>
-                  <div className="font-bold text-gray-800 mb-1 group-hover:text-cyan-600 transition-colors">
-                    {company.name}
-                  </div>
-                  <div className="text-xs text-gray-500 font-medium">
-                    {company.package}
-                  </div>
+              <div className="max-w-4xl mx-auto glass-morph rounded-2xl p-8 glow-border">
+                <div className="text-center mb-8">
+                  <h3 className="text-3xl font-bold font-cyber neon-text-purple mb-4">
+                    UPLOAD YOUR RESUME
+                  </h3>
+                  <p className="text-gray-300 font-display text-lg">
+                    Our AI will scan and enhance your existing resume with advanced algorithms
+                  </p>
                 </div>
-              </motion.div>
-            ))}
-          </div>
-        </motion.div>
-
-        {/* Premium Bottom CTA Section */}
-        <motion.div 
-          className="mt-24"
-          initial={{ opacity: 0, y: 40 }}
-          animate={isInView ? { opacity: 1, y: 0 } : {}}
-          transition={{ duration: 1, delay: 2 }}
-        >
-          <div className="relative bg-gradient-to-r from-slate-700 via-gray-800 to-slate-900 rounded-3xl p-12 text-center overflow-hidden shadow-2xl">
-            {/* Background Effects */}
-            <div className="absolute inset-0 bg-black/20"></div>
-            <motion.div 
-              className="absolute -top-24 -right-24 w-48 h-48 bg-cyan-400/20 rounded-full blur-3xl"
-              animate={{ 
-                scale: [1, 1.2, 1],
-                rotate: [0, 180, 360]
-              }}
-              transition={{ 
-                duration: 10, 
-                repeat: Infinity,
-                ease: "linear"
-              }}
-            />
-            <motion.div 
-              className="absolute -bottom-24 -left-24 w-48 h-48 bg-amber-400/20 rounded-full blur-3xl"
-              animate={{ 
-                scale: [1.2, 1, 1.2],
-                rotate: [360, 180, 0]
-              }}
-              transition={{ 
-                duration: 12, 
-                repeat: Infinity,
-                ease: "linear"
-              }}
-            />
-            
-            <div className="relative z-10">
-              <motion.div
-                initial={{ scale: 0 }}
-                animate={{ scale: 1 }}
-                transition={{ delay: 2.2, type: "spring" }}
-                className="inline-flex items-center px-6 py-3 bg-white/20 backdrop-blur-sm rounded-full mb-6"
-              >
-                <Crown className="w-5 h-5 text-yellow-300 mr-2" />
-                <span className="text-white font-bold text-sm">LIMITED TIME OFFER</span>
-                <Sparkles className="w-4 h-4 text-yellow-300 ml-2" />
-              </motion.div>
-
-              <h3 className="text-3xl md:text-4xl font-black text-white mb-4">
-                Transform Your Career in <span className="text-yellow-300">5 Minutes</span>
-              </h3>
-              <p className="text-xl text-white/90 mb-8 max-w-2xl mx-auto leading-relaxed">
-                Join the revolution. Create an AI-powered resume that guarantees interviews at top companies.
-              </p>
-
-              <div className="flex flex-col sm:flex-row gap-6 items-center justify-center">
-                <Link href="/builder">
-                  <motion.div
-                    whileHover={{ scale: 1.05, y: -2 }}
-                    whileTap={{ scale: 0.98 }}
-                  >
-                    <Button className="bg-white text-purple-600 hover:bg-gray-100 text-lg px-10 py-5 font-bold shadow-2xl transition-all duration-300 rounded-2xl">
-                      <Rocket className="w-6 h-6 mr-3" />
-                      Start Building Now - FREE
-                      <ArrowRight className="ml-3 w-6 h-6" />
-                    </Button>
-                  </motion.div>
-                </Link>
                 
-                <Link href="/examples">
-                  <Button className="bg-white/20 backdrop-blur-sm text-white border-2 border-white/30 hover:bg-white/30 text-lg px-10 py-5 font-bold transition-all duration-300 rounded-2xl">
-                    <Eye className="w-6 h-6 mr-3" />
-                    View Success Stories
-                  </Button>
-                </Link>
+                <ResumeUploader
+                  onUploadSuccess={handleUploadSuccess}
+                  onUploadError={handleUploadError}
+                  showPreview={true}
+                  acceptedTypes=".pdf,.doc,.docx,.txt"
+                />
               </div>
-
-              {/* Trust Indicators */}
-              <div className="flex flex-wrap items-center justify-center gap-8 mt-8 text-white/80">
-                <div className="flex items-center space-x-2">
-                  <Shield className="w-5 h-5" />
-                  <span className="font-medium">100% Secure</span>
-                </div>
-                <div className="flex items-center space-x-2">
-                  <Clock className="w-5 h-5" />
-                  <span className="font-medium">5-Min Setup</span>
-                </div>
-                <div className="flex items-center space-x-2">
-                  <Heart className="w-5 h-5" />
-                  <span className="font-medium">97% Success Rate</span>
-                </div>
-                <div className="flex items-center space-x-2">
-                  <Download className="w-5 h-5" />
-                  <span className="font-medium">Instant Download</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </motion.div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
 
-      {/* AI Upskill Modal */}
+      {/* Modals - Only render when needed */}
       <ResumeUpskillModal
         isOpen={isUpskillModalOpen}
         onClose={() => setIsUpskillModalOpen(false)}
-        onSuccess={(enhancedData) => {
+        onResumeUploaded={(data) => {
+          console.log('Resume data from upskill modal:', data)
           setIsUpskillModalOpen(false)
-          window.location.href = '/builder'
         }}
       />
-    </section>
+
+      <CoverLetterModal
+        isOpen={isCoverLetterModalOpen}
+        onClose={() => setIsCoverLetterModalOpen(false)}
+        resumeData={resumeData}
+        onSave={handleCoverLetterSave}
+        userProfile={{
+          id: 'demo-user',
+          email: 'user@example.com',
+          name: 'Demo User'
+        }}
+      />
+
+      {/* LaTeX Modal - Only rendered when needed and lazy loaded */}
+      {isLatexModalOpen && (
+        <LaTeXResumeGenerator
+          userData={resumeData}
+          onClose={() => setIsLatexModalOpen(false)}
+          isOpen={isLatexModalOpen}
+        />
+      )}
+    </div>
   )
 }

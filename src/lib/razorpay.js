@@ -13,6 +13,10 @@ export const razorpay = new Razorpay({
   key_secret: process.env.RAZORPAY_KEY_SECRET,
 })
 
+export const getRazorpayInstance = () => {
+  return razorpay
+}
+
 export const PRICING = {
   BASIC: {
     id: 'basic',
@@ -104,10 +108,48 @@ export const verifyPayment = async (paymentData) => {
 
 export const initializeRazorpay = () => {
   return new Promise((resolve) => {
-    const script = document.createElement('script')
-    script.src = 'https://checkout.razorpay.com/v1/checkout.js'
-    script.onload = () => resolve(true)
-    script.onerror = () => resolve(false)
-    document.body.appendChild(script)
+    // Check if Razorpay is already loaded
+    if (typeof window !== 'undefined' && window.Razorpay) {
+      console.log('✅ Razorpay already loaded')
+      resolve(true)
+      return
+    }
+
+    // Check if script is already being loaded
+    if (document.querySelector('script[src*="checkout.razorpay.com"]')) {
+      console.log('🔄 Razorpay script already loading')
+      resolve(true)
+      return
+    }
+
+    try {
+      const script = document.createElement('script')
+      script.src = 'https://checkout.razorpay.com/v1/checkout.js'
+      script.async = true
+      script.defer = true
+      
+      script.onload = () => {
+        console.log('✅ Razorpay loaded successfully')
+        resolve(true)
+      }
+      
+      script.onerror = (error) => {
+        console.error('❌ Razorpay failed to load:', error)
+        resolve(false)
+      }
+      
+      // Add timeout for script loading
+      setTimeout(() => {
+        if (!window.Razorpay) {
+          console.warn('⚠️ Razorpay loading timeout')
+          resolve(false)
+        }
+      }, 10000) // 10 second timeout
+      
+      document.head.appendChild(script)
+    } catch (error) {
+      console.error('❌ Error initializing Razorpay:', error)
+      resolve(false)
+    }
   })
 }

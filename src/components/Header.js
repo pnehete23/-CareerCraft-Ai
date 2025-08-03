@@ -1,543 +1,309 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
-import { Crown, FileText, Sparkles, CreditCard, User, Menu, X, Code } from 'lucide-react'
-import Button from '@/ui/Button'
-import AuthModal from '@/components/AuthModal'
-import UserDashboard from '@/components/UserDashboard'
-import ResumeUpskillModal from '@/components/ResumeUpskillModal'
-import CoverLetterModal from '@/components/CoverLetterModal'
-import LaTeXResumeGenerator from '@/components/LaTeXResumeGenerator'
-import { authManager } from '@/lib/auth'
-import { loadSampleData, hasResumeData } from '@/lib/sample-data'
-import { toast } from 'react-hot-toast'
+import { useState, useEffect } from 'react'
+import { motion, AnimatePresence } from 'framer-motion'
+import Link from 'next/link'
+import { 
+  Menu, 
+  X, 
+  ChevronDown,
+  FileText,
+  Brain,
+  Briefcase,
+  Award,
+  Star,
+  Zap,
+  Crown,
+  Users,
+  BarChart3,
+  Shield,
+  Globe,
+  Sparkles,
+  ArrowRight,
+  Building2,
+  Target,
+  Lightbulb,
+  TrendingUp,
+  MessageCircle,
+  Settings,
+  User,
+  LogOut
+} from 'lucide-react'
 
-export default function PremiumHeader() {
-  // State management with proper initialization
-  const [mounted, setMounted] = useState(false)
-  const [user, setUser] = useState(null)
-  const [isLoading, setIsLoading] = useState(true)
-  
-  // Modal states - centralized to prevent conflicts
-  const [modals, setModals] = useState({
-    auth: false,
-    dashboard: false,
-    upskill: false,
-    coverLetter: false,
-    latexGenerator: false
-  })
-  
+const Header = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false)
+  const [activeDropdown, setActiveDropdown] = useState(null)
+  const [isScrolled, setIsScrolled] = useState(false)
 
-  // Hydration fix
   useEffect(() => {
-    setMounted(true)
+    const handleScroll = () => {
+      setIsScrolled(window.scrollY > 20)
+    }
+    window.addEventListener('scroll', handleScroll)
+    return () => window.removeEventListener('scroll', handleScroll)
   }, [])
 
-  // Initialize authentication with robust error handling
-  useEffect(() => {
-    if (!mounted) return
-    
-    const initializeAuth = async () => {
-      setIsLoading(true)
-      
-      try {
-        // Check for existing authentication
-        let currentUser = null
-        
-        if (authManager?.getCurrentUser) {
-          try {
-            currentUser = await authManager.getCurrentUser()
-          } catch (authError) {
-            console.warn('Auth service not available, using MVP mode:', authError)
-          }
+  const navItems = [
+    {
+      label: 'Products',
+      href: '#',
+      icon: Briefcase,
+      dropdown: [
+        {
+          title: 'Resume Builder',
+          description: 'AI-powered resume creation with 50 enhancement features',
+          href: '/builder',
+          icon: FileText,
+          badge: 'Popular'
+        },
+        {
+          title: 'Cover Letter Generator',
+          description: 'Personalized cover letters that get interviews',
+          href: '/cover-letter',
+          icon: MessageCircle,
+          badge: 'New'
         }
-        
-        // MVP fallback - Create mock user for testing
-        if (!currentUser) {
-          const mockUser = {
-            id: 'mvp_user_' + Date.now(),
-            email: 'mvp@resumebuilder.com',
-            full_name: 'MVP Tester',
-            user_type: 'premium',
-            provider: 'mvp_testing',
-            credits_remaining: 999,
-            subscription_status: 'active',
-            mvp_mode: true
-          }
-          
-          setUser(mockUser)
-          console.log('MVP: Mock user created for testing', mockUser)
-        } else {
-          setUser(currentUser)
-          console.log('Real user authenticated:', currentUser)
+      ]
+    },
+    {
+      label: 'AI Features',
+      href: '#',
+      icon: Brain,
+      dropdown: [
+        {
+          title: 'ATS Optimizer',
+          description: 'Beat Applicant Tracking Systems with 98% success rate',
+          href: '/builder',
+          icon: Shield,
+          badge: 'Premium'
+        },
+        {
+          title: '50 Enhancement Types',
+          description: 'Comprehensive AI-powered resume improvements',
+          href: '/builder',
+          icon: Brain,
+          badge: 'New'
+        },
+        {
+          title: 'LaTeX Export',
+          description: 'Professional PDF generation with LaTeX formatting',
+          href: '/builder',
+          icon: FileText,
+          badge: 'Pro'
         }
-        
-      } catch (error) {
-        console.error('Auth initialization failed:', error)
-        // Still provide MVP fallback
-        setUser({
-          id: 'fallback_user',
-          email: 'fallback@test.com',
-          full_name: 'Test User',
-          user_type: 'free',
-          credits_remaining: 3,
-          mvp_mode: true
-        })
-      } finally {
-        setIsLoading(false)
-      }
+      ]
+    },
+    {
+      label: 'Pricing',
+      href: '/pricing',
+      icon: Crown
     }
+  ]
 
-    initializeAuth()
-  }, [mounted])
-
-  // Helper function to manage modal states
-  const openModal = useCallback((modalName) => {
-    setModals(prev => ({
-      ...prev,
-      [modalName]: true
-    }))
-    setIsMenuOpen(false) // Close mobile menu when opening modal
-  }, [])
-
-  const closeModal = useCallback((modalName) => {
-    setModals(prev => ({
-      ...prev,
-      [modalName]: false
-    }))
-  }, [])
-
-  const closeAllModals = useCallback(() => {
-    setModals({
-      auth: false,
-      dashboard: false,
-      upskill: false,
-      coverLetter: false,
-      latexGenerator: false
-    })
-  }, [])
-
-  // Authentication handlers
-  const handleSignIn = useCallback(() => {
-    // Redirect to the new auth page
-    window.location.href = '/auth'
-    setIsMenuOpen(false)
-  }, [])
-
-  const handleAuthSuccess = useCallback((authenticatedUser) => {
-    setUser(authenticatedUser)
-    closeModal('auth')
-    toast.success('Welcome! You now have access to premium features.')
-  }, [closeModal])
-
-  const handleSignOut = useCallback(async () => {
-    try {
-      if (authManager?.signOut) {
-        await authManager.signOut()
-      }
-      setUser(null)
-      closeAllModals()
-      setIsMenuOpen(false)
-      toast.success('Signed out successfully')
-    } catch (error) {
-      console.error('Sign out failed:', error)
-      toast.error('Failed to sign out')
-    }
-  }, [closeAllModals])
-
-  // Premium feature access handler
-  const handlePremiumFeatureClick = useCallback((featureName) => {
-    // MVP BYPASS - Always allow access for testing!
-    console.log(`MVP: Accessing ${featureName} feature`)
-    
-    // Handle specific feature actions
-    switch (featureName) {
-      case 'upskill':
-        toast.success('🚀 AI Resume Upskill feature unlocked!')
-        openModal('upskill')
-        break
-        
-      case 'cover-letter':
-        console.log('Opening Cover Letter Modal...')
-        
-        // Ensure sample data is loaded
-        const loaded = loadSampleData()
-        if (loaded) {
-          toast.success('✨ Cover Letter Generator ready with sample data!')
-        } else if (!hasResumeData()) {
-          toast.info('💡 You can create a cover letter even without a resume. Fill in the job details to get started!')
-        }
-        
-        openModal('coverLetter')
-        break
-        
-      case 'latex-generator':
-        // Always load sample data for MVP
-        const resumeLoaded = loadSampleData()
-        if (resumeLoaded) {
-          toast.success('📄 LaTeX Generator ready with sample resume!')
-        }
-        openModal('latexGenerator')
-        break
-        
-      default:
-        toast.success(`🎉 ${featureName} feature accessed!`)
-    }
-  }, [openModal])
-
-  // Get resume data for modals
-  const getResumeData = useCallback(() => {
-    try {
-      const resumeData = localStorage.getItem('resumeData')
-      return resumeData ? JSON.parse(resumeData) : {}
-    } catch (error) {
-      console.error('Error parsing resume data:', error)
-      return {}
-    }
-  }, [])
-
-  // Handle cover letter save
-  const handleCoverLetterSave = useCallback((coverLetterData) => {
-    try {
-      console.log('Cover letter saved:', coverLetterData)
-      
-      // Save to localStorage
-      const savedLetters = JSON.parse(localStorage.getItem('savedCoverLetters') || '[]')
-      savedLetters.push({
-        ...coverLetterData,
-        id: Date.now().toString(),
-        savedAt: new Date().toISOString()
-      })
-      localStorage.setItem('savedCoverLetters', JSON.stringify(savedLetters))
-      
-      toast.success('💾 Cover letter saved successfully!')
-    } catch (error) {
-      console.error('Error saving cover letter:', error)
-      toast.error('Failed to save cover letter')
-    }
-  }, [])
-
-  // Handle resume upload from upskill modal
-  const handleResumeUploaded = useCallback((enhancedData) => {
-    try {
-      if (enhancedData) {
-        localStorage.setItem('resumeData', JSON.stringify(enhancedData))
-        toast.success('📄 Enhanced resume data updated!')
-      }
-    } catch (error) {
-      console.error('Failed to save enhanced resume:', error)
-      toast.error('Failed to save enhanced resume')
-    }
-  }, [])
-
-  // Check if user is premium
-  const isPremium = user?.user_type === 'premium' || user?.subscription_status === 'active' || user?.mvp_mode
-
-  // Loading state
-  if (!mounted || isLoading) {
-    return (
-      <header className="bg-white shadow-sm border-b border-gray-200 sticky top-0 z-40">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center h-16">
-            <div className="flex items-center space-x-3">
-              <div className="bg-gradient-to-r from-blue-600 to-purple-600 p-2 rounded-lg">
-                <FileText className="w-6 h-6 text-white" />
-              </div>
-              <div>
-                <h1 className="text-xl font-bold text-gray-900">Resume Builder India</h1>
-                <p className="text-xs text-gray-500">Loading...</p>
-              </div>
-            </div>
-            <div className="animate-pulse bg-gray-200 h-8 w-24 rounded"></div>
+  const DropdownMenu = ({ items, isOpen }) => (
+    <AnimatePresence>
+      {isOpen && (
+        <motion.div
+          initial={{ opacity: 0, y: -10 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -10 }}
+          transition={{ duration: 0.2 }}
+          className="absolute top-full left-0 mt-2 w-80 bg-dark-800/95 backdrop-blur-xl border border-cyber-blue/20 rounded-xl shadow-2xl glass-morph z-50"
+        >
+          <div className="p-6">
+            {items.map((item, index) => (
+              <Link
+                key={index}
+                href={item.href}
+                className="block p-4 rounded-lg hover:bg-cyber-blue/10 transition-colors group"
+              >
+                <div className="flex items-start space-x-4">
+                  <div className="w-10 h-10 bg-gradient-to-r from-cyber-blue/20 to-cyber-purple/20 rounded-lg flex items-center justify-center border border-cyber-blue/30 group-hover:shadow-neon transition-all">
+                    <item.icon className="w-5 h-5 text-cyber-blue" />
+                  </div>
+                  <div className="flex-1">
+                    <div className="flex items-center space-x-2 mb-1">
+                      <h3 className="font-semibold text-white font-tech group-hover:text-cyber-blue transition-colors">
+                        {item.title}
+                      </h3>
+                      {item.badge && (
+                        <span className={`px-2 py-1 text-xs rounded-full font-tech ${
+                          item.badge === 'Popular' ? 'bg-cyber-green/20 text-cyber-green border border-cyber-green/30' :
+                          item.badge === 'New' ? 'bg-cyber-purple/20 text-cyber-purple border border-cyber-purple/30' :
+                          item.badge === 'Premium' ? 'bg-cyber-orange/20 text-cyber-orange border border-cyber-orange/30' :
+                          item.badge === 'Pro' ? 'bg-cyber-cyan/20 text-cyber-cyan border border-cyber-cyan/30' :
+                          'bg-gray-600/20 text-gray-400 border border-gray-600/30'
+                        }`}>
+                          {item.badge}
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-sm text-gray-400 font-tech leading-relaxed">
+                      {item.description}
+                    </p>
+                  </div>
+                  <ArrowRight className="w-4 h-4 text-gray-600 group-hover:text-cyber-blue transition-colors opacity-0 group-hover:opacity-100" />
+                </div>
+              </Link>
+            ))}
           </div>
-        </div>
-      </header>
-    )
-  }
+        </motion.div>
+      )}
+    </AnimatePresence>
+  )
 
   return (
-    <>
-      <header className="bg-white shadow-sm border-b border-gray-200 sticky top-0 z-40">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center h-16">
-            {/* Logo */}
-            <div className="flex items-center space-x-3">
-              <div className="bg-gradient-to-r from-blue-600 to-purple-600 p-2 rounded-lg">
-                <FileText className="w-6 h-6 text-white" />
-              </div>
-              <div>
-                <h1 className="text-xl font-bold text-gray-900">Resume Builder India</h1>
-                <p className="text-xs text-gray-500">
-                  {user?.mvp_mode ? 'MVP Testing Mode' : 'Professional resumes made easy'}
-                </p>
-              </div>
+    <motion.header 
+      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
+        isScrolled 
+          ? 'bg-dark-900/95 backdrop-blur-xl border-b border-cyber-blue/20 shadow-2xl' 
+          : 'bg-transparent'
+      }`}
+      initial={{ y: -100 }}
+      animate={{ y: 0 }}
+      transition={{ duration: 0.6 }}
+    >
+      <div className="max-w-7xl mx-auto px-6">
+        <div className="flex items-center justify-between h-20">
+          {/* Logo */}
+          <Link href="/" className="flex items-center group">
+            <div className="text-3xl font-bold font-cyber text-cyber-blue group-hover:text-cyber-purple transition-colors">
+              ResumeCraft
             </div>
+          </Link>
 
-            {/* Desktop Navigation */}
-            <div className="hidden md:flex items-center space-x-4">
-              {/* Premium Features */}
-              <div className="flex items-center space-x-2">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => handlePremiumFeatureClick('upskill')}
-                  className="flex items-center space-x-2 text-purple-600 hover:text-purple-700 hover:bg-purple-50 transition-colors"
-                >
-                  <Sparkles className="w-4 h-4" />
-                  <span>AI Upskill</span>
-                  {!isPremium && <Crown className="w-3 h-3 text-yellow-500" />}
-                </Button>
-
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => handlePremiumFeatureClick('cover-letter')}
-                  className="flex items-center space-x-2 text-purple-600 hover:text-purple-700 hover:bg-purple-50 transition-colors"
-                >
-                  <FileText className="w-4 h-4" />
-                  <span>Cover Letter</span>
-                  {!isPremium && <Crown className="w-3 h-3 text-yellow-500" />}
-                </Button>
-
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => handlePremiumFeatureClick('latex-generator')}
-                  className="flex items-center space-x-2 text-purple-600 hover:text-purple-700 hover:bg-purple-50 transition-colors"
-                >
-                  <Code className="w-4 h-4" />
-                  <span>LaTeX Resume</span>
-                  {!isPremium && <Crown className="w-3 h-3 text-yellow-500" />}
-                </Button>
-              </div>
-
-              {/* User Actions */}
-              {user ? (
-                <div className="flex items-center space-x-3">
-                  <div className="flex items-center space-x-2 px-3 py-1 bg-gray-50 rounded-full">
-                    <User className="w-4 h-4 text-gray-600" />
-                    <span className="text-sm text-gray-700 max-w-32 truncate">
-                      {user.full_name || 'User'}
+          {/* Desktop Navigation */}
+          <nav className="hidden lg:flex items-center space-x-8">
+            {navItems.map((item, index) => (
+              <div key={index} className="relative">
+                {item.dropdown ? (
+                  <div
+                    className="flex items-center space-x-2 cursor-pointer group"
+                    onMouseEnter={() => setActiveDropdown(index)}
+                    onMouseLeave={() => {
+                      // Add delay before closing dropdown for better UX
+                      setTimeout(() => setActiveDropdown(null), 200)
+                    }}
+                  >
+                    <item.icon className="w-4 h-4 text-gray-400 group-hover:text-cyber-blue transition-colors" />
+                    <span className="text-gray-300 group-hover:text-cyber-blue transition-colors font-tech">
+                      {item.label}
                     </span>
-                    {isPremium && <Crown className="w-4 h-4 text-yellow-500" />}
-                    {user.mvp_mode && <span className="text-xs bg-green-100 text-green-700 px-2 py-1 rounded">MVP</span>}
+                    <ChevronDown className="w-4 h-4 text-gray-400 group-hover:text-cyber-blue transition-colors" />
+                    <DropdownMenu 
+                      items={item.dropdown} 
+                      isOpen={activeDropdown === index} 
+                    />
                   </div>
-
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => openModal('dashboard')}
-                    className="flex items-center space-x-2 hover:bg-gray-50 transition-colors"
+                ) : (
+                  <Link 
+                    href={item.href}
+                    className="flex items-center space-x-2 group"
                   >
-                    <CreditCard className="w-4 h-4" />
-                    <span>Dashboard</span>
-                  </Button>
-                </div>
-              ) : (
-                <div className="flex items-center space-x-2">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={handleSignIn}
-                    className="hover:bg-gray-50 transition-colors"
-                  >
-                    Sign In
-                  </Button>
+                    <item.icon className="w-4 h-4 text-gray-400 group-hover:text-cyber-blue transition-colors" />
+                    <span className="text-gray-300 group-hover:text-cyber-blue transition-colors font-tech">
+                      {item.label}
+                    </span>
+                  </Link>
+                )}
+              </div>
+            ))}
+          </nav>
 
-                  <Button
-                    size="sm"
-                    onClick={handleSignIn}
-                    className="bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white flex items-center space-x-2 transition-all duration-300"
-                  >
-                    <Crown className="w-4 h-4" />
-                    <span>Get Premium</span>
-                  </Button>
-                </div>
-              )}
-            </div>
-
-            {/* Mobile Menu Button */}
-            <div className="md:hidden">
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => setIsMenuOpen(!isMenuOpen)}
-                className="hover:bg-gray-50 transition-colors"
-              >
-                {isMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-              </Button>
-            </div>
+          {/* CTA Buttons */}
+          <div className="hidden lg:flex items-center space-x-4">
+            <Link href="/auth">
+              <button className="cyber-button px-4 py-2 text-sm font-bold rounded-lg relative group">
+                <User className="w-4 h-4 inline mr-2 group-hover:rotate-12 transition-transform" />
+                Sign In
+              </button>
+            </Link>
+            <Link href="/builder">
+              <button className="cyber-button px-6 py-2 text-sm font-bold rounded-lg relative group bg-cyber-blue/20 border-cyber-blue text-cyber-blue">
+                <Zap className="w-4 h-4 inline mr-2 group-hover:rotate-12 transition-transform" />
+                Get Started
+              </button>
+            </Link>
           </div>
 
-          {/* Mobile Menu */}
+          {/* Mobile Menu Button */}
+          <button
+            onClick={() => setIsMenuOpen(!isMenuOpen)}
+            className="lg:hidden p-2 rounded-lg border border-cyber-blue/30 hover:bg-cyber-blue/10 transition-colors"
+          >
+            {isMenuOpen ? (
+              <X className="w-6 h-6 text-cyber-blue" />
+            ) : (
+              <Menu className="w-6 h-6 text-cyber-blue" />
+            )}
+          </button>
+        </div>
+
+        {/* Mobile Menu */}
+        <AnimatePresence>
           {isMenuOpen && (
-            <div className="md:hidden py-4 border-t border-gray-200 bg-white">
-              <div className="space-y-3">
-                {/* Premium Features */}
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => handlePremiumFeatureClick('upskill')}
-                  className="w-full justify-start flex items-center space-x-2 text-purple-600 hover:bg-purple-50 transition-colors"
-                >
-                  <Sparkles className="w-4 h-4" />
-                  <span>AI Resume Upskill</span>
-                  {!isPremium && <Crown className="w-3 h-3 text-yellow-500 ml-auto" />}
-                </Button>
-
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => handlePremiumFeatureClick('cover-letter')}
-                  className="w-full justify-start flex items-center space-x-2 text-purple-600 hover:bg-purple-50 transition-colors"
-                >
-                  <FileText className="w-4 h-4" />
-                  <span>Cover Letter Generator</span>
-                  {!isPremium && <Crown className="w-3 h-3 text-yellow-500 ml-auto" />}
-                </Button>
-
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => handlePremiumFeatureClick('latex-generator')}
-                  className="w-full justify-start flex items-center space-x-2 text-purple-600 hover:bg-purple-50 transition-colors"
-                >
-                  <Code className="w-4 h-4" />
-                  <span>LaTeX Resume Generator</span>
-                  {!isPremium && <Crown className="w-3 h-3 text-yellow-500 ml-auto" />}
-                </Button>
-
-                <div className="border-t border-gray-200 pt-3">
-                  {user ? (
-                    <div className="space-y-2">
-                      <div className="flex items-center space-x-2 px-3 py-2 bg-gray-50 rounded-lg">
-                        <User className="w-4 h-4 text-gray-600" />
-                        <span className="text-sm text-gray-700 flex-1 truncate">
-                          {user.full_name || 'User'}
-                        </span>
-                        {isPremium && <Crown className="w-4 h-4 text-yellow-500" />}
-                        {user.mvp_mode && <span className="text-xs bg-green-100 text-green-700 px-2 py-1 rounded">MVP</span>}
+            <motion.div
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: 'auto' }}
+              exit={{ opacity: 0, height: 0 }}
+              transition={{ duration: 0.3 }}
+              className="lg:hidden border-t border-cyber-blue/20 bg-dark-900/95 backdrop-blur-xl"
+            >
+              <div className="py-6 space-y-4">
+                {navItems.map((item, index) => (
+                  <div key={index}>
+                    {item.dropdown ? (
+                      <div>
+                        <div className="flex items-center justify-between px-4 py-2 text-gray-300 font-tech">
+                          <span>{item.label}</span>
+                          <ChevronDown className="w-4 h-4" />
+                        </div>
+                        <div className="pl-4 space-y-2">
+                          {item.dropdown.map((dropdownItem, dropdownIndex) => (
+                            <Link
+                              key={dropdownIndex}
+                              href={dropdownItem.href}
+                              className="block px-4 py-2 text-sm text-gray-400 hover:text-cyber-blue transition-colors"
+                              onClick={() => setIsMenuOpen(false)}
+                            >
+                              {dropdownItem.title}
+                            </Link>
+                          ))}
+                        </div>
                       </div>
-
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => openModal('dashboard')}
-                        className="w-full justify-start flex items-center space-x-2 hover:bg-gray-50 transition-colors"
+                    ) : (
+                      <Link
+                        href={item.href}
+                        className="block px-4 py-2 text-gray-300 hover:text-cyber-blue transition-colors font-tech"
+                        onClick={() => setIsMenuOpen(false)}
                       >
-                        <CreditCard className="w-4 h-4" />
-                        <span>Dashboard</span>
-                      </Button>
-
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={handleSignOut}
-                        className="w-full justify-start text-red-600 hover:text-red-700 hover:bg-red-50 transition-colors"
-                      >
-                        Sign Out
-                      </Button>
-                    </div>
-                  ) : (
-                    <div className="space-y-2">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={handleSignIn}
-                        className="w-full hover:bg-gray-50 transition-colors"
-                      >
-                        Sign In
-                      </Button>
-
-                      <Button
-                        size="sm"
-                        onClick={handleSignIn}
-                        className="w-full bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white flex items-center justify-center space-x-2 transition-all duration-300"
-                      >
-                        <Crown className="w-4 h-4" />
-                        <span>Get Premium</span>
-                      </Button>
-                    </div>
-                  )}
+                        {item.label}
+                      </Link>
+                    )}
+                  </div>
+                ))}
+                
+                <div className="pt-4 border-t border-cyber-blue/20 space-y-2">
+                  <Link href="/auth">
+                    <button className="w-full cyber-button px-4 py-2 text-sm font-bold rounded-lg relative group">
+                      <User className="w-4 h-4 inline mr-2" />
+                      Sign In
+                    </button>
+                  </Link>
+                  <Link href="/builder">
+                    <button className="w-full cyber-button px-4 py-2 text-sm font-bold rounded-lg relative group bg-cyber-blue/20 border-cyber-blue text-cyber-blue">
+                      <Zap className="w-4 h-4 inline mr-2" />
+                      Get Started
+                    </button>
+                  </Link>
                 </div>
               </div>
-            </div>
+            </motion.div>
           )}
-        </div>
-      </header>
-
-      {/* Feature Status Banner */}
-      {user && !isPremium && (
-        <div className="bg-gradient-to-r from-purple-50 to-pink-50 border-b border-purple-200">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center space-x-3">
-                <Crown className="w-5 h-5 text-purple-600" />
-                <div>
-                  <p className="text-sm font-medium text-purple-800">
-                    You have {user.credits_remaining || 0} free downloads remaining
-                  </p>
-                  <p className="text-xs text-purple-600">
-                    Upgrade to premium for unlimited downloads and AI features
-                  </p>
-                </div>
-              </div>
-              <Button
-                size="sm"
-                onClick={() => openModal('dashboard')}
-                className="bg-purple-600 hover:bg-purple-700 text-white transition-colors"
-              >
-                Upgrade Now
-              </Button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Modals - Properly managed to prevent conflicts */}
-      {modals.auth && (
-        <AuthModal
-          isOpen={modals.auth}
-          onClose={() => closeModal('auth')}
-          onSuccess={handleAuthSuccess}
-        />
-      )}
-
-      {modals.dashboard && user && (
-        <UserDashboard
-          isOpen={modals.dashboard}
-          onClose={() => closeModal('dashboard')}
-        />
-      )}
-
-      {modals.upskill && (
-        <ResumeUpskillModal
-          isOpen={modals.upskill}
-          onClose={() => closeModal('upskill')}
-          onResumeUploaded={handleResumeUploaded}
-        />
-      )}
-
-      {modals.coverLetter && (
-        <CoverLetterModal
-          isOpen={modals.coverLetter}
-          onClose={() => {
-            console.log('Closing Cover Letter Modal from PremiumHeader')
-            closeModal('coverLetter')
-          }}
-          resumeData={getResumeData()}
-          onSave={handleCoverLetterSave}
-          userProfile={user}
-        />
-      )}
-
-      {modals.latexGenerator && (
-        <LaTeXResumeGenerator
-          userData={getResumeData()}
-          onClose={() => closeModal('latexGenerator')}
-        />
-      )}
-    </>
+        </AnimatePresence>
+      </div>
+    </motion.header>
   )
 }
+
+export default Header

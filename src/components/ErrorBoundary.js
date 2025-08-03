@@ -37,19 +37,32 @@ class ErrorBoundary extends React.Component {
     this.setState({ isReporting: true })
     
     try {
-      // Replace with your actual error reporting service
-      await this.sendErrorReport({
+      // Safe error reporting with multiple fallbacks
+      const errorData = {
         message: error.message,
         stack: error.stack,
         componentStack: errorInfo.componentStack,
-        url: window.location.href,
-        userAgent: navigator.userAgent,
+        url: typeof window !== 'undefined' ? window.location.href : 'unknown',
+        userAgent: typeof navigator !== 'undefined' ? navigator.userAgent : 'unknown',
         timestamp: new Date().toISOString(),
-        userId: this.getUserId(), // If you have user identification
+        userId: this.getUserId(),
         sessionId: this.getSessionId()
-      })
+      }
+      
+      // Try to send to error reporting service
+      await this.sendErrorReport(errorData)
+      
+      // Also log to console for development
+      if (process.env.NODE_ENV === 'development') {
+        console.group('🚨 Error Boundary Report')
+        console.error('Error:', error)
+        console.error('Error Info:', errorInfo)
+        console.error('Error Data:', errorData)
+        console.groupEnd()
+      }
     } catch (reportingError) {
       console.error('Failed to report error:', reportingError)
+      // Don't let error reporting failures break the app
     } finally {
       this.setState({ isReporting: false })
     }
@@ -331,9 +344,14 @@ export function useErrorReporting() {
   const reportError = (error, context = {}) => {
     console.error('Manual error report:', error, context)
     
-    // You can integrate with your error reporting service here
-    if (window.Sentry) {
-      window.Sentry.captureException(error, { extra: context })
+    // Safe error reporting with fallback
+    try {
+      if (typeof window !== 'undefined' && window.Sentry && typeof window.Sentry.captureException === 'function') {
+        window.Sentry.captureException(error, { extra: context })
+      }
+    } catch (sentryError) {
+      console.warn('Sentry reporting failed:', sentryError)
+      // Fallback: Log to console or send to your own error tracking
     }
   }
 

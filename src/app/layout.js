@@ -113,7 +113,26 @@ export default function RootLayout({ children }) {
         )}
         
         {/* Razorpay Script */}
-        <script src="https://checkout.razorpay.com/v1/checkout.js" async />
+        <script 
+          src="https://checkout.razorpay.com/v1/checkout.js" 
+          async 
+        />
+        
+        {/* Cyberpunk Fonts */}
+        <link 
+          rel="preconnect" 
+          href="https://fonts.googleapis.com" 
+          crossOrigin="anonymous"
+        />
+        <link 
+          rel="preconnect" 
+          href="https://fonts.gstatic.com" 
+          crossOrigin="anonymous"
+        />
+        <link 
+          href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;800;900&family=Rajdhani:wght@300;400;500;600;700&family=Share+Tech+Mono&display=swap"
+          rel="stylesheet"
+        />
       </body>
     </html>
   )

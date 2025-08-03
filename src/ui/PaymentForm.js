@@ -48,14 +48,34 @@ export default function PaymentForm({ amount, plan, onClose, onSuccess }) {
     setIsProcessing(true)
     
     try {
-      // Initialize Razorpay
-      const isRazorpayLoaded = await initializeRazorpay()
+      // Initialize Razorpay with retry mechanism
+      let isRazorpayLoaded = false
+      let retryCount = 0
+      const maxRetries = 3
+      
+      while (!isRazorpayLoaded && retryCount < maxRetries) {
+        isRazorpayLoaded = await initializeRazorpay()
+        if (!isRazorpayLoaded) {
+          retryCount++
+          console.warn(`Razorpay loading attempt ${retryCount} failed, retrying...`)
+          await new Promise(resolve => setTimeout(resolve, 2000)) // Wait 2 seconds before retry
+        }
+      }
+      
       if (!isRazorpayLoaded) {
-        throw new Error('Razorpay SDK failed to load')
+        // Fallback: Show manual payment instructions
+        toast.error('Payment gateway temporarily unavailable. Please contact support.')
+        setIsProcessing(false)
+        return
       }
 
-      // Create order
-      const orderData = await createRazorpayOrder(amount, plan, userDetails)
+      // Create order with timeout
+      const orderPromise = createRazorpayOrder(amount, plan, userDetails)
+      const timeoutPromise = new Promise((_, reject) => 
+        setTimeout(() => reject(new Error('Order creation timeout')), 15000)
+      )
+      
+      const orderData = await Promise.race([orderPromise, timeoutPromise])
       
       const options = {
         key: orderData.key,
@@ -114,7 +134,18 @@ export default function PaymentForm({ amount, plan, onClose, onSuccess }) {
 
     } catch (error) {
       console.error('Payment initiation error:', error)
-      toast.error('Failed to initiate payment. Please try again.')
+      
+      // Provide specific error messages based on error type
+      if (error.message.includes('timeout')) {
+        toast.error('Payment gateway is slow. Please try again in a moment.')
+      } else if (error.message.includes('network')) {
+        toast.error('Network error. Please check your connection and try again.')
+      } else if (error.message.includes('order')) {
+        toast.error('Unable to create payment order. Please try again.')
+      } else {
+        toast.error('Payment service temporarily unavailable. Please try again later.')
+      }
+      
       setIsProcessing(false)
     }
   }

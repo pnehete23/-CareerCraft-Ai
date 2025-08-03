@@ -734,10 +734,8 @@ export class LaTeXResumeGenerator {
     // Professional Experience
     lines.push('\\section{Professional Experience}')
     (data.experience || []).forEach((exp, index) => {
-      lines.push('\\cventry{' + (exp.startDate || '2020') + ' -- ' + (exp.endDate || 'Present') + '}{' + (exp.position || 'Position Title') + '}{' + (exp.company || 'Company Name') + '}{' + (exp.location || 'Location') + '}{}{}')
-      (exp.responsibilities || []).forEach(resp => {
-        lines.push('\\item ' + resp)
-      })
+      const respItems = (exp.responsibilities || []).map(r => '\\item ' + r).join('\\n')
+      lines.push('\\cventry{' + (exp.startDate || '2020') + ' -- ' + (exp.endDate || 'Present') + '}{' + (exp.position || 'Position Title') + '}{' + (exp.company || 'Company Name') + '}{' + (exp.location || 'Location') + '}{}{\\begin{itemize}[leftmargin=*]\\n' + respItems + '\\n\\end{itemize}}')
       if (index < (data.experience || []).length - 1) {
         lines.push('\\vspace{0.3cm}')
       }
@@ -1083,10 +1081,8 @@ export class LaTeXResumeGenerator {
     lines.push('')
     lines.push('\\section{Experience}')
     (userData.experience || []).forEach(exp => {
-      lines.push('\\cventry{' + (exp.startDate || '2020') + '--' + (exp.endDate || 'Present') + '}{' + (exp.position || 'Position') + '}{' + (exp.company || 'Company') + '}{' + (exp.location || 'Location') + '}{}{}')
-      (exp.responsibilities || []).forEach(resp => {
-        lines.push('\\item ' + resp)
-      })
+      const respItems = (exp.responsibilities || []).map(r => '\\item ' + r).join('\\n')
+      lines.push('\\cventry{' + (exp.startDate || '2020') + '--' + (exp.endDate || 'Present') + '}{' + (exp.position || 'Position') + '}{' + (exp.company || 'Company') + '}{' + (exp.location || 'Location') + '}{}{\\begin{itemize}[leftmargin=*]\\n' + respItems + '\\n\\end{itemize}}')
     })
     lines.push('')
     lines.push('\\section{Education}')
