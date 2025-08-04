@@ -10,10 +10,27 @@ async function extractPDFContentFromFile(file) {
     console.log('🔬 MARIANA TRENCH: Starting bulletproof PDF extraction...')
     const arrayBuffer = await file.arrayBuffer()
     const uint8Array = new Uint8Array(arrayBuffer)
-    const decoder = new TextDecoder('utf-8', { ignoreBOM: true, fatal: false })
-    const content = decoder.decode(uint8Array)
     
     let extractedText = ''
+    
+    // Try multiple encodings for better text extraction
+    const encodings = ['utf-8', 'latin1', 'ascii']
+    let bestContent = ''
+    
+    for (const encoding of encodings) {
+      try {
+        const decoder = new TextDecoder(encoding, { ignoreBOM: true, fatal: false })
+        const content = decoder.decode(uint8Array)
+        
+        if (content.length > bestContent.length) {
+          bestContent = content
+        }
+      } catch (encodingError) {
+        console.warn(`⚠️ Encoding ${encoding} failed:`, encodingError)
+      }
+    }
+    
+    const content = bestContent
     
     // Strategy 1: Advanced PDF stream extraction
     console.log('📄 Strategy 1: Advanced PDF stream extraction...')
@@ -49,7 +66,7 @@ async function extractPDFContentFromFile(file) {
       }
     }
     
-    // Strategy 3: Pattern-based text extraction
+    // Strategy 3: Pattern-based text extraction with better filtering
     console.log('🔍 Strategy 3: Pattern-based text extraction...')
     const textPatterns = content.match(/[\w\s.,;:!?'"()-]{15,}/g) || []
     const patternText = textPatterns
@@ -59,7 +76,9 @@ async function extractPDFContentFromFile(file) {
                !/^\d+$/.test(trimmed) && 
                /[a-zA-Z]/.test(trimmed) &&
                !trimmed.includes('stream') &&
-               !trimmed.includes('endstream')
+               !trimmed.includes('endstream') &&
+               !trimmed.includes('obj') &&
+               !trimmed.includes('endobj')
       })
       .join(' ')
       .replace(/\s+/g, ' ')
@@ -74,6 +93,7 @@ async function extractPDFContentFromFile(file) {
     if (!extractedText || extractedText.length < 200) {
       console.log('🔬 Strategy 4: Binary analysis for complex PDFs...')
       const pdfHeader = uint8Array.slice(0, 1024)
+      const decoder = new TextDecoder('utf-8', { ignoreBOM: true, fatal: false })
       const pdfHeaderText = decoder.decode(pdfHeader)
       
       if (pdfHeaderText.includes('%PDF')) {
@@ -81,7 +101,12 @@ async function extractPDFContentFromFile(file) {
         const allText = decoder.decode(uint8Array)
         const words = allText.match(/[A-Za-z]{3,}/g) || []
         const meaningfulText = words
-          .filter(word => word.length > 2 && !/^\d+$/.test(word))
+          .filter(word => {
+            return word.length > 2 && 
+                   !/^\d+$/.test(word) &&
+                   !/^[A-Z]{1,2}$/.test(word) && // Filter out single/two letter acronyms
+                   !/^(obj|endobj|stream|endstream|xref|trailer|startxref)$/i.test(word) // Filter PDF keywords
+          })
           .slice(0, 800)
           .join(' ')
         
@@ -89,6 +114,25 @@ async function extractPDFContentFromFile(file) {
           extractedText = meaningfulText
           console.log('✅ Binary analysis successful:', { length: meaningfulText.length })
         }
+      }
+    }
+    
+    // Strategy 5: Last resort extraction for difficult PDFs
+    if (!extractedText || extractedText.length < 100) {
+      console.log('🆘 Strategy 5: Last resort extraction...')
+      const decoder = new TextDecoder('utf-8', { ignoreBOM: true, fatal: false })
+      const allText = decoder.decode(uint8Array)
+      
+      const lastResortText = allText
+        .replace(/[^\x20-\x7E\n\r\t]/g, ' ') // Remove non-printable characters
+        .replace(/\s+/g, ' ')
+        .match(/[A-Za-z\s]{20,}/g) // Find sequences of letters and spaces
+        ?.join(' ')
+        .trim()
+      
+      if (lastResortText && lastResortText.length > 50) {
+        extractedText = lastResortText
+        console.log('✅ Last resort extraction successful:', { length: lastResortText.length })
       }
     }
     

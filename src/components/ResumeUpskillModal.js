@@ -196,27 +196,26 @@ const ResumeUpskillModal = ({ isOpen, onClose, onResumeUploaded }) => {
 \\begin{center}
 {\\Huge\\bfseries\\color{creative2} {{NAME}}} \\\\[8pt]
 {\\Large\\color{creative1} {{TITLE}}} \\\\[12pt]
-\\color{creative3}
 \\faEnvelope\\ {{EMAIL}} \\quad
 \\faPhone\\ {{PHONE}} \\quad
 \\faMapMarker\\ {{LOCATION}}
 \\end{center}
 
-\\vspace{20pt}
+\\vspace{15pt}
 
 % Creative Summary
-\\section{Creative Vision}
+\\section{Creative Summary}
 {{SUMMARY}}
 
-% Skills Portfolio
+% Skills \\& Expertise
 \\section{Skills \\& Expertise}
 {{SKILLS}}
 
 % Creative Experience
-\\section{Professional Journey}
+\\section{Creative Experience}
 {{EXPERIENCE}}
 
-% Educational Background
+% Education \\& Training
 \\section{Education \\& Training}
 {{EDUCATION}}
 
@@ -262,9 +261,6 @@ const ResumeUpskillModal = ({ isOpen, onClose, onResumeUploaded }) => {
         
         const response = await fetch('/api/upskill', {
           method: 'POST',
-          headers: {
-            'Content-Type': 'multipart/form-data',
-          },
           body: formData
         });
         
@@ -288,7 +284,7 @@ const ResumeUpskillModal = ({ isOpen, onClose, onResumeUploaded }) => {
       // Strategy 1: Enhanced PDF.js for modern PDFs
       try {
         const pdfjs = await import('pdfjs-dist');
-        pdfjs.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.0.379/pdf.worker.min.js';
+        pdfjs.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs';
         
         setProcessingMessage('📄 MARIANA TRENCH: Extracting text with advanced PDF parser...');
         
@@ -320,39 +316,57 @@ const ResumeUpskillModal = ({ isOpen, onClose, onResumeUploaded }) => {
         console.error('❌ MARIANA TRENCH: PDF.js extraction failed:', pdfError);
       }
       
-      // Strategy 2: Enhanced binary text extraction
+      // Strategy 2: Enhanced binary text extraction with better encoding detection
       setProcessingMessage('🔄 MARIANA TRENCH: Using enhanced fallback text extraction...');
       const uint8Array = new Uint8Array(arrayBuffer);
-      const decoder = new TextDecoder('utf-8', { fatal: false, ignoreBOM: true });
-      const rawText = decoder.decode(uint8Array);
       
-      // Enhanced pattern matching for readable text
-      const textPatterns = rawText.match(/[\w\s.,;:!?'"()-]{15,}/g) || [];
-      const extractedText = textPatterns
-        .filter(text => {
-          const trimmed = text.trim();
-          return trimmed.length > 15 && 
-                 !/^\d+$/.test(trimmed) && 
-                 /[a-zA-Z]/.test(trimmed) &&
-                 !trimmed.includes('stream') &&
-                 !trimmed.includes('endstream')
-        })
-        .join(' ')
-        .replace(/\s+/g, ' ')
-        .trim();
+      // Try multiple encodings for better text extraction
+      const encodings = ['utf-8', 'latin1', 'ascii'];
+      let bestText = '';
       
-      if (extractedText.length > 200) {
+      for (const encoding of encodings) {
+        try {
+          const decoder = new TextDecoder(encoding, { fatal: false, ignoreBOM: true });
+          const rawText = decoder.decode(uint8Array);
+          
+          // Enhanced pattern matching for readable text
+          const textPatterns = rawText.match(/[\w\s.,;:!?'"()-]{15,}/g) || [];
+          const extractedText = textPatterns
+            .filter(text => {
+              const trimmed = text.trim();
+              return trimmed.length > 15 && 
+                     !/^\d+$/.test(trimmed) && 
+                     /[a-zA-Z]/.test(trimmed) &&
+                     !trimmed.includes('stream') &&
+                     !trimmed.includes('endstream') &&
+                     !trimmed.includes('obj') &&
+                     !trimmed.includes('endobj')
+            })
+            .join(' ')
+            .replace(/\s+/g, ' ')
+            .trim();
+          
+          if (extractedText.length > bestText.length) {
+            bestText = extractedText;
+          }
+        } catch (encodingError) {
+          console.warn(`⚠️ Encoding ${encoding} failed:`, encodingError);
+        }
+      }
+      
+      if (bestText.length > 200) {
         console.log('✅ MARIANA TRENCH: Enhanced fallback extraction successful:', { 
-          length: extractedText.length, 
-          preview: extractedText.substring(0, 200),
-          wordCount: extractedText.split(' ').length
+          length: bestText.length, 
+          preview: bestText.substring(0, 200),
+          wordCount: bestText.split(' ').length
         });
-        return extractedText;
+        return bestText;
       }
       
       // Strategy 3: Deep binary analysis for complex PDFs
       setProcessingMessage('🔬 MARIANA TRENCH: Deep PDF analysis...');
       const pdfHeader = uint8Array.slice(0, 1024);
+      const decoder = new TextDecoder('utf-8', { fatal: false, ignoreBOM: true });
       const pdfHeaderText = decoder.decode(pdfHeader);
       
       if (pdfHeaderText.includes('%PDF')) {
@@ -374,12 +388,17 @@ const ResumeUpskillModal = ({ isOpen, onClose, onResumeUploaded }) => {
         }
       }
       
-      // Strategy 4: Final aggressive extraction
+      // Strategy 4: Final aggressive extraction with better filtering
       setProcessingMessage('⚡ MARIANA TRENCH: Final aggressive extraction...');
       const allText = decoder.decode(uint8Array);
       const finalWords = allText.match(/[A-Za-z]{2,}/g) || [];
       const finalText = finalWords
-        .filter(word => word.length > 1 && !/^\d+$/.test(word))
+        .filter(word => {
+          return word.length > 1 && 
+                 !/^\d+$/.test(word) &&
+                 !/^[A-Z]{1,2}$/.test(word) && // Filter out single/two letter acronyms
+                 !/^(obj|endobj|stream|endstream|xref|trailer|startxref)$/i.test(word) // Filter PDF keywords
+        })
         .slice(0, 1000)
         .join(' ');
       
@@ -390,6 +409,23 @@ const ResumeUpskillModal = ({ isOpen, onClose, onResumeUploaded }) => {
           wordCount: finalText.split(' ').length
         });
         return finalText;
+      }
+      
+      // Strategy 5: Last resort - extract any readable content
+      setProcessingMessage('🆘 MARIANA TRENCH: Last resort extraction...');
+      const lastResortText = allText
+        .replace(/[^\x20-\x7E\n\r\t]/g, ' ') // Remove non-printable characters
+        .replace(/\s+/g, ' ')
+        .match(/[A-Za-z\s]{20,}/g) // Find sequences of letters and spaces
+        ?.join(' ')
+        .trim();
+      
+      if (lastResortText && lastResortText.length > 50) {
+        console.log('✅ MARIANA TRENCH: Last resort extraction successful:', { 
+          length: lastResortText.length, 
+          preview: lastResortText.substring(0, 200)
+        });
+        return lastResortText;
       }
       
       // If all strategies fail, throw detailed error
@@ -1507,7 +1543,68 @@ Sample description\\\\
     }
   };
 
-  // Enhanced PDF download with Overleaf instructions\n  const handleDownloadPDF = async () => {\n    if (!enhancedResume) {\n      setError('No enhanced resume available for PDF generation');\n      return;\n    }\n\n    try {\n      setIsProcessing(true);\n      setProcessingMessage('🔥 Generating world-class PDF...');\n      \n      const latexContent = generateLaTeXResume(enhancedResume, selectedTemplate);\n      \n      // Attempt PDF generation via API\n      const response = await fetch('/api/generate-pdf', {\n        method: 'POST',\n        headers: {\n          'Content-Type': 'application/json',\n        },\n        body: JSON.stringify({\n          latexCode: latexContent,\n          userData: enhancedResume,\n          template: selectedTemplate,\n          quality: 'high',\n          fileName: enhancedResume.personalInfo?.name?.replace(/\\s+/g, '_') || 'Resume'\n        }),\n        signal: AbortSignal.timeout(45000)\n      });\n\n      const result = await response.json();\n      \n      if (result.success && result.pdf) {\n        // Direct PDF download\n        const pdfBlob = new Blob([Uint8Array.from(atob(result.pdf), c => c.charCodeAt(0))], \n          { type: 'application/pdf' });\n        const url = URL.createObjectURL(pdfBlob);\n        const a = document.createElement('a');\n        a.href = url;\n        a.download = result.fileName;\n        document.body.appendChild(a);\n        a.click();\n        document.body.removeChild(a);\n        URL.revokeObjectURL(url);\n        \n        setProcessingMessage('✅ PDF downloaded successfully!');\n      } else {\n        // Fallback to LaTeX download with Overleaf instructions\n        downloadLaTeXFile(latexContent, `${enhancedResume.personalInfo?.name?.replace(/\\s+/g, '_') || 'Resume'}.tex`);\n        setError('PDF service unavailable. LaTeX file downloaded - compile on Overleaf for best results.');\n      }\n    } catch (error) {\n      console.error('PDF download error:', error);\n      // Fallback to LaTeX download\n      const latexContent = generateLaTeXResume(enhancedResume, selectedTemplate);\n      downloadLaTeXFile(latexContent, `${enhancedResume.personalInfo?.name?.replace(/\\s+/g, '_') || 'Resume'}.tex`);\n      setError('PDF service unavailable. LaTeX file downloaded - use Overleaf for world-class compilation.');\n    } finally {\n      setIsProcessing(false);\n    }\n  };\n\n  // Generate LaTeX preview
+  // Enhanced PDF download with Overleaf instructions
+  const handleDownloadPDF = async () => {
+    if (!enhancedResume) {
+      setError('No enhanced resume available for PDF generation');
+      return;
+    }
+
+    try {
+      setIsProcessing(true);
+      setProcessingMessage('🔥 Generating world-class PDF...');
+      
+      const latexContent = generateLaTeXResume(enhancedResume, selectedTemplate);
+      
+      // Attempt PDF generation via API
+      const response = await fetch('/api/generate-pdf', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          latexCode: latexContent,
+          userData: enhancedResume,
+          template: selectedTemplate,
+          quality: 'high',
+          fileName: enhancedResume.personalInfo?.name?.replace(/\s+/g, '_') || 'Resume'
+        }),
+        signal: AbortSignal.timeout(45000)
+      });
+
+      const result = await response.json();
+      
+      if (result.success && result.pdf) {
+        // Direct PDF download
+        const pdfBlob = new Blob([Uint8Array.from(atob(result.pdf), c => c.charCodeAt(0))], 
+          { type: 'application/pdf' });
+        const url = URL.createObjectURL(pdfBlob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = result.fileName;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        
+        setProcessingMessage('✅ PDF downloaded successfully!');
+      } else {
+        // Fallback to LaTeX download with Overleaf instructions
+        downloadLaTeXFile(latexContent, `${enhancedResume.personalInfo?.name?.replace(/\s+/g, '_') || 'Resume'}.tex`);
+        setError('PDF service unavailable. LaTeX file downloaded - compile on Overleaf for best results.');
+      }
+    } catch (error) {
+      console.error('PDF download error:', error);
+      // Fallback to LaTeX download
+      const latexContent = generateLaTeXResume(enhancedResume, selectedTemplate);
+      downloadLaTeXFile(latexContent, `${enhancedResume.personalInfo?.name?.replace(/\s+/g, '_') || 'Resume'}.tex`);
+      setError('PDF service unavailable. LaTeX file downloaded - use Overleaf for world-class compilation.');
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
+  // Generate LaTeX preview
   const generateLatexPreview = async () => {
     if (!enhancedResume) {
       setError('No enhanced resume available');

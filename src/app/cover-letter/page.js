@@ -119,7 +119,7 @@ const CoverLetterPage = () => {
           const pdfjs = await import('pdfjs-dist')
           const pdfjsLib = pdfjs.default || pdfjs
           
-          pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.0.379/pdf.worker.min.js'
+          pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs'
           
           const arrayBuffer = await file.arrayBuffer()
           const pdf = await pdfjsLib.getDocument(arrayBuffer).promise
