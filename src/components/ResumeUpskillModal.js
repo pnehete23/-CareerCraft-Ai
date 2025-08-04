@@ -30,6 +30,7 @@ const ResumeUpskillModal = ({ isOpen, onClose, onResumeUploaded }) => {
   const [showOverleafInstructions, setShowOverleafInstructions] = useState(null);
   const [previewError, setPreviewError] = useState(null);
   const [skillsInputError, setSkillsInputError] = useState(null);
+  const [generatedLatexPreview, setGeneratedLatexPreview] = useState('');
   
   const fileInputRef = useRef(null);
   const textareaRef = useRef(null);
@@ -276,13 +277,13 @@ const ResumeUpskillModal = ({ isOpen, onClose, onResumeUploaded }) => {
         }
         
         if (fullText.length > 100) {
+          console.log('✅ PDF.js extraction successful:', { length: fullText.length, preview: fullText.substring(0, 200) });
           return fullText.trim();
+        } else {
+          console.warn('⚠️ PDF.js extracted content too short:', { length: fullText.length });
         }
       } catch (pdfError) {
-        // Suppress console in production; use logging service if available
-        if (process.env.NODE_ENV !== 'production') {
-          console.warn('PDF.js extraction failed, falling back:', pdfError);
-        }
+        console.error('❌ PDF.js extraction failed:', pdfError);
       }
       
       // Strategy 2: Basic text extraction from PDF binary
@@ -300,18 +301,36 @@ const ResumeUpskillModal = ({ isOpen, onClose, onResumeUploaded }) => {
         .trim();
       
       if (extractedText.length > 200) {
+        console.log('✅ Fallback extraction successful:', { length: extractedText.length, preview: extractedText.substring(0, 200) });
         return extractedText;
       }
       
-      // Strategy 3: Graceful fallback with minimal content
-      setProcessingMessage('🧠 Preparing for AI analysis...');
-      return `Resume Content Placeholder for Analysis\n\nProfessional Document\n- Contact Info\n- Experience\n- Education\n- Skills\n- Projects\nFile: ${file.name}`;
+      // Strategy 3: Enhanced binary analysis for PDFs
+      setProcessingMessage('🔬 Deep PDF analysis...');
+      const pdfHeader = uint8Array.slice(0, 1024);
+      const pdfHeaderText = decoder.decode(pdfHeader);
+      
+      if (pdfHeaderText.includes('%PDF')) {
+        // This is definitely a PDF, try more aggressive extraction
+        const allText = decoder.decode(uint8Array);
+        const words = allText.match(/[A-Za-z]{3,}/g) || [];
+        const meaningfulText = words
+          .filter(word => word.length > 2 && !/^\d+$/.test(word))
+          .slice(0, 500)
+          .join(' ');
+        
+        if (meaningfulText.length > 100) {
+          console.log('✅ Aggressive PDF extraction successful:', { length: meaningfulText.length, preview: meaningfulText.substring(0, 200) });
+          return meaningfulText;
+        }
+      }
+      
+      // If all strategies fail, throw an error instead of returning placeholder
+      throw new Error(`Unable to extract meaningful content from PDF. File may be corrupted, password-protected, or contain only images.`);
       
     } catch (error) {
-      if (process.env.NODE_ENV !== 'production') {
-        console.error('PDF extraction error:', error);
-      }
-      throw new Error('Unable to extract PDF content. Try a different file or check format.');
+      console.error('❌ PDF extraction error:', error);
+      throw new Error(`PDF extraction failed: ${error.message}`);
     }
   };
 
@@ -358,34 +377,55 @@ const ResumeUpskillModal = ({ isOpen, onClose, onResumeUploaded }) => {
   const performAIAnalysis = async (resumeContent, jobDescription) => {
     console.log('🔥 Starting AI Analysis:', { 
       contentLength: resumeContent?.length, 
-      jobDescLength: jobDescription?.length 
+      jobDescLength: jobDescription?.length,
+      contentPreview: resumeContent?.substring(0, 200)
     });
     setProcessingMessage('🤖 FRIDAY analyzing resume with advanced AI...');
     
     try {
+      const requestBody = {
+        resumeContent: resumeContent,
+        targetRole: jobDescription || 'General Position',
+        jobDescription,
+        action: "analyze"
+      };
+      
+      console.log('📤 Sending API request:', {
+        url: '/api/upskill',
+        bodySize: JSON.stringify(requestBody).length,
+        hasResumeContent: !!resumeContent
+      });
+      
       const response = await fetch("/api/upskill", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({
-          resumeContent: resumeContent,
-          targetRole: jobDescription || 'General Position',
-          jobDescription,
-          action: "analyze"
-        }),
+        body: JSON.stringify(requestBody),
         signal: AbortSignal.timeout(45000) // 45 seconds timeout
       });
       
+      console.log('📥 API Response received:', {
+        status: response.status,
+        ok: response.ok,
+        statusText: response.statusText
+      });
+      
       if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || `API error: ${response.status}`);
+        const errorData = await response.json().catch(() => ({ error: 'Failed to parse error response' }));
+        console.error('❌ API Error:', errorData);
+        throw new Error(errorData.error || `API error: ${response.status} ${response.statusText}`);
       }
       
       const data = await response.json();
+      console.log('✅ API Response data:', {
+        success: data.success,
+        hasAnalysis: !!data.analysis,
+        processingTime: data.processingTime
+      });
       
-      if (data.success && data.data) {
-        const analysis = data.data.analysis;
+      if (data.success && data.analysis) {
+        const analysis = data.analysis;
         
         // Transform API response to expected format
         return {
@@ -398,15 +438,16 @@ const ResumeUpskillModal = ({ isOpen, onClose, onResumeUploaded }) => {
           indianMarketInsights: analysis.indianMarketInsights || {},
           actionablePlan: analysis.actionablePlan || {},
           // Legacy format support
-          strengths: analysis.experienceAnalysis?.keyStrengths || ["Professional experience", "Relevant skills"],
-          weaknesses: analysis.experienceAnalysis?.improvementAreas || ["More quantification needed"],
-          recommendations: analysis.actionablePlan?.immediate || ["Update content", "Add keywords"],
-          skillGaps: analysis.skillsAnalysis?.missingCriticalSkills || [],
+          strengths: analysis.strengths || analysis.experienceAnalysis?.keyStrengths || ["Professional experience", "Relevant skills"],
+          weaknesses: analysis.weaknesses || analysis.experienceAnalysis?.improvementAreas || ["More quantification needed"],
+          recommendations: analysis.recommendations || analysis.actionablePlan?.immediate || ["Update content", "Add keywords"],
+          skillGaps: analysis.skillGaps || analysis.skillsAnalysis?.missingCriticalSkills || [],
           marketability: analysis.indianMarketInsights?.marketDemand || "Medium",
           estimatedCallbacks: analysis.actionablePlan?.expectedCallbackIncrease || "+25%",
-          metadata: data.data.metadata
+          metadata: data.metadata || {}
         };
       } else {
+        console.error('❌ Invalid API response:', data);
         throw new Error(data.error || 'Analysis response invalid');
       }
     } catch (error) {
@@ -988,26 +1029,169 @@ const ResumeUpskillModal = ({ isOpen, onClose, onResumeUploaded }) => {
   };
 
   // Generate LaTeX resume with escaping
-  const generateLaTeXResume = (enhancedData, templateId) => {
-    const template = resumeTemplates[templateId];
-    let latex = template.template;
+  // CRAZY GOOD LaTeX Generation - Using advanced Claude AI like generate-latex API
+  const generateLaTeXResume = async (enhancedData, templateId, jobDescription = '') => {
+    console.log('🚀 FRIDAY: Starting advanced LaTeX generation with Claude AI...');
     
-    // Replace placeholders with escaped data
-    latex = latex.replace(/{{NAME}}/g, escapeLatex(enhancedData.personalInfo?.name || 'Your Name'));
-    latex = latex.replace(/{{TITLE}}/g, escapeLatex(enhancedData.personalInfo?.title || 'Professional Title'));
-    latex = latex.replace(/{{EMAIL}}/g, escapeLatex(enhancedData.personalInfo?.email || 'email@example.com'));
-    latex = latex.replace(/{{PHONE}}/g, escapeLatex(enhancedData.personalInfo?.phone || '+91-XXXXXXXXXX'));
-    latex = latex.replace(/{{LOCATION}}/g, escapeLatex(enhancedData.personalInfo?.location || 'City, India'));
-    latex = latex.replace(/{{LINKEDIN}}/g, escapeLatex(enhancedData.personalInfo?.linkedin || 'linkedin.com/in/yourprofile'));
-    latex = latex.replace(/{{GITHUB}}/g, escapeLatex(enhancedData.personalInfo?.github || 'github.com/yourusername'));
-    
-    latex = latex.replace(/{{SUMMARY}}/g, escapeLatex(enhancedData.professionalSummary || 'Professional summary.'));
-    
-    // Experience Section
-    let experienceSection = '';
-    if (enhancedData.experience && enhancedData.experience.length > 0) {
-      enhancedData.experience.forEach(exp => {
-        experienceSection += `
+    try {
+      // Use the same advanced prompt system as generate-latex API
+      const systemPrompt = `You are FRIDAY, Tony Stark's advanced AI assistant, specialized in creating exceptional LaTeX resumes for the Indian job market. You generate production-quality, ATS-optimized LaTeX code that compiles perfectly and is highly customizable.
+
+CORE CAPABILITIES:
+1. **LaTeX Expertise**: Generate syntactically perfect, compilable LaTeX code
+2. **ATS Optimization**: Ensure maximum compatibility with Applicant Tracking Systems
+3. **Indian Market Focus**: Optimize for Indian corporate culture and expectations
+4. **Professional Formatting**: Create visually stunning, professional layouts
+5. **Template Mastery**: Adapt to different template styles seamlessly
+6. **Dynamic Content Generation**: Create quantified achievements and impactful descriptions
+7. **Enhancement Ready**: Generate LaTeX that can be easily modified and enhanced
+
+LATEX REQUIREMENTS:
+- Use \\documentclass{article} or appropriate class
+- Include necessary packages: geometry, fontspec, xcolor, enumitem, hyperref
+- Ensure proper document structure with \\begin{document} and \\end{document}
+- Use professional fonts (TeX Gyre Termes, TeX Gyre Heros, or similar)
+- Implement proper spacing and margins
+- Include contact information in header
+- Use professional section headings
+- Implement bullet points with proper formatting
+- Ensure no compilation errors
+- Make content easily modifiable for enhancements
+
+TEMPLATE STYLES:
+- modern: Clean, contemporary with subtle colors and modern typography
+- classic: Traditional, conservative black and white layout
+- creative: Stylish with colors and creative elements for design roles
+- academic: Detailed format for research positions with publications
+- minimal: Ultra-clean, white space focused for executive roles
+- executive: Premium format for C-level positions
+
+ENHANCEMENT FEATURES:
+- Include placeholder areas for dynamic metrics and numbers
+- Use consistent formatting that allows easy text replacement
+- Generate quantifiable achievements (percentages, numbers, metrics)
+- Create expandable bullet points for experience descriptions
+- Include scalable skill categorization
+- Implement modular sections that can be enhanced independently
+
+QUALITY STANDARDS:
+- Perfect LaTeX syntax that compiles without errors
+- Professional formatting appropriate for mid level
+- ATS-friendly structure with proper headings
+- Quantified achievements with specific numbers and percentages
+- Industry-specific keywords for technology
+- Cultural sensitivity for Indian business context
+- Clean, readable typography and spacing
+- Enhancement-ready structure for AI modifications
+
+DYNAMIC CONTENT GENERATION:
+- Generate specific metrics and numbers for achievements (e.g., "40%", "5+", "1M+")
+- Include quantifiable results in experience descriptions
+- Use action verbs and impactful language
+- Create detailed, measurable accomplishments
+- Add relevant technical metrics and business impact numbers
+
+Return ONLY the complete, compilable LaTeX code without any explanations or markdown formatting. Ensure the LaTeX includes specific numbers, percentages, and quantifiable achievements that can be easily enhanced or modified.`;
+
+      const userPrompt = `Generate professional LaTeX resume code with the following specifications:
+
+**TEMPLATE & FORMATTING:**
+- Template Style: ${templateId}
+- Enhancement Level: professional
+- Target Role: ${jobDescription ? 'Based on job description' : 'Professional'}
+- Industry: Technology
+- Experience Level: mid
+
+**RESUME DATA:**
+Personal Information: ${JSON.stringify(enhancedData.personalInfo, null, 2)}
+Professional Summary: ${enhancedData.professionalSummary || 'Experienced professional'}
+Work Experience: ${JSON.stringify(enhancedData.experience || [], null, 2)}
+Education: ${JSON.stringify(enhancedData.education || [], null, 2)}
+Skills: ${JSON.stringify(enhancedData.skills || [], null, 2)}
+Projects: ${JSON.stringify(enhancedData.projects || [], null, 2)}
+Achievements: ${JSON.stringify(enhancedData.achievements || [], null, 2)}`;
+
+      const jobTargetingPrompt = jobDescription ? `
+
+**TARGET JOB DESCRIPTION:**
+${jobDescription}
+
+**TARGETING INSTRUCTIONS:**
+- Extract key requirements and skills from job description
+- Use relevant keywords naturally throughout the resume
+- Highlight matching qualifications and experience
+- Demonstrate alignment with role requirements` : '';
+
+      const fullPrompt = userPrompt + jobTargetingPrompt + `
+
+**GENERATION REQUIREMENTS:**
+1. Generate complete, compilable LaTeX code
+2. Include all necessary packages and document setup
+3. Create professional formatting matching the ${templateId} template
+4. Ensure ATS optimization with proper structure
+5. Use appropriate fonts and spacing for readability
+6. Include contact information in header
+7. Structure sections logically: Summary, Experience, Education, Skills, Projects, Achievements
+8. Use bullet points for achievements and responsibilities
+9. Quantify accomplishments where possible
+10. Ensure the code compiles without errors
+
+Generate only the LaTeX code, no explanations or additional text.`;
+
+      console.log('📤 Sending LaTeX generation request to Claude AI...');
+      
+      const response = await fetch('/api/generate-latex', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          resumeData: enhancedData,
+          jobDescription: jobDescription,
+          template: templateId,
+          enhancementLevel: 'professional',
+          targetRole: jobDescription ? 'Based on job description' : 'Professional',
+          targetIndustry: 'Technology',
+          experienceLevel: 'mid'
+        })
+      });
+
+      if (!response.ok) {
+        throw new Error(`LaTeX generation failed: ${response.status} ${response.statusText}`);
+      }
+
+      const data = await response.json();
+      
+      if (!data.success) {
+        throw new Error(data.error || 'LaTeX generation failed');
+      }
+
+      console.log('✅ FRIDAY: Advanced LaTeX generation completed successfully!');
+      return data.latexCode;
+
+    } catch (error) {
+      console.error('❌ Advanced LaTeX generation failed, falling back to template:', error);
+      
+      // Fallback to original template-based generation
+      const template = resumeTemplates[templateId];
+      let latex = template.template;
+      
+      // Replace placeholders with escaped data
+      latex = latex.replace(/{{NAME}}/g, escapeLatex(enhancedData.personalInfo?.name || 'Your Name'));
+      latex = latex.replace(/{{TITLE}}/g, escapeLatex(enhancedData.personalInfo?.title || 'Professional Title'));
+      latex = latex.replace(/{{EMAIL}}/g, escapeLatex(enhancedData.personalInfo?.email || 'email@example.com'));
+      latex = latex.replace(/{{PHONE}}/g, escapeLatex(enhancedData.personalInfo?.phone || '+91-XXXXXXXXXX'));
+      latex = latex.replace(/{{LOCATION}}/g, escapeLatex(enhancedData.personalInfo?.location || 'City, India'));
+      latex = latex.replace(/{{LINKEDIN}}/g, escapeLatex(enhancedData.personalInfo?.linkedin || 'linkedin.com/in/yourprofile'));
+      latex = latex.replace(/{{GITHUB}}/g, escapeLatex(enhancedData.personalInfo?.github || 'github.com/yourusername'));
+      
+      latex = latex.replace(/{{SUMMARY}}/g, escapeLatex(enhancedData.professionalSummary || 'Professional summary.'));
+      
+      // Experience Section
+      let experienceSection = '';
+      if (enhancedData.experience && enhancedData.experience.length > 0) {
+        enhancedData.experience.forEach(exp => {
+          experienceSection += `
 \\subsection{${escapeLatex(exp.position)} -- ${escapeLatex(exp.company)}}
 \\textit{${escapeLatex(exp.duration)}}
 \\begin{itemize}[leftmargin=*]
@@ -1015,91 +1199,92 @@ ${(exp.achievements || []).map(achievement => `\\item ${escapeLatex(achievement)
 \\end{itemize}
 \\vspace{5pt}
 `;
-      });
-    } else {
-      experienceSection = `
+        });
+      } else {
+        experienceSection = `
 \\subsection{Sample Position -- Sample Company}
 \\textit{2020 - Present}
 \\begin{itemize}[leftmargin=*]
 \\item Sample achievement
 \\end{itemize}
 `;
-    }
-    latex = latex.replace(/{{EXPERIENCE}}/g, experienceSection);
-    
-    // Education Section
-    let educationSection = '';
-    if (enhancedData.education && enhancedData.education.length > 0) {
-      educationSection = enhancedData.education.map(edu => 
-        `\\textbf{${escapeLatex(edu.degree)}} -- ${escapeLatex(edu.institution)} (${escapeLatex(edu.year)})\\\\
+      }
+      latex = latex.replace(/{{EXPERIENCE}}/g, experienceSection);
+      
+      // Education Section
+      let educationSection = '';
+      if (enhancedData.education && enhancedData.education.length > 0) {
+        educationSection = enhancedData.education.map(edu => 
+          `\\textbf{${escapeLatex(edu.degree)}} -- ${escapeLatex(edu.institution)} (${escapeLatex(edu.year)})\\\\
 `).join('');
-    } else {
-      educationSection = `\\textbf{Sample Degree} -- Sample Institution (Year)\\\\`;
-    }
-    latex = latex.replace(/{{EDUCATION}}/g, educationSection);
-    
-    // Skills Section - Production-grade error handling
-    let skillsSection = '';
-    try {
-    if (enhancedData.skills && typeof enhancedData.skills === 'object') {
-      skillsSection = `
+      } else {
+        educationSection = `\\textbf{Sample Degree} -- Sample Institution (Year)\\\\`;
+      }
+      latex = latex.replace(/{{EDUCATION}}/g, educationSection);
+      
+      // Skills Section - Production-grade error handling
+      let skillsSection = '';
+      try {
+      if (enhancedData.skills && typeof enhancedData.skills === 'object') {
+        skillsSection = `
 \\textbf{Programming Languages:} ${escapeLatex(Array.isArray(enhancedData.skills.technical) ? enhancedData.skills.technical.filter(Boolean).join(', ') || 'JavaScript, React, Node.js' : 'JavaScript, React, Node.js')}\\\\
 \\textbf{Frameworks \\& Libraries:} ${escapeLatex(Array.isArray(enhancedData.skills.frameworks) ? enhancedData.skills.frameworks.filter(Boolean).join(', ') || 'Express.js, Next.js' : 'Express.js, Next.js')}\\\\
 \\textbf{Tools \\& Technologies:} ${escapeLatex(Array.isArray(enhancedData.skills.tools) ? enhancedData.skills.tools.filter(Boolean).join(', ') || 'Git, Docker, AWS' : 'Git, Docker, AWS')}\\\\
 \\textbf{Soft Skills:} ${escapeLatex(Array.isArray(enhancedData.skills.soft) ? enhancedData.skills.soft.filter(Boolean).join(', ') || 'Communication, Leadership, Problem Solving' : 'Communication, Leadership, Problem Solving')}
 `;
-    } else {
-      skillsSection = `
+      } else {
+        skillsSection = `
 \\textbf{Programming Languages:} JavaScript, React, Node.js\\\\
 \\textbf{Frameworks \\& Libraries:} Express.js, Next.js\\\\
 \\textbf{Tools \\& Technologies:} Git, Docker, AWS\\\\
 \\textbf{Soft Skills:} Communication, Leadership, Problem Solving
 `;
-    }
-    } catch (skillsError) {
-      console.error('Skills section generation error:', skillsError);
-      skillsSection = `
+      }
+      } catch (skillsError) {
+        console.error('Skills section generation error:', skillsError);
+        skillsSection = `
 \\textbf{Programming Languages:} JavaScript, React, Node.js\\\\
 \\textbf{Frameworks \\& Libraries:} Express.js, Next.js\\\\
 \\textbf{Tools \\& Technologies:} Git, Docker, AWS\\\\
 \\textbf{Soft Skills:} Communication, Leadership, Problem Solving
 `;
-    }
-    
-    latex = latex.replace(/{{SKILLS}}/g, skillsSection);
-    
-    // Projects Section
-    let projectsSection = '';
-    if (enhancedData.projects && enhancedData.projects.length > 0) {
-      enhancedData.projects.forEach(project => {
-        projectsSection += `
+      }
+      
+      latex = latex.replace(/{{SKILLS}}/g, skillsSection);
+      
+      // Projects Section
+      let projectsSection = '';
+      if (enhancedData.projects && enhancedData.projects.length > 0) {
+        enhancedData.projects.forEach(project => {
+          projectsSection += `
 \\subsection{${escapeLatex(project.name)}}
 ${escapeLatex(project.description)}\\\\
 \\textbf{Technologies:} ${escapeLatex((project.technologies || []).join(', '))}\\\\
 ${(project.achievements || []).map(achievement => `• ${escapeLatex(achievement)}`).join('\\\\\n')}
 \\vspace{5pt}
 `;
-      });
-    } else {
-      projectsSection = `
+        });
+      } else {
+        projectsSection = `
 \\subsection{Sample Project}
 Sample description\\\\
 \\textbf{Technologies:} Sample Tech\\\\
 • Sample achievement
 `;
+      }
+      latex = latex.replace(/{{PROJECTS}}/g, projectsSection);
+      
+      // Certifications Section
+      let certificationsSection = '';
+      if (enhancedData.certifications && enhancedData.certifications.length > 0) {
+        certificationsSection = enhancedData.certifications.map(cert => `• ${escapeLatex(cert)}`).join('\\\\\n');
+      } else {
+        certificationsSection = `• Sample Certification`;
+      }
+      latex = latex.replace(/{{CERTIFICATIONS}}/g, certificationsSection);
+      
+      return latex;
     }
-    latex = latex.replace(/{{PROJECTS}}/g, projectsSection);
-    
-    // Certifications Section
-    let certificationsSection = '';
-    if (enhancedData.certifications && enhancedData.certifications.length > 0) {
-      certificationsSection = enhancedData.certifications.map(cert => `• ${escapeLatex(cert)}`).join('\\\\\n');
-    } else {
-      certificationsSection = `• Sample Certification`;
-    }
-    latex = latex.replace(/{{CERTIFICATIONS}}/g, certificationsSection);
-    
-    return latex;
   };
 
   // Download LaTeX file
@@ -1132,7 +1317,7 @@ Sample description\\\\
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          latexCode: enhancedResume.latexCode || generateLaTeXResume(enhancedResume, selectedTemplate),
+          latexCode: enhancedResume.latexCode || await generateLaTeXResume(enhancedResume, selectedTemplate, jobDescription),
           userData: enhancedResume,
           fileName: `${enhancedResume.personalInfo?.name || 'Enhanced_Resume'}_${selectedTemplate}`,
           template: selectedTemplate,
@@ -1201,7 +1386,24 @@ Sample description\\\\
     setError(null);
 
     try {
+      console.log('📁 Processing file:', { name: file.name, size: file.size, type: file.type });
       const extractedContent = await extractFileContent(file);
+      
+      // Validate extracted content
+      if (!extractedContent || extractedContent.length < 50) {
+        throw new Error('Extracted content is too short or empty. Please try a different file.');
+      }
+      
+      if (extractedContent.includes('Resume Content Placeholder')) {
+        throw new Error('Could not extract meaningful content from PDF. File may be image-based or corrupted.');
+      }
+      
+      console.log('✅ File processing successful:', { 
+        fileName: file.name, 
+        contentLength: extractedContent.length,
+        preview: extractedContent.substring(0, 200)
+      });
+      
       setExtractedResumeData({
         content: extractedContent,
         fileName: file.name,
@@ -1211,7 +1413,8 @@ Sample description\\\\
       
       setCurrentStep(2);
     } catch (error) {
-      setError(error.message);
+      console.error('❌ File upload error:', error);
+      setError(`File processing failed: ${error.message}`);
     } finally {
       setIsProcessing(false);
       setProcessingMessage('');
@@ -1267,14 +1470,18 @@ Sample description\\\\
   };
 
   // Generate and download resume
-  const handleGenerateResume = () => {
+  const handleGenerateResume = async () => {
     if (!enhancedResume) {
       setError('No enhanced resume available');
       return;
     }
 
     try {
-      const latexContent = generateLaTeXResume(enhancedResume, selectedTemplate);
+      setIsProcessing(true);
+      setProcessingMessage('🎨 Generating professional LaTeX resume with FRIDAY AI...');
+      
+      const latexContent = await generateLaTeXResume(enhancedResume, selectedTemplate, jobDescription);
+      setGeneratedLatexPreview(latexContent);
       const filename = `${(enhancedResume.personalInfo?.name || 'Enhanced_Resume').replace(/\s+/g, '_')}_${selectedTemplate}.tex`;
       downloadLaTeXFile(latexContent, filename);
       
@@ -1283,10 +1490,37 @@ Sample description\\\\
       }
     } catch (error) {
       setError(`Generation failed: ${error.message}`);
+    } finally {
+      setIsProcessing(false);
+      setProcessingMessage('');
     }
   };
 
-  // Enhanced PDF download with Overleaf instructions\n  const handleDownloadPDF = async () => {\n    if (!enhancedResume) {\n      setError('No enhanced resume available for PDF generation');\n      return;\n    }\n\n    try {\n      setIsProcessing(true);\n      setProcessingMessage('🔥 Generating world-class PDF...');\n      \n      const latexContent = generateLaTeXResume(enhancedResume, selectedTemplate);\n      \n      // Attempt PDF generation via API\n      const response = await fetch('/api/generate-pdf', {\n        method: 'POST',\n        headers: {\n          'Content-Type': 'application/json',\n        },\n        body: JSON.stringify({\n          latexCode: latexContent,\n          userData: enhancedResume,\n          template: selectedTemplate,\n          quality: 'high',\n          fileName: enhancedResume.personalInfo?.name?.replace(/\\s+/g, '_') || 'Resume'\n        }),\n        signal: AbortSignal.timeout(45000)\n      });\n\n      const result = await response.json();\n      \n      if (result.success && result.pdf) {\n        // Direct PDF download\n        const pdfBlob = new Blob([Uint8Array.from(atob(result.pdf), c => c.charCodeAt(0))], \n          { type: 'application/pdf' });\n        const url = URL.createObjectURL(pdfBlob);\n        const a = document.createElement('a');\n        a.href = url;\n        a.download = result.fileName;\n        document.body.appendChild(a);\n        a.click();\n        document.body.removeChild(a);\n        URL.revokeObjectURL(url);\n        \n        setProcessingMessage('✅ PDF downloaded successfully!');\n      } else {\n        // Fallback to LaTeX download with Overleaf instructions\n        downloadLaTeXFile(latexContent, `${enhancedResume.personalInfo?.name?.replace(/\\s+/g, '_') || 'Resume'}.tex`);\n        setError('PDF service unavailable. LaTeX file downloaded - compile on Overleaf for best results.');\n      }\n    } catch (error) {\n      console.error('PDF download error:', error);\n      // Fallback to LaTeX download\n      const latexContent = generateLaTeXResume(enhancedResume, selectedTemplate);\n      downloadLaTeXFile(latexContent, `${enhancedResume.personalInfo?.name?.replace(/\\s+/g, '_') || 'Resume'}.tex`);\n      setError('PDF service unavailable. LaTeX file downloaded - use Overleaf for world-class compilation.');\n    } finally {\n      setIsProcessing(false);\n    }\n  };\n\n  // Reset component
+  // Enhanced PDF download with Overleaf instructions\n  const handleDownloadPDF = async () => {\n    if (!enhancedResume) {\n      setError('No enhanced resume available for PDF generation');\n      return;\n    }\n\n    try {\n      setIsProcessing(true);\n      setProcessingMessage('🔥 Generating world-class PDF...');\n      \n      const latexContent = generateLaTeXResume(enhancedResume, selectedTemplate);\n      \n      // Attempt PDF generation via API\n      const response = await fetch('/api/generate-pdf', {\n        method: 'POST',\n        headers: {\n          'Content-Type': 'application/json',\n        },\n        body: JSON.stringify({\n          latexCode: latexContent,\n          userData: enhancedResume,\n          template: selectedTemplate,\n          quality: 'high',\n          fileName: enhancedResume.personalInfo?.name?.replace(/\\s+/g, '_') || 'Resume'\n        }),\n        signal: AbortSignal.timeout(45000)\n      });\n\n      const result = await response.json();\n      \n      if (result.success && result.pdf) {\n        // Direct PDF download\n        const pdfBlob = new Blob([Uint8Array.from(atob(result.pdf), c => c.charCodeAt(0))], \n          { type: 'application/pdf' });\n        const url = URL.createObjectURL(pdfBlob);\n        const a = document.createElement('a');\n        a.href = url;\n        a.download = result.fileName;\n        document.body.appendChild(a);\n        a.click();\n        document.body.removeChild(a);\n        URL.revokeObjectURL(url);\n        \n        setProcessingMessage('✅ PDF downloaded successfully!');\n      } else {\n        // Fallback to LaTeX download with Overleaf instructions\n        downloadLaTeXFile(latexContent, `${enhancedResume.personalInfo?.name?.replace(/\\s+/g, '_') || 'Resume'}.tex`);\n        setError('PDF service unavailable. LaTeX file downloaded - compile on Overleaf for best results.');\n      }\n    } catch (error) {\n      console.error('PDF download error:', error);\n      // Fallback to LaTeX download\n      const latexContent = generateLaTeXResume(enhancedResume, selectedTemplate);\n      downloadLaTeXFile(latexContent, `${enhancedResume.personalInfo?.name?.replace(/\\s+/g, '_') || 'Resume'}.tex`);\n      setError('PDF service unavailable. LaTeX file downloaded - use Overleaf for world-class compilation.');\n    } finally {\n      setIsProcessing(false);\n    }\n  };\n\n  // Generate LaTeX preview
+  const generateLatexPreview = async () => {
+    if (!enhancedResume) {
+      setError('No enhanced resume available');
+      return;
+    }
+
+    try {
+      setIsProcessing(true);
+      setProcessingMessage('🎨 Generating LaTeX preview...');
+      
+      const latexContent = await generateLaTeXResume(enhancedResume, selectedTemplate, jobDescription);
+      setGeneratedLatexPreview(latexContent);
+      setShowPreview('latex');
+      setError(null);
+    } catch (error) {
+      console.error('LaTeX preview generation error:', error);
+      setError('Failed to generate LaTeX preview: ' + error.message);
+    } finally {
+      setIsProcessing(false);
+      setProcessingMessage('');
+    }
+  };
+
+  // Reset component
   const resetComponent = () => {
     setCurrentStep(1);
     setUploadedResume(null);
@@ -1299,6 +1533,7 @@ Sample description\\\\
     setProcessingMessage('');
     setSelectedTemplate('modern');
     setShowPreview(false);
+    setGeneratedLatexPreview('');
   };
 
   // Early return if not open
@@ -2101,9 +2336,14 @@ Sample description\\\\
                         <span className="ml-3 text-gray-400 text-sm font-tech">enhanced_resume.tex</span>
                       </div>
                       <button
-                        onClick={() => {
-                          navigator.clipboard.writeText(generateLaTeXResume(enhancedResume, selectedTemplate));
-                          // Show toast notification
+                        onClick={async () => {
+                          try {
+                            const latexContent = await generateLaTeXResume(enhancedResume, selectedTemplate, jobDescription);
+                            navigator.clipboard.writeText(latexContent);
+                            // Show toast notification
+                          } catch (error) {
+                            console.error('Failed to copy LaTeX:', error);
+                          }
                         }}
                         className="text-cyber-blue hover:text-white text-sm font-tech flex items-center space-x-1"
                       >
@@ -2112,7 +2352,7 @@ Sample description\\\\
                       </button>
                     </div>
                     <pre className="text-green-400 text-xs leading-relaxed font-mono overflow-x-auto">
-                      <code>{generateLaTeXResume(enhancedResume, selectedTemplate)}</code>
+                      <code>{generatedLatexPreview || 'Click "Generate LaTeX" to preview...'}</code>
                     </pre>
                   </div>
                 )}
@@ -2187,6 +2427,29 @@ Sample description\\\\
                   </button>
                 )}
                 
+                {/* LaTeX Preview Button */}
+                <button
+                  onClick={generateLatexPreview}
+                  disabled={isProcessing}
+                  className={`px-6 py-3 rounded-lg font-semibold flex items-center space-x-2 transition-colors font-tech ${
+                    !isProcessing
+                      ? 'bg-dark-700 border border-cyber-blue text-cyber-blue hover:bg-cyber-blue hover:text-white'
+                      : 'bg-gray-600 text-gray-400 cursor-not-allowed'
+                  }`}
+                >
+                  {isProcessing ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      <span>Generating...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Eye className="w-4 h-4" />
+                      <span>👁️ Preview LaTeX</span>
+                    </>
+                  )}
+                </button>
+                
                 {/* LaTeX Download Button - Secondary */}
                 <button
                   onClick={handleGenerateResume}
@@ -2205,7 +2468,7 @@ Sample description\\\\
                   ) : (
                     <>
                       <FileText className="w-4 h-4" />
-                      <span>📝 LaTeX Code</span>
+                      <span>📝 Download LaTeX</span>
                     </>
                   )}
                 </button>
@@ -2214,9 +2477,9 @@ Sample description\\\\
               {/* Additional Actions */}
               <div className="flex justify-center space-x-6 pt-4 border-t border-gray-200">
                 <button
-                  onClick={() => {
+                  onClick={async () => {
                     try {
-                      const latexContent = generateLaTeXResume(enhancedResume, selectedTemplate);
+                      const latexContent = await generateLaTeXResume(enhancedResume, selectedTemplate, jobDescription);
                       navigator.clipboard.writeText(latexContent);
                       // Use toast or alert; here alert for simplicity
                       alert('LaTeX code copied to clipboard!');

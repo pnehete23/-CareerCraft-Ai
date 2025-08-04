@@ -13,115 +13,118 @@ const Button = forwardRef(({
 }, ref) => {
   
   const baseClasses = `
-    relative inline-flex items-center justify-center
-    font-cyber font-bold uppercase tracking-wider
-    transition-all duration-300 ease-in-out
-    focus:outline-none focus:ring-2 focus:ring-cyber-blue/50
-    disabled:opacity-50 disabled:cursor-not-allowed
-    overflow-hidden group
+    relative inline-flex items-center justify-center gap-2
+    font-medium text-sm font-display
+    transition-all duration-200 ease-out
+    focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-transparent
+    disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none
+    select-none overflow-hidden
   `
   
   const variants = {
     primary: `
-      bg-gradient-to-r from-cyber-blue/20 to-cyber-purple/20
-      border border-cyber-blue text-cyber-blue
-      hover:shadow-neon hover:scale-105 hover:-translate-y-1
-      active:scale-95
+      bg-gradient-to-r from-blue-600 to-blue-700
+      border border-blue-600 text-white shadow-sm
+      hover:from-blue-700 hover:to-blue-800 hover:border-blue-700
+      hover:shadow-lg hover:shadow-blue-500/25
+      focus:ring-blue-500
+      active:from-blue-800 active:to-blue-900
     `,
     secondary: `
-      bg-gradient-to-r from-cyber-purple/20 to-cyber-pink/20
-      border border-cyber-purple text-cyber-purple
-      hover:shadow-neon-strong hover:scale-105 hover:-translate-y-1
-      active:scale-95
+      bg-gradient-to-r from-gray-100 to-gray-200
+      border border-gray-300 text-gray-900 shadow-sm
+      hover:from-gray-200 hover:to-gray-300 hover:border-gray-400
+      hover:shadow-md
+      focus:ring-gray-500
+      active:from-gray-300 active:to-gray-400
     `,
     accent: `
-      bg-gradient-to-r from-cyber-cyan/20 to-cyber-green/20
-      border border-cyber-cyan text-cyber-cyan
-      hover:shadow-neon hover:scale-105 hover:-translate-y-1
-      active:scale-95
+      bg-gradient-to-r from-purple-600 to-purple-700
+      border border-purple-600 text-white shadow-sm
+      hover:from-purple-700 hover:to-purple-800 hover:border-purple-700
+      hover:shadow-lg hover:shadow-purple-500/25
+      focus:ring-purple-500
+      active:from-purple-800 active:to-purple-900
     `,
     gradient: `
-      bg-gradient-to-r from-cyber-blue via-cyber-purple to-cyber-pink
-      border border-transparent text-white
-      hover:shadow-hologram hover:scale-105 hover:-translate-y-1
-      active:scale-95
+      bg-gradient-to-r from-blue-600 via-purple-600 to-blue-700
+      border border-transparent text-white shadow-sm
+      hover:from-blue-700 hover:via-purple-700 hover:to-blue-800
+      hover:shadow-lg hover:shadow-purple-500/25
+      focus:ring-purple-500
+      active:from-blue-800 active:via-purple-800 active:to-blue-900
     `,
     glass: `
-      bg-dark-800/80 backdrop-blur-sm
-      border border-white/20 text-white
-      hover:bg-dark-700/80 hover:border-cyber-blue/50
-      hover:shadow-cyber hover:scale-105 hover:-translate-y-1
-      active:scale-95
+      bg-black/20 backdrop-blur-xl
+      border border-white/10 text-white shadow-sm
+      hover:bg-black/30 hover:border-white/20
+      hover:shadow-lg hover:shadow-white/5
+      focus:ring-white/50
+      active:bg-black/40
     `,
     outline: `
       bg-transparent
-      border border-cyber-blue text-cyber-blue
-      hover:bg-cyber-blue/10 hover:shadow-neon
-      hover:scale-105 hover:-translate-y-1
-      active:scale-95
+      border border-gray-300 text-gray-700 shadow-sm
+      hover:bg-gray-50 hover:border-gray-400
+      hover:shadow-md
+      focus:ring-gray-500
+      active:bg-gray-100
     `,
     ghost: `
-      bg-transparent border-transparent text-gray-300
-      hover:bg-dark-700/50 hover:text-cyber-blue
-      hover:scale-105 hover:-translate-y-1
-      active:scale-95
+      bg-transparent border-transparent text-gray-600
+      hover:bg-gray-100 hover:text-gray-900
+      focus:ring-gray-500
+      active:bg-gray-200
     `,
     danger: `
-      bg-gradient-to-r from-red-600/20 to-red-500/20
-      border border-red-500 text-red-400
-      hover:shadow-[0_0_20px_rgba(239,68,68,0.5)]
-      hover:scale-105 hover:-translate-y-1
-      active:scale-95
+      bg-gradient-to-r from-red-600 to-red-700
+      border border-red-600 text-white shadow-sm
+      hover:from-red-700 hover:to-red-800 hover:border-red-700
+      hover:shadow-lg hover:shadow-red-500/25
+      focus:ring-red-500
+      active:from-red-800 active:to-red-900
     `,
     success: `
-      bg-gradient-to-r from-cyber-green/20 to-green-500/20
-      border border-cyber-green text-cyber-green
-      hover:shadow-[0_0_20px_rgba(57,255,20,0.5)]
-      hover:scale-105 hover:-translate-y-1
-      active:scale-95
+      bg-gradient-to-r from-green-600 to-green-700
+      border border-green-600 text-white shadow-sm
+      hover:from-green-700 hover:to-green-800 hover:border-green-700
+      hover:shadow-lg hover:shadow-green-500/25
+      focus:ring-green-500
+      active:from-green-800 active:to-green-900
     `
   }
   
   const sizes = {
-    xs: 'px-3 py-2 text-xs rounded-md',
-    sm: 'px-4 py-2 text-sm rounded-lg',
-    md: 'px-6 py-3 text-base rounded-lg',
-    lg: 'px-8 py-4 text-lg rounded-xl',
-    xl: 'px-10 py-5 text-xl rounded-xl'
+    xs: 'px-2.5 py-1.5 text-xs rounded-md min-h-[28px]',
+    sm: 'px-3 py-2 text-sm rounded-md min-h-[32px]',
+    md: 'px-4 py-2.5 text-sm rounded-lg min-h-[40px]',
+    lg: 'px-6 py-3 text-base rounded-lg min-h-[44px]',
+    xl: 'px-8 py-4 text-lg rounded-xl min-h-[52px]'
   }
   
   const combinedClasses = `
     ${baseClasses}
     ${variants[variant] || variants.primary}
     ${sizes[size] || sizes.md}
+    ${loading ? 'cursor-wait' : ''}
     ${className}
   `.trim().replace(/\s+/g, ' ')
 
   const LoadingSpinner = () => (
-    <div className="cyber-spinner w-5 h-5 mr-2" />
-  )
-
-  const ScanEffect = () => (
-    <div className="absolute inset-0 bg-gradient-to-r from-transparent via-cyber-blue/20 to-transparent transform -skew-x-12 -translate-x-full group-hover:translate-x-full transition-transform duration-700" />
+    <svg className="animate-spin h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+      <path className="opacity-75" fill="currentColor" d="m4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+    </svg>
   )
 
   const Component = as
 
   const buttonContent = (
     <>
-      {/* Scanning effect */}
-      <ScanEffect />
-      
-      {/* Loading state */}
       {loading && <LoadingSpinner />}
-      
-      {/* Button content */}
-      <span className="relative z-10 flex items-center justify-center">
+      <span className={`${loading ? 'opacity-75' : 'opacity-100'} transition-opacity duration-150`}>
         {children}
       </span>
-      
-      {/* Glow effect */}
-      <div className="absolute inset-0 rounded-lg bg-gradient-to-r from-cyber-blue/10 via-cyber-purple/10 to-cyber-pink/10 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
     </>
   )
 
@@ -143,12 +146,13 @@ const Button = forwardRef(({
       className={combinedClasses}
       disabled={disabled || loading}
       whileHover={!disabled && !loading ? { 
-        scale: 1.05, 
-        y: -2,
-        boxShadow: '0 0 25px rgba(0, 212, 255, 0.4)'
+        scale: 1.02,
+        transition: { duration: 0.15 }
       } : {}}
-      whileTap={!disabled && !loading ? { scale: 0.95 } : {}}
-      transition={{ type: "spring", stiffness: 400, damping: 17 }}
+      whileTap={!disabled && !loading ? { 
+        scale: 0.98,
+        transition: { duration: 0.1 }
+      } : {}}
       {...props}
     >
       {buttonContent}

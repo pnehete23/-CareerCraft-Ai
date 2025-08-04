@@ -288,55 +288,43 @@ export default function Hero() {
             >
               {/* Resume Builder Button - WORKING */}
               <Link href="/builder">
-                <motion.button
-                  whileHover={{ scale: 1.05, y: -2 }}
-                  whileTap={{ scale: 0.95 }}
-                  className="cyber-button px-6 py-4 text-base font-bold rounded-lg w-full relative group"
-                  suppressHydrationWarning
+                <Button
+                  as="div"
+                  variant="primary"
+                  size="lg"
+                  className="w-full cursor-pointer"
                 >
-                  <Zap className="w-5 h-5 inline mr-2 group-hover:rotate-12 transition-transform" />
+                  <Zap className="w-5 h-5" />
                   Resume Builder
-                  <ArrowRight className="w-5 h-5 inline ml-2 group-hover:translate-x-1 transition-transform" />
-                </motion.button>
+                  <ArrowRight className="w-5 h-5" />
+                </Button>
               </Link>
 
               {/* Cover Letter Button - WORKING */}
-              <motion.button
-                whileHover={{ scale: 1.05, y: -2 }}
-                whileTap={{ scale: 0.95 }}
+              <Button
                 onClick={() => setIsCoverLetterModalOpen(true)}
-                className="cyber-button px-6 py-4 text-base font-bold rounded-lg w-full relative group border-cyber-purple text-cyber-purple"
-                style={{ borderColor: 'var(--cyber-purple)', color: 'var(--cyber-purple)' }}
-                suppressHydrationWarning
+                variant="secondary"
+                size="lg"
+                className="w-full"
               >
-                <FileText className="w-5 h-5 inline mr-2 group-hover:rotate-12 transition-transform" />
+                <FileText className="w-5 h-5" />
                 Cover Letter
-                <Sparkles className="w-4 h-4 inline ml-2" />
-              </motion.button>
+                <Sparkles className="w-4 h-4" />
+              </Button>
 
               {/* LaTeX Generator Button - WORKING */}
-              <motion.button
-                whileHover={{ scale: 1.05, y: -2 }}
-                whileTap={{ scale: 0.95 }}
+              <Button
                 onClick={handleLatexModalOpen}
                 disabled={isLatexLoading}
-                className="cyber-button px-6 py-4 text-base font-bold rounded-lg w-full relative group border-cyber-cyan text-cyber-cyan disabled:opacity-50 disabled:cursor-not-allowed"
-                style={{ borderColor: 'var(--cyber-cyan)', color: 'var(--cyber-cyan)' }}
-                suppressHydrationWarning
+                loading={isLatexLoading}
+                variant="accent"
+                size="lg"
+                className="w-full"
               >
-                {isLatexLoading ? (
-                  <>
-                    <div className="animate-spin w-5 h-5 border-2 border-cyber-cyan border-t-transparent rounded-full inline mr-2"></div>
-                    Loading...
-                  </>
-                ) : (
-                  <>
-                    <Code className="w-5 h-5 inline mr-2 group-hover:rotate-12 transition-transform" />
-                    LaTeX Generator
-                    <Sparkles className="w-4 h-4 inline ml-2" />
-                  </>
-                )}
-              </motion.button>
+                {!isLatexLoading && <Code className="w-5 h-5" />}
+                {isLatexLoading ? 'Loading...' : 'LaTeX Generator'}
+                {!isLatexLoading && <Sparkles className="w-4 h-4" />}
+              </Button>
 
               {/* Comprehensive Enhancer Button - NEW */}
               <Link href="/comprehensive-enhancer">
@@ -354,28 +342,18 @@ export default function Hero() {
               </Link>
 
               {/* Resume Upskill Modal Button - WORKING */}
-              <motion.button
-                whileHover={{ scale: 1.05, y: -2 }}
-                whileTap={{ scale: 0.95 }}
+              <Button
                 onClick={handleUpskillModalOpen}
                 disabled={isUpskillLoading}
-                className="cyber-button px-6 py-4 text-base font-bold rounded-lg w-full relative group border-cyber-green text-cyber-green disabled:opacity-50 disabled:cursor-not-allowed"
-                style={{ borderColor: 'var(--cyber-green)', color: 'var(--cyber-green)' }}
-                suppressHydrationWarning
+                loading={isUpskillLoading}
+                variant="success"
+                size="lg"
+                className="w-full"
               >
-                {isUpskillLoading ? (
-                  <>
-                    <div className="animate-spin w-5 h-5 border-2 border-cyber-green border-t-transparent rounded-full inline mr-2"></div>
-                    Loading...
-                  </>
-                ) : (
-                  <>
-                    <Target className="w-5 h-5 inline mr-2 group-hover:rotate-12 transition-transform" />
-                    AI Resume Upskill
-                    <Sparkles className="w-4 h-4 inline ml-2" />
-                  </>
-                )}
-              </motion.button>
+                {!isUpskillLoading && <Target className="w-5 h-5" />}
+                {isUpskillLoading ? 'Loading...' : 'AI Resume Upskill'}
+                {!isUpskillLoading && <Sparkles className="w-4 h-4" />}
+              </Button>
 
               {/* Upload Resume Button - WORKING */}
               <motion.button

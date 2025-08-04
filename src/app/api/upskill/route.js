@@ -4,6 +4,51 @@ import Anthropic from '@anthropic-ai/sdk'
 const CLAUDE_API_KEY = process.env.CLAUDE_API_KEY
 const MODEL_PRIMARY = 'claude-3-5-sonnet-20241022'
 
+// Enhanced PDF extraction function for backend
+async function extractPDFContentFromFile(file) {
+  try {
+    const arrayBuffer = await file.arrayBuffer()
+    const uint8Array = new Uint8Array(arrayBuffer)
+    const decoder = new TextDecoder('utf-8', { ignoreBOM: true, fatal: false })
+    const content = decoder.decode(uint8Array)
+    
+    let text = ''
+    
+    // Strategy 1: Extract from PDF streams
+    const streamMatches = content.match(/stream\s*(.*?)\s*endstream/gs)
+    if (streamMatches) {
+      text = streamMatches.map(match => 
+        match.replace(/stream\s*|\s*endstream/g, '')
+      ).join(' ')
+    }
+    
+    // Strategy 2: Extract from text objects
+    const textMatches = content.match(/\(([^)]+)\)/g)
+    if (textMatches) {
+      text += ' ' + textMatches.map(match => 
+        match.replace(/[()]/g, '').replace(/\\n/g, ' ').replace(/\\t/g, ' ')
+      ).join(' ')
+    }
+    
+    // Strategy 3: Extract readable text patterns
+    const textPatterns = content.match(/[\w\s.,;:!?'"()-]{20,}/g) || []
+    const extractedText = textPatterns
+      .filter(text => text.trim().length > 20 && !/^\d+$/.test(text))
+      .join(' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+    
+    if (extractedText.length > 200) {
+      return extractedText
+    }
+    
+    return text.replace(/\s+/g, ' ').trim()
+  } catch (error) {
+    console.error('Backend PDF extraction error:', error)
+    throw new Error('Failed to extract PDF content')
+  }
+}
+
 export async function POST(request) {
   const startTime = Date.now()
   
@@ -97,6 +142,43 @@ export async function POST(request) {
 async function analyzeResumeForUpskill(resumeContent, jobDescription) {
   const claude = new Anthropic({ apiKey: CLAUDE_API_KEY })
   
+      // Check if resume content is valid and not placeholder
+    if (!resumeContent || resumeContent.length < 50 || resumeContent.includes('Resume Content Placeholder')) {
+      console.error('❌ Invalid resume content received:', {
+        length: resumeContent?.length,
+        isPlaceholder: resumeContent?.includes('Resume Content Placeholder'),
+        preview: resumeContent?.substring(0, 100)
+      })
+      
+      // Try to extract content from the request if it's a file upload
+      if (request.headers.get('content-type')?.includes('multipart/form-data')) {
+        try {
+          const formData = await request.formData()
+          const file = formData.get('resume')
+          if (file) {
+            console.log('📄 Attempting backend PDF extraction...')
+            const extractedContent = await extractPDFContentFromFile(file)
+            if (extractedContent && extractedContent.length > 50) {
+              console.log('✅ Backend PDF extraction successful:', { length: extractedContent.length })
+              resumeContent = extractedContent
+            }
+          }
+        } catch (extractionError) {
+          console.error('❌ Backend PDF extraction failed:', extractionError)
+        }
+      }
+      
+      // Final validation
+      if (!resumeContent || resumeContent.length < 50 || resumeContent.includes('Resume Content Placeholder')) {
+        throw new Error('Invalid or empty resume content. Please upload a valid PDF file.')
+      }
+    }
+  
+  console.log('📄 Resume content received:', {
+    length: resumeContent.length,
+    preview: resumeContent.substring(0, 200)
+  })
+  
   const prompt = `Analyze this resume against the job description for upskilling recommendations. Return JSON only:
 
 {
@@ -119,10 +201,10 @@ async function analyzeResumeForUpskill(resumeContent, jobDescription) {
 }
 
 RESUME CONTENT:
-${resumeContent.substring(0, 2000)}
+${resumeContent.substring(0, 3000)}
 
 JOB DESCRIPTION:
-${jobDescription.substring(0, 1000)}
+${jobDescription.substring(0, 1500)}
 
 Focus on:
 1. ATS compatibility analysis

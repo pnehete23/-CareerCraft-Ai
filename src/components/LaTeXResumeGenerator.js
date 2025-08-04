@@ -964,19 +964,13 @@ Example: 'We are seeking a Senior Software Engineer with 5+ years experience in 
               <Button
                 onClick={handleGenerateResume}
                 disabled={isGenerating || !jobDescription.trim()}
-                className="w-full bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 text-white text-lg py-4 rounded-lg flex items-center justify-center space-x-3 disabled:opacity-50 disabled:cursor-not-allowed"
+                loading={isGenerating}
+                variant="gradient"
+                size="lg"
+                className="w-full text-lg"
               >
-                {isGenerating ? (
-                  <>
-                    <Loader2 className="w-6 h-6 animate-spin" />
-                    <span>Analyzing & Generating...</span>
-                  </>
-                ) : (
-                  <>
-                    <Sparkles className="w-6 h-6" />
-                    <span>Generate AI-Optimized LaTeX Resume</span>
-                  </>
-                )}
+                {!isGenerating && <Sparkles className="w-6 h-6" />}
+                <span>{isGenerating ? 'Analyzing & Generating...' : 'Generate AI-Optimized LaTeX Resume'}</span>
               </Button>
             </div>
 
@@ -1152,20 +1146,20 @@ Example: 'We are seeking a Senior Software Engineer with 5+ years experience in 
                 
                 <Button
                   onClick={handleDownloadPDF}
-                  disabled={isDownloading}
-                  className="bg-red-600 hover:bg-red-700 text-white py-4 rounded-lg flex items-center justify-center space-x-3"
+                  loading={isDownloading}
+                  variant="danger"
+                  size="lg"
+                  className="py-4"
                 >
-                  {isDownloading ? (
-                    <Loader2 className="w-5 h-5 animate-spin" />
-                  ) : (
-                    <Download className="w-5 h-5" />
-                  )}
+                  {!isDownloading && <Download className="w-5 h-5" />}
                   <span>Download PDF</span>
                 </Button>
 
                 <Button
                   onClick={handleDownloadLatex}
-                  className="bg-green-600 hover:bg-green-700 text-white py-4 rounded-lg flex items-center justify-center space-x-3"
+                  variant="success"
+                  size="lg"
+                  className="py-4"
                 >
                   <FileText className="w-5 h-5" />
                   <span>Download .tex Source</span>
