@@ -46,7 +46,10 @@ export async function POST(request) {
       useAIExtraction = false,
       targetRole = '',
       targetIndustry = '',
-      experienceLevel = 'mid'
+      experienceLevel = 'mid',
+      fontSize = 'adjustable',
+      pageFit = 'single-page',
+      optimization = 'ats-friendly'
     } = requestData
 
     // Validate required data
@@ -84,6 +87,9 @@ LATEX REQUIREMENTS:
 - Implement bullet points with proper formatting
 - Ensure no compilation errors
 - Make content easily modifiable for enhancements
+- Font size optimization: Use adjustable font sizes (\\small, \\footnotesize, \\scriptsize) for content fitting
+- Single-page optimization: Ensure content fits on one page with proper spacing
+- ATS optimization: Use standard section headers and clear formatting
 
 TEMPLATE STYLES:
 - modern: Clean, contemporary with subtle colors and modern typography
@@ -117,6 +123,9 @@ DYNAMIC CONTENT GENERATION:
 - Use action verbs and impactful language
 - Create detailed, measurable accomplishments
 - Add relevant technical metrics and business impact numbers
+- Format all dates consistently: YYYY-MM for start/end dates, "YYYY - YYYY" for ranges
+- Ensure proper date formatting in experience, education, and certification sections
+- Use "Present" for current positions and ongoing activities
 
 Return ONLY the complete, compilable LaTeX code without any explanations or markdown formatting. Ensure the LaTeX includes specific numbers, percentages, and quantifiable achievements that can be easily enhanced or modified.`
 
@@ -127,7 +136,10 @@ Return ONLY the complete, compilable LaTeX code without any explanations or mark
 - Enhancement Level: ${enhancementLevel}
 - Target Role: ${targetRole || 'Professional'}
 - Industry: ${targetIndustry || 'Technology'}
-- Experience Level: ${experienceLevel}`
+- Experience Level: ${experienceLevel}
+- Font Size: ${fontSize} (use \\small, \\footnotesize, \\scriptsize for content fitting)
+- Page Fit: ${pageFit} (ensure content fits on single page)
+- Optimization: ${optimization} (ATS-friendly formatting)`
 
     // Add resume data if available
     if (resumeData) {

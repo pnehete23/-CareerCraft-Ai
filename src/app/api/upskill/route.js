@@ -449,6 +449,24 @@ ${resumeContent.substring(0, 4000)}
 JOB DESCRIPTION:
 ${jobDescription.substring(0, 2000)}
 
+CRITICAL EXTRACTION REQUIREMENTS:
+1. Extract ALL personal information (name, email, phone, location, LinkedIn, GitHub, portfolio, website)
+2. Extract ALL date information with proper formatting and validation
+3. Look for LinkedIn URLs in formats: linkedin.com/in/username, www.linkedin.com/in/username, linkedin.com/pub/username
+4. Look for GitHub URLs in formats: github.com/username, www.github.com/username
+5. Extract phone numbers in formats: +91-XXXXXXXXXX, +91 XXXXXXXXXX, XXXXXXXXXX
+6. Extract email addresses in any format
+7. Extract ALL experience dates (start/end dates for each position)
+8. Extract ALL education dates (start/end years, graduation dates)
+9. Extract ALL certification dates (issue dates, validity periods)
+10. Parse dates in formats: MM/YYYY, YYYY-MM, YYYY, Month YYYY, DD-MM-YYYY, MM/DD/YYYY
+11. Handle "Present", "Current", "Now", "Ongoing" as current dates
+12. Validate date ranges for logical consistency (start before end)
+13. Format dates consistently: YYYY-MM for start/end, "YYYY - YYYY" for ranges
+14. Extract project completion dates if available
+15. Identify overlapping dates and flag inconsistencies
+16. Ensure all date fields are properly populated or marked as missing
+
 Return ONLY valid JSON with the following structure:
 
 {
@@ -522,18 +540,6 @@ Return ONLY valid JSON with the following structure:
     "contentQuality": "high|medium|low"
   }
 }
-
-CRITICAL DATE EXTRACTION REQUIREMENTS:
-1. Extract ALL experience dates (start/end dates for each position)
-2. Extract ALL education dates (start/end years, graduation dates)
-3. Extract ALL certification dates (issue dates, validity periods)
-4. Parse dates in formats: MM/YYYY, YYYY-MM, YYYY, Month YYYY, DD-MM-YYYY, MM/DD/YYYY
-5. Handle "Present", "Current", "Now", "Ongoing" as current dates
-6. Validate date ranges for logical consistency (start before end)
-7. Format dates consistently: YYYY-MM for start/end, "YYYY - YYYY" for ranges
-8. Extract project completion dates if available
-9. Identify overlapping dates and flag inconsistencies
-10. Ensure all date fields are properly populated or marked as missing
 
 ANALYSIS REQUIREMENTS:
 1. Extract ALL personal information (name, email, phone, location, LinkedIn, GitHub)
@@ -610,6 +616,24 @@ ANALYSIS INSIGHTS:
 - ATS Score: ${analysis.atsScore || 'Not available'}
 - Content Score: ${analysis.contentScore || 'Not available'}
 - Date Extraction Quality: ${analysis.extractedData?.hasExperienceDates ? 'High' : 'Low'} (Experience), ${analysis.extractedData?.hasEducationDates ? 'High' : 'Low'} (Education), ${analysis.extractedData?.hasCertificationDates ? 'High' : 'Low'} (Certifications)
+
+CRITICAL ENHANCEMENT REQUIREMENTS:
+1. Use ALL extracted personal information from analysis.personalInfo (name, email, phone, location, LinkedIn, GitHub)
+2. Use ALL extracted date information from analysis.extractedExperience, analysis.extractedEducation, and analysis.extractedCertifications
+3. Validate and format all dates consistently (YYYY-MM for start/end dates, "YYYY - YYYY" for ranges)
+4. Ensure date logical consistency (start dates before end dates, no overlapping periods)
+5. Integrate missing keywords naturally throughout the resume
+6. Quantify ALL achievements with specific metrics, percentages, and numbers
+7. Align experience descriptions with job requirements
+8. Optimize for ATS scanning with proper structure
+9. Enhance professional summary with impact statements
+10. Reorganize skills based on job priority and requirements
+11. Add relevant projects that demonstrate required skills
+12. Ensure all personal information is complete and accurate
+13. Prepare content for LaTeX generation with proper formatting
+14. Focus on Indian job market requirements and cultural context
+15. Include specific metrics and quantifiable results throughout
+16. Validate date consistency across experience, education, and certifications
 
 Return ONLY valid JSON with the following structure:
 
@@ -695,23 +719,7 @@ Return ONLY valid JSON with the following structure:
   }
 }
 
-ENHANCEMENT REQUIREMENTS:
-1. Use ALL extracted personal information from analysis.personalInfo
-2. Use ALL extracted date information from analysis.extractedExperience, analysis.extractedEducation, and analysis.extractedCertifications
-3. Validate and format all dates consistently (YYYY-MM for start/end dates, "YYYY - YYYY" for ranges)
-4. Ensure date logical consistency (start dates before end dates, no overlapping periods)
-5. Integrate missing keywords naturally throughout the resume
-6. Quantify ALL achievements with specific metrics, percentages, and numbers
-7. Align experience descriptions with job requirements
-8. Optimize for ATS scanning with proper structure
-9. Enhance professional summary with impact statements
-10. Reorganize skills based on job priority and requirements
-11. Add relevant projects that demonstrate required skills
-12. Ensure all personal information is complete and accurate
-13. Prepare content for LaTeX generation with proper formatting
-14. Focus on Indian job market requirements and cultural context
-15. Include specific metrics and quantifiable results throughout
-16. Validate date consistency across experience, education, and certifications`
+`
 
   try {
     const response = await claude.messages.create({

@@ -1269,7 +1269,11 @@ const ResumeUpskillModal = ({ isOpen, onClose, onResumeUploaded }) => {
           targetRole: jobDescription ? 'Based on job description' : 'Professional',
           targetIndustry: 'Technology',
           experienceLevel: 'mid',
-          useAIExtraction: true
+          useAIExtraction: true,
+          // MARIANA TRENCH: Font size optimization for single-page fit
+          fontSize: 'adjustable',
+          pageFit: 'single-page',
+          optimization: 'ats-friendly'
         })
       });
 

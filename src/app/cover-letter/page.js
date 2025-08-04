@@ -109,50 +109,193 @@ const CoverLetterPage = () => {
     if (!file) return
 
     setIsLoading(true)
-    toast.loading('🔍 Scanning resume with AI...', { id: 'resume-upload' })
+    toast.loading('🔍 MARIANA TRENCH: Starting bulletproof PDF extraction...', { id: 'resume-upload' })
 
     try {
       let extractedText = ''
       
       if (file.type === 'application/pdf') {
+        // MARIANA TRENCH: Try backend extraction first for better reliability
+        console.log('📤 MARIANA TRENCH: Attempting backend PDF extraction...')
+        
         try {
-          const pdfjs = await import('pdfjs-dist')
-          const pdfjsLib = pdfjs.default || pdfjs
+          const formData = new FormData()
+          formData.append('resume', file)
           
-          pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs'
+          const response = await fetch('/api/upskill', {
+            method: 'POST',
+            body: formData
+          })
           
+          if (response.ok) {
+            const data = await response.json()
+            if (data.extractedContent && data.extractedContent.length > 100) {
+              console.log('✅ MARIANA TRENCH: Backend PDF extraction successful:', { 
+                length: data.extractedContent.length, 
+                preview: data.extractedContent.substring(0, 200) 
+              })
+              extractedText = data.extractedContent
+            }
+          }
+        } catch (backendError) {
+          console.warn('⚠️ MARIANA TRENCH: Backend extraction failed, falling back to client-side:', backendError)
+        }
+        
+        // MARIANA TRENCH: Enhanced client-side extraction as fallback
+        if (!extractedText) {
+          console.log('🔄 MARIANA TRENCH: Using enhanced client-side extraction...')
           const arrayBuffer = await file.arrayBuffer()
-          const pdf = await pdfjsLib.getDocument(arrayBuffer).promise
           
-          const textParts = []
-          for (let i = 1; i <= Math.min(pdf.numPages, 10); i++) {
-            const page = await pdf.getPage(i)
-            const textContent = await page.getTextContent()
-            const pageText = textContent.items.map(item => item.str).join(' ')
-            if (pageText.trim()) {
-              textParts.push(pageText)
+          // Strategy 1: Enhanced PDF.js for modern PDFs
+          try {
+            const pdfjs = await import('pdfjs-dist')
+            const pdfjsLib = pdfjs.default || pdfjs
+            pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs'
+            
+            toast.loading('📄 MARIANA TRENCH: Extracting text with advanced PDF parser...', { id: 'resume-upload' })
+            
+            const pdf = await pdfjsLib.getDocument(arrayBuffer).promise
+            let fullText = ''
+            
+            for (let i = 1; i <= Math.min(pdf.numPages, 10); i++) {
+              const page = await pdf.getPage(i)
+              const textContent = await page.getTextContent()
+              const pageText = textContent.items
+                .map(item => item.str)
+                .join(' ')
+                .replace(/\s+/g, ' ')
+                .trim()
+              fullText += pageText + '\n\n'
+            }
+            
+            if (fullText.length > 100) {
+              console.log('✅ MARIANA TRENCH: PDF.js extraction successful:', { 
+                length: fullText.length, 
+                preview: fullText.substring(0, 200),
+                wordCount: fullText.split(' ').length
+              })
+              extractedText = fullText.trim()
+            } else {
+              console.warn('⚠️ MARIANA TRENCH: PDF.js extracted content too short:', { length: fullText.length })
+            }
+          } catch (pdfError) {
+            console.error('❌ MARIANA TRENCH: PDF.js extraction failed:', pdfError)
+          }
+          
+          // Strategy 2: Enhanced binary text extraction with better encoding detection
+          if (!extractedText) {
+            toast.loading('🔄 MARIANA TRENCH: Using enhanced fallback text extraction...', { id: 'resume-upload' })
+            const uint8Array = new Uint8Array(arrayBuffer)
+            
+            // Try multiple encodings for better text extraction
+            const encodings = ['utf-8', 'latin1', 'ascii']
+            let bestText = ''
+            
+            for (const encoding of encodings) {
+              try {
+                const decoder = new TextDecoder(encoding, { fatal: false, ignoreBOM: true })
+                const rawText = decoder.decode(uint8Array)
+                
+                // Enhanced pattern matching for readable text
+                const textPatterns = rawText.match(/[\w\s.,;:!?'"()-]{15,}/g) || []
+                const extractedText = textPatterns
+                  .filter(text => {
+                    const trimmed = text.trim()
+                    return trimmed.length > 15 && 
+                           !/^\d+$/.test(trimmed) && 
+                           /[a-zA-Z]/.test(trimmed) &&
+                           !trimmed.includes('stream') &&
+                           !trimmed.includes('endstream') &&
+                           !trimmed.includes('obj') &&
+                           !trimmed.includes('endobj')
+                  })
+                  .join(' ')
+                  .replace(/\s+/g, ' ')
+                  .trim()
+                
+                if (extractedText.length > bestText.length) {
+                  bestText = extractedText
+                }
+              } catch (encodingError) {
+                console.warn(`⚠️ Encoding ${encoding} failed:`, encodingError)
+              }
+            }
+            
+            if (bestText.length > 100) {
+              extractedText = bestText
+              console.log('✅ MARIANA TRENCH: Binary extraction successful:', { 
+                length: bestText.length, 
+                preview: bestText.substring(0, 200) 
+              })
             }
           }
           
-          extractedText = textParts.join('\n\n').trim()
-        } catch (pdfError) {
-          console.error('PDF processing error:', pdfError)
-          throw new Error('PDF processing failed. Ensure the file contains readable text.')
+          // Strategy 3: Deep binary analysis for complex PDFs
+          if (!extractedText) {
+            toast.loading('🔬 MARIANA TRENCH: Deep binary analysis for complex PDFs...', { id: 'resume-upload' })
+            const uint8Array = new Uint8Array(arrayBuffer)
+            const pdfHeader = uint8Array.slice(0, 1024)
+            const decoder = new TextDecoder('utf-8', { ignoreBOM: true, fatal: false })
+            const pdfHeaderText = decoder.decode(pdfHeader)
+            
+            if (pdfHeaderText.includes('%PDF')) {
+              const allText = decoder.decode(uint8Array)
+              const words = allText.match(/[A-Za-z]{3,}/g) || []
+              const meaningfulText = words
+                .filter(word => {
+                  return word.length > 2 && 
+                         !/^\d+$/.test(word) &&
+                         !/^[A-Z]{1,2}$/.test(word) && // Filter out single/two letter acronyms
+                         !/^(obj|endobj|stream|endstream|xref|trailer|startxref)$/i.test(word) // Filter PDF keywords
+                })
+                .slice(0, 800)
+                .join(' ')
+              
+              if (meaningfulText.length > 150) {
+                extractedText = meaningfulText
+                console.log('✅ MARIANA TRENCH: Deep binary analysis successful:', { length: meaningfulText.length })
+              }
+            }
+          }
+          
+          // Strategy 4: Last resort extraction for difficult PDFs
+          if (!extractedText) {
+            toast.loading('🆘 MARIANA TRENCH: Last resort extraction...', { id: 'resume-upload' })
+            const decoder = new TextDecoder('utf-8', { ignoreBOM: true, fatal: false })
+            const allText = decoder.decode(uint8Array)
+            
+            const lastResortText = allText
+              .replace(/[^\x20-\x7E\n\r\t]/g, ' ') // Remove non-printable characters
+              .replace(/\s+/g, ' ')
+              .match(/[A-Za-z\s]{20,}/g) // Find sequences of letters and spaces
+              ?.join(' ')
+              .trim()
+            
+            if (lastResortText && lastResortText.length > 50) {
+              extractedText = lastResortText
+              console.log('✅ MARIANA TRENCH: Last resort extraction successful:', { length: lastResortText.length })
+            }
+          }
         }
       } else {
         extractedText = await file.text()
       }
 
       if (!extractedText || extractedText.length < 50) {
-        throw new Error('Unable to extract readable content from file')
+        throw new Error('MARIANA TRENCH: Unable to extract readable content from file. Please ensure the PDF contains extractable text.')
       }
 
       handleInputChange('resumeText', extractedText)
-      toast.success('🎉 Resume successfully processed by AI!', { id: 'resume-upload' })
+      toast.success('🎉 MARIANA TRENCH: Resume successfully processed by AI!', { id: 'resume-upload' })
+      console.log('🎉 MARIANA TRENCH: PDF extraction completed successfully!', {
+        totalLength: extractedText.length,
+        preview: extractedText.substring(0, 200),
+        wordCount: extractedText.split(' ').length
+      })
       
     } catch (error) {
-      console.error('Resume upload error:', error)
-      toast.error(`❌ Processing failed: ${error.message}`, { id: 'resume-upload' })
+      console.error('❌ MARIANA TRENCH: Resume upload error:', error)
+      toast.error(`❌ MARIANA TRENCH: Processing failed: ${error.message}`, { id: 'resume-upload' })
     } finally {
       setIsLoading(false)
     }
