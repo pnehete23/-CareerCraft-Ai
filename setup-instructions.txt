@@ -1,4 +1,0 @@
-Please create a .env.local file in the root directory with your OpenAI API key:  
-OPENAI_API_KEY=your_actual_api_key_here  
-  
-Then restart the development server with: npm run dev 
