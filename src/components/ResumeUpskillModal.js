@@ -369,7 +369,7 @@ const ResumeUpskillModal = ({ isOpen, onClose, onResumeUploaded }) => {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          resumeText: resumeContent,
+          resumeContent: resumeContent,
           targetRole: jobDescription || 'General Position',
           jobDescription,
           action: "analyze"
@@ -440,7 +440,7 @@ const ResumeUpskillModal = ({ isOpen, onClose, onResumeUploaded }) => {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          resumeText: originalContent,
+          resumeContent: originalContent,
           targetRole: jobDescription || 'General Position',
           jobDescription,
           analysis,

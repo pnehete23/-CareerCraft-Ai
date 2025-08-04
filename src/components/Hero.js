@@ -52,6 +52,8 @@ export default function Hero() {
   const [isClient, setIsClient] = useState(false)
   const [particles, setParticles] = useState([])
   const [resumeData, setResumeData] = useState({})
+  const [isLatexLoading, setIsLatexLoading] = useState(false)
+  const [isUpskillLoading, setIsUpskillLoading] = useState(false)
   const heroRef = useRef(null)
 
   // Set client-side flag after hydration
@@ -157,6 +159,24 @@ export default function Hero() {
       console.error('Error getting resume data:', error)
       return {}
     }
+  }
+
+  const handleLatexModalOpen = () => {
+    setIsLatexLoading(true)
+    // Simulate component loading delay
+    setTimeout(() => {
+      setIsLatexModalOpen(true)
+      setIsLatexLoading(false)
+    }, 100)
+  }
+
+  const handleUpskillModalOpen = () => {
+    setIsUpskillLoading(true)
+    // Simulate component loading delay
+    setTimeout(() => {
+      setIsUpskillModalOpen(true)
+      setIsUpskillLoading(false)
+    }, 100)
   }
 
   // Three main features with cyberpunk styling
@@ -298,14 +318,24 @@ export default function Hero() {
               <motion.button
                 whileHover={{ scale: 1.05, y: -2 }}
                 whileTap={{ scale: 0.95 }}
-                onClick={() => setIsLatexModalOpen(true)}
-                className="cyber-button px-6 py-4 text-base font-bold rounded-lg w-full relative group border-cyber-cyan text-cyber-cyan"
+                onClick={handleLatexModalOpen}
+                disabled={isLatexLoading}
+                className="cyber-button px-6 py-4 text-base font-bold rounded-lg w-full relative group border-cyber-cyan text-cyber-cyan disabled:opacity-50 disabled:cursor-not-allowed"
                 style={{ borderColor: 'var(--cyber-cyan)', color: 'var(--cyber-cyan)' }}
                 suppressHydrationWarning
               >
-                <Code className="w-5 h-5 inline mr-2 group-hover:rotate-12 transition-transform" />
-                LaTeX Generator
-                <Sparkles className="w-4 h-4 inline ml-2" />
+                {isLatexLoading ? (
+                  <>
+                    <div className="animate-spin w-5 h-5 border-2 border-cyber-cyan border-t-transparent rounded-full inline mr-2"></div>
+                    Loading...
+                  </>
+                ) : (
+                  <>
+                    <Code className="w-5 h-5 inline mr-2 group-hover:rotate-12 transition-transform" />
+                    LaTeX Generator
+                    <Sparkles className="w-4 h-4 inline ml-2" />
+                  </>
+                )}
               </motion.button>
 
               {/* Comprehensive Enhancer Button - NEW */}
@@ -322,6 +352,30 @@ export default function Hero() {
                   <Rocket className="w-4 h-4 inline ml-2" />
                 </motion.button>
               </Link>
+
+              {/* Resume Upskill Modal Button - WORKING */}
+              <motion.button
+                whileHover={{ scale: 1.05, y: -2 }}
+                whileTap={{ scale: 0.95 }}
+                onClick={handleUpskillModalOpen}
+                disabled={isUpskillLoading}
+                className="cyber-button px-6 py-4 text-base font-bold rounded-lg w-full relative group border-cyber-green text-cyber-green disabled:opacity-50 disabled:cursor-not-allowed"
+                style={{ borderColor: 'var(--cyber-green)', color: 'var(--cyber-green)' }}
+                suppressHydrationWarning
+              >
+                {isUpskillLoading ? (
+                  <>
+                    <div className="animate-spin w-5 h-5 border-2 border-cyber-green border-t-transparent rounded-full inline mr-2"></div>
+                    Loading...
+                  </>
+                ) : (
+                  <>
+                    <Target className="w-5 h-5 inline mr-2 group-hover:rotate-12 transition-transform" />
+                    AI Resume Upskill
+                    <Sparkles className="w-4 h-4 inline ml-2" />
+                  </>
+                )}
+              </motion.button>
 
               {/* Upload Resume Button - WORKING */}
               <motion.button
@@ -469,10 +523,14 @@ export default function Hero() {
       {/* Modals - Only render when needed */}
       <ResumeUpskillModal
         isOpen={isUpskillModalOpen}
-        onClose={() => setIsUpskillModalOpen(false)}
+        onClose={() => {
+          setIsUpskillModalOpen(false)
+          setIsUpskillLoading(false)
+        }}
         onResumeUploaded={(data) => {
           console.log('Resume data from upskill modal:', data)
           setIsUpskillModalOpen(false)
+          setIsUpskillLoading(false)
         }}
       />
 
@@ -492,9 +550,35 @@ export default function Hero() {
       {isLatexModalOpen && (
         <LaTeXResumeGenerator
           userData={resumeData}
-          onClose={() => setIsLatexModalOpen(false)}
+          onClose={() => {
+            setIsLatexModalOpen(false)
+            setIsLatexLoading(false)
+          }}
           isOpen={isLatexModalOpen}
         />
+      )}
+
+      {/* Loading Overlays */}
+      {isLatexLoading && (
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center">
+          <div className="bg-dark-800 rounded-xl p-8 border border-cyber-cyan/30">
+            <div className="flex items-center space-x-3">
+              <div className="animate-spin w-6 h-6 border-2 border-cyber-cyan border-t-transparent rounded-full"></div>
+              <span className="text-white font-cyber">Loading LaTeX Generator...</span>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {isUpskillLoading && (
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center">
+          <div className="bg-dark-800 rounded-xl p-8 border border-cyber-green/30">
+            <div className="flex items-center space-x-3">
+              <div className="animate-spin w-6 h-6 border-2 border-cyber-green border-t-transparent rounded-full"></div>
+              <span className="text-white font-cyber">Loading Resume Upskill...</span>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   )

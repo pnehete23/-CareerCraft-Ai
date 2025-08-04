@@ -20,6 +20,9 @@ export default function LaTeXResumeGenerator({ userData, onClose, isOpen = true 
   const [uploadedResumeText, setUploadedResumeText] = useState('')
   const [isProcessingFile, setIsProcessingFile] = useState(false)
 
+  // Define hasUserData early to avoid undefined reference
+  const hasUserData = userData && userData.personalInfo?.name
+
   const templateOptions = [
     { 
       value: 'modern', 
@@ -725,7 +728,6 @@ ${project.description || 'Project description'}\\\\
   }
 
   // Show welcome screen if no user data - but allow AI extraction from job description
-  const hasUserData = userData && userData.personalInfo?.name
   const showWelcomeScreen = !hasUserData && !jobDescription.trim() && !uploadedResumeText
 
   // Don't render if modal is not open
