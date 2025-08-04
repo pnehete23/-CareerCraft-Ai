@@ -247,6 +247,116 @@ const ResumeUpskillModal = ({ isOpen, onClose, onResumeUploaded }) => {
       .replace(/~/g, '\\~');
   };
 
+  // MARIANA TRENCH: Date parsing and validation functions
+  const parseAndFormatDate = (dateString, endDateString = null) => {
+    if (!dateString) return 'Duration'
+    
+    // Handle "Present", "Current", "Now" cases
+    const isPresent = /present|current|now/i.test(dateString)
+    const isEndPresent = endDateString && /present|current|now/i.test(endDateString)
+    
+    // Parse various date formats
+    const datePatterns = [
+      /(\d{1,2})\/(\d{4})/, // MM/YYYY
+      /(\d{4})-(\d{1,2})/, // YYYY-MM
+      /(\d{4})/, // YYYY only
+      /(\w+)\s+(\d{4})/, // Month YYYY
+      /(\d{1,2})-(\d{1,2})-(\d{4})/, // DD-MM-YYYY
+      /(\d{1,2})\/(\d{1,2})\/(\d{4})/ // MM/DD/YYYY
+    ]
+    
+    let startDate = null
+    let endDate = null
+    
+    // Parse start date
+    for (const pattern of datePatterns) {
+      const match = dateString.match(pattern)
+      if (match) {
+        if (pattern.source.includes('(\\d{4})') && match.length === 2) {
+          startDate = match[1]
+        } else if (pattern.source.includes('(\\w+)') && match.length === 3) {
+          const month = match[1]
+          const year = match[2]
+          startDate = `${month} ${year}`
+        } else if (match.length >= 3) {
+          const parts = match.slice(1)
+          if (parts[0].length === 4) {
+            // YYYY-MM format
+            startDate = `${parts[0]}-${parts[1].padStart(2, '0')}`
+          } else {
+            // MM/YYYY or DD-MM-YYYY format
+            startDate = `${parts[1]}-${parts[0].padStart(2, '0')}`
+          }
+        }
+        break
+      }
+    }
+    
+    // Parse end date if provided
+    if (endDateString && !isEndPresent) {
+      for (const pattern of datePatterns) {
+        const match = endDateString.match(pattern)
+        if (match) {
+          if (pattern.source.includes('(\\d{4})') && match.length === 2) {
+            endDate = match[1]
+          } else if (pattern.source.includes('(\\w+)') && match.length === 3) {
+            const month = match[1]
+            const year = match[2]
+            endDate = `${month} ${year}`
+          } else if (match.length >= 3) {
+            const parts = match.slice(1)
+            if (parts[0].length === 4) {
+              endDate = `${parts[0]}-${parts[1].padStart(2, '0')}`
+            } else {
+              endDate = `${parts[1]}-${parts[0].padStart(2, '0')}`
+            }
+          }
+          break
+        }
+      }
+    }
+    
+    // Format the duration string
+    if (startDate && endDate) {
+      return `${startDate} - ${endDate}`
+    } else if (startDate && isEndPresent) {
+      return `${startDate} - Present`
+    } else if (startDate) {
+      return `${startDate} - Present`
+    } else if (isPresent) {
+      return 'Present'
+    }
+    
+    return dateString // Return original if no pattern matches
+  };
+
+  const validateAndFormatDates = (experience) => {
+    if (!Array.isArray(experience)) return experience
+    
+    return experience.map(exp => {
+      const formattedDuration = parseAndFormatDate(exp.duration || exp.startDate, exp.endDate)
+      return {
+        ...exp,
+        duration: formattedDuration,
+        startDate: exp.startDate || formattedDuration.split(' - ')[0],
+        endDate: exp.endDate || formattedDuration.split(' - ')[1] || 'Present'
+      }
+    })
+  };
+
+  const validateAndFormatEducationDates = (education) => {
+    if (!Array.isArray(education)) return education
+    
+    return education.map(edu => {
+      const formattedYear = parseAndFormatDate(edu.year || edu.graduationYear)
+      return {
+        ...edu,
+        year: formattedYear,
+        graduationYear: formattedYear
+      }
+    })
+  };
+
   // MARIANA TRENCH: Production-grade PDF extraction using multiple strategies
   const extractPDFContent = async (file) => {
     setProcessingMessage('🔬 MARIANA TRENCH: Starting bulletproof PDF extraction...');
@@ -260,8 +370,8 @@ const ResumeUpskillModal = ({ isOpen, onClose, onResumeUploaded }) => {
         formData.append('resume', file);
         
         const response = await fetch('/api/upskill', {
-          method: 'POST',
-          body: formData
+        method: 'POST',
+        body: formData
         });
         
         if (response.ok) {
@@ -430,7 +540,7 @@ const ResumeUpskillModal = ({ isOpen, onClose, onResumeUploaded }) => {
       
       // If all strategies fail, throw detailed error
       throw new Error(`MARIANA TRENCH: All PDF extraction strategies failed. File may be corrupted, password-protected, image-based, or contain no extractable text.`);
-      
+
     } catch (error) {
       console.error('❌ MARIANA TRENCH: PDF extraction error:', error);
       throw new Error(`MARIANA TRENCH: PDF extraction failed: ${error.message}`);
@@ -592,7 +702,7 @@ const ResumeUpskillModal = ({ isOpen, onClose, onResumeUploaded }) => {
         }),
         signal: AbortSignal.timeout(75000) // 75 seconds for enhancement
       });
-      
+
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({ error: 'Network error' }));
         throw new Error(errorData.error || `API error: ${response.status}`);
@@ -1219,14 +1329,19 @@ const ResumeUpskillModal = ({ isOpen, onClose, onResumeUploaded }) => {
         
         latex = latex.replace(/{{SUMMARY}}/g, escapeLatex(enhancedData.professionalSummary || 'Professional summary.'));
         
-        // Enhanced Experience Section with better data handling
+        // Enhanced Experience Section with better data handling and date validation
         let experienceSection = '';
         if (enhancedData.experience && Array.isArray(enhancedData.experience) && enhancedData.experience.length > 0) {
-          enhancedData.experience.forEach(exp => {
+          // Apply date validation and formatting
+          const validatedExperience = validateAndFormatDates(enhancedData.experience)
+          
+          validatedExperience.forEach(exp => {
             const achievements = exp.achievements && Array.isArray(exp.achievements) ? exp.achievements : ['Sample achievement'];
+            const formattedDuration = exp.duration || parseAndFormatDate(exp.startDate, exp.endDate) || 'Duration'
+            
             experienceSection += `
 \\subsection{${escapeLatex(exp.position || 'Position')} -- ${escapeLatex(exp.company || 'Company')}}
-\\textit{${escapeLatex(exp.duration || 'Duration')}}
+\\textit{${escapeLatex(formattedDuration)}}
 \\begin{itemize}[leftmargin=*]
 ${achievements.map(ach => `\\item ${escapeLatex(ach)}`).join('\n')}
 \\end{itemize}
@@ -1236,7 +1351,7 @@ ${achievements.map(ach => `\\item ${escapeLatex(ach)}`).join('\n')}
         } else {
           experienceSection = `
 \\subsection{Sample Position -- Sample Company}
-\\textit{2020 - Present}
+\\textit{2020-01 - Present}
 \\begin{itemize}[leftmargin=*]
 \\item Sample achievement
 \\end{itemize}
@@ -1244,14 +1359,18 @@ ${achievements.map(ach => `\\item ${escapeLatex(ach)}`).join('\n')}
         }
         latex = latex.replace(/{{EXPERIENCE}}/g, experienceSection);
         
-        // Enhanced Education Section
+        // Enhanced Education Section with date validation
         let educationSection = '';
         if (enhancedData.education && Array.isArray(enhancedData.education) && enhancedData.education.length > 0) {
-          educationSection = enhancedData.education.map(edu => 
-            `\\textbf{${escapeLatex(edu.degree || 'Degree')}} -- ${escapeLatex(edu.institution || 'Institution')} (${escapeLatex(edu.year || 'Year')})\\\\
-`).join('');
+          // Apply date validation and formatting
+          const validatedEducation = validateAndFormatEducationDates(enhancedData.education)
+          
+          educationSection = validatedEducation.map(edu => {
+            const formattedYear = edu.year || parseAndFormatDate(edu.startYear, edu.endYear) || 'Year'
+            return `\\textbf{${escapeLatex(edu.degree || 'Degree')}} -- ${escapeLatex(edu.institution || 'Institution')} (${escapeLatex(formattedYear)})\\\\`
+          }).join('');
         } else {
-          educationSection = `\\textbf{Sample Degree} -- Sample Institution (Year)\\\\`;
+          educationSection = `\\textbf{Sample Degree} -- Sample Institution (2018 - 2022)\\\\`;
         }
         latex = latex.replace(/{{EDUCATION}}/g, educationSection);
         
@@ -1315,12 +1434,17 @@ Sample description\\\\
         }
         latex = latex.replace(/{{PROJECTS}}/g, projectsSection);
         
-        // Enhanced Certifications Section
+        // Enhanced Certifications Section with date validation
         let certificationsSection = '';
         if (enhancedData.certifications && Array.isArray(enhancedData.certifications) && enhancedData.certifications.length > 0) {
-          certificationsSection = enhancedData.certifications.map(cert => `• ${escapeLatex(cert)}`).join('\\\\\n');
+          certificationsSection = enhancedData.certifications.map(cert => {
+            const formattedYear = cert.year || parseAndFormatDate(cert.issueDate) || 'Year'
+            const certName = typeof cert === 'string' ? cert : (cert.name || 'Certification')
+            const issuer = cert.issuer || 'Issuing Organization'
+            return `• ${escapeLatex(certName)} - ${escapeLatex(issuer)} (${escapeLatex(formattedYear)})`
+          }).join('\\\\\n');
         } else {
-          certificationsSection = `• Sample Certification`;
+          certificationsSection = `• Sample Certification - Sample Organization (2023)`;
         }
         latex = latex.replace(/{{CERTIFICATIONS}}/g, certificationsSection);
         
@@ -1650,7 +1774,7 @@ Sample description\\\\
   return (
     <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-50 p-4" role="dialog" aria-modal="true" aria-labelledby="modal-title">
       <div className="bg-dark-900 border border-cyber-blue/30 rounded-2xl shadow-2xl w-full max-w-6xl max-h-[95vh] overflow-hidden glass-morph">
-        {/* Header */}
+          {/* Header */}
         <div className="bg-gradient-to-r from-cyber-purple/20 to-cyber-blue/20 border-b border-cyber-blue/30 px-6 py-5">
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-4">
@@ -1673,7 +1797,7 @@ Sample description\\\\
               <X className="w-6 h-6" />
             </button>
           </div>
-        </div>
+          </div>
 
         {/* Progress Steps */}
         <div className="px-6 py-5 border-b border-cyber-blue/20 bg-gradient-to-r from-dark-800/50 to-dark-700/50">
@@ -1694,8 +1818,8 @@ Sample description\\\\
                     <CheckCircle className="w-6 h-6" />
                   ) : (
                     <Icon className="w-6 h-6" />
-                  )}
-                </div>
+                    )}
+                  </div>
                 <div className="mt-2">
                   <span className={`text-sm font-semibold font-tech ${
                     currentStep >= number ? 'text-cyber-purple' : 'text-gray-400'
@@ -1747,22 +1871,22 @@ Sample description\\\\
                 <span className="text-cyber-blue font-medium font-tech">Processing...</span>
                 {processingMessage && (
                   <p className="text-gray-300 text-sm mt-1 font-tech">{processingMessage}</p>
-                )}
-              </div>
+                  )}
+                </div>
             </div>
           </div>
         )}
 
         <div className="overflow-y-auto max-h-[calc(95vh-250px)] p-6 bg-dark-900"> {/* Adjusted height for header/progress */}
           {/* Step 1: Upload Resume */}
-          {currentStep === 1 && (
+            {currentStep === 1 && (
             <div className="space-y-8">
               <div className="text-center space-y-4">
                 <h3 className="text-3xl font-bold text-white font-cyber neon-text-blue">Upload Your Current Resume</h3>
                 <p className="text-lg text-gray-300 max-w-2xl mx-auto font-tech">
                   Upload your existing resume in PDF, Word, or text format. Our AI will extract and analyze the content.
-                </p>
-              </div>
+                  </p>
+                </div>
 
               {/* Upload Area */}
               <div 
@@ -1777,13 +1901,13 @@ Sample description\\\\
                 role="button"
                 aria-label="Upload resume"
               >
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept=".pdf,.doc,.docx,.txt"
-                  onChange={handleFileUpload}
-                  className="hidden"
-                  disabled={isProcessing}
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept=".pdf,.doc,.docx,.txt"
+                    onChange={handleFileUpload}
+                    className="hidden"
+                    disabled={isProcessing}
                 />
                 
                 <div className="flex flex-col items-center space-y-6">
@@ -1808,9 +1932,9 @@ Sample description\\\\
                       📄 Also supports Word documents (.doc, .docx) and text files<br/>
                       📦 Up to 10MB file size<br/>
                       🔒 Your data is processed securely
-                    </p>
+                      </p>
+                    </div>
                   </div>
-                </div>
               </div>
 
               {/* File Info */}
@@ -1832,9 +1956,9 @@ Sample description\\\\
                     </div>
                   </div>
                 </div>
-              )}
-            </div>
-          )}
+                )}
+              </div>
+            )}
 
           {/* Step 2: Job Description */}
           {currentStep === 2 && extractedResumeData && (
@@ -1843,15 +1967,15 @@ Sample description\\\\
                 <h3 className="text-3xl font-bold text-gray-800">Add Target Job Description</h3>
                 <p className="text-lg text-gray-600 max-w-2xl mx-auto">
                   Paste the job description you're targeting. Our AI will analyze the requirements and optimize your resume accordingly.
-                </p>
-              </div>
+                  </p>
+                </div>
 
               {/* Job Description Input */}
               <div className="space-y-4">
                 <label htmlFor="job-description" className="block text-sm font-medium text-gray-700">
                   Job Description *
-                </label>
-                <textarea
+                  </label>
+                  <textarea
                   ref={textareaRef}
                   id="job-description"
                   value={jobDescription}
@@ -1865,7 +1989,7 @@ Sample description\\\\
                   <span>{jobDescription.length} characters</span>
                   <span>Minimum 200 characters recommended</span>
                 </div>
-              </div>
+                </div>
 
               {/* Sample Job Descriptions */}
               <div className="bg-gray-50 rounded-xl p-6">
@@ -1895,7 +2019,7 @@ Sample description\\\\
                       >
                         Use Sample
                       </button>
-                    </div>
+                  </div>
                   ))}
                 </div>
               </div>
@@ -1930,9 +2054,9 @@ Sample description\\\\
                     </>
                   )}
                 </button>
+                </div>
               </div>
-            </div>
-          )}
+            )}
 
           {/* Step 3: AI Analysis Results */}
           {currentStep === 3 && aiAnalysis && (
@@ -1941,8 +2065,8 @@ Sample description\\\\
                 <h3 className="text-3xl font-bold text-gray-800">AI Analysis Complete</h3>
                 <p className="text-lg text-gray-600 max-w-2xl mx-auto">
                   Our AI has analyzed your resume against the job requirements. Here are the detailed insights.
-                </p>
-              </div>
+                  </p>
+                </div>
 
               {/* Key Metrics */}
               <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
@@ -1994,10 +2118,10 @@ Sample description\\\\
                 <div className="bg-white border-2 border-green-200 rounded-xl p-6">
                   <div className="flex items-center space-x-3 mb-4">
                     <div className="p-2 rounded-lg bg-green-100">
-                      <CheckCircle className="w-5 h-5 text-green-600" />
-                    </div>
+                          <CheckCircle className="w-5 h-5 text-green-600" />
+                        </div>
                     <h4 className="font-semibold text-gray-800">Strengths</h4>
-                  </div>
+                      </div>
                   <ul className="space-y-3">
                     {(aiAnalysis.strengths || []).map((strength, index) => (
                       <li key={index} className="flex items-start space-x-3">
@@ -2006,16 +2130,16 @@ Sample description\\\\
                       </li>
                     ))}
                   </ul>
-                </div>
+                        </div>
 
                 {/* Weaknesses */}
                 <div className="bg-white border-2 border-red-200 rounded-xl p-6">
                   <div className="flex items-center space-x-3 mb-4">
                     <div className="p-2 rounded-lg bg-red-100">
                       <AlertCircle className="w-5 h-5 text-red-600" />
-                    </div>
+                      </div>
                     <h4 className="font-semibold text-gray-800">Areas for Improvement</h4>
-                  </div>
+                        </div>
                   <ul className="space-y-3">
                     {(aiAnalysis.weaknesses || []).map((weakness, index) => (
                       <li key={index} className="flex items-start space-x-3">
@@ -2040,8 +2164,8 @@ Sample description\\\\
                         {keyword}
                       </span>
                     ))}
-                  </div>
-                </div>
+                      </div>
+                    </div>
 
                 {/* Recommendations */}
                 <div className="bg-white border-2 border-purple-200 rounded-xl p-6">
@@ -2056,11 +2180,11 @@ Sample description\\\\
                       <li key={index} className="flex items-start space-x-3">
                         <div className="w-2 h-2 rounded-full bg-purple-400 mt-2 flex-shrink-0" />
                         <span className="text-sm text-gray-700">{rec}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              </div>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  </div>
 
               {/* Action Buttons */}
               <div className="flex justify-center space-x-4">
@@ -2093,8 +2217,8 @@ Sample description\\\\
                   )}
                 </button>
               </div>
-            </div>
-          )}
+                  </div>
+                )}
 
           {/* Step 4: Enhanced Resume */}
           {currentStep === 4 && enhancedResume && (
@@ -2104,7 +2228,7 @@ Sample description\\\\
                 <p className="text-lg text-gray-300 max-w-2xl mx-auto font-tech">
                   Your resume has been optimized with AI-powered enhancements. Choose a template and download your professional LaTeX resume.
                 </p>
-              </div>
+                  </div>
 
               {/* Template Selection */}
               <div className="space-y-6">
@@ -2185,8 +2309,8 @@ Sample description\\\\
                                     {term}
                                   </span>
                                 ))}
-                              </div>
-                            )}
+              </div>
+            )}
                           </div>
                         </div>
                       </div>
@@ -2197,9 +2321,9 @@ Sample description\\\\
                   <div className="mt-6 pt-4 border-t border-gray-600/30">
                     <p className="text-gray-400 text-xs font-tech text-center">
                       💡 Enhanced sections are highlighted in the preview below with colored borders
-                    </p>
-                  </div>
+                  </p>
                 </div>
+                    </div>
               )}
 
               {/* LaTeX Preview */}
@@ -2248,7 +2372,7 @@ Sample description\\\\
                     <div className="bg-red-50 border border-red-200 rounded-lg p-4">
                       <p className="text-red-700 font-medium">Preview Error</p>
                       <p className="text-red-600 text-sm mt-1">{previewError}</p>
-                      <button 
+                      <button
                         onClick={() => setPreviewError(null)}
                         className="mt-2 text-sm text-red-600 hover:text-red-800 underline"
                       >
@@ -2340,9 +2464,9 @@ Sample description\\\\
                                   </ul>
                                 </div>
                               ))}
-                            </div>
-                          </div>
-                        )}
+                    </div>
+                  </div>
+                )}
 
                         {/* Education Section */}
                         {enhancedResume.education?.length > 0 && (
@@ -2361,8 +2485,8 @@ Sample description\\\\
                                 </div>
                               ))}
                             </div>
-                          </div>
-                        )}
+                  </div>
+                )}
 
                         {/* Technical Skills */}
                         {enhancedResume.skills && Object.keys(enhancedResume.skills).length > 0 && (
@@ -2384,7 +2508,7 @@ Sample description\\\\
                                 </div>
                               ))}
                             </div>
-                          </div>
+                  </div>
                         )}
 
                         {/* Projects */}
@@ -2411,8 +2535,8 @@ Sample description\\\\
                                 </div>
                               ))}
                             </div>
-                          </div>
-                        )}
+              </div>
+            )}
 
                         {/* Certifications */}
                         {enhancedResume.certifications?.length > 0 && (
@@ -2428,8 +2552,8 @@ Sample description\\\\
                           </div>
                         )}
                       </div>
-                    </div>
-                    
+          </div>
+
                   </div>
                   )
                 )}
@@ -2443,7 +2567,7 @@ Sample description\\\\
                         <div className="w-3 h-3 bg-green-500 rounded-full"></div>
                         <span className="ml-3 text-gray-400 text-sm font-tech">enhanced_resume.tex</span>
                       </div>
-                      <button
+            <button
                         onClick={async () => {
                           try {
                             const latexContent = await generateLaTeXResume(enhancedResume, selectedTemplate, jobDescription);
@@ -2457,7 +2581,7 @@ Sample description\\\\
                       >
                         <Copy className="w-4 h-4" />
                         <span>Copy</span>
-                      </button>
+            </button>
                     </div>
                     <pre className="text-green-400 text-xs leading-relaxed font-mono overflow-x-auto">
                       <code>{generatedLatexPreview || 'Click "Generate LaTeX" to preview...'}</code>
@@ -2532,9 +2656,9 @@ Sample description\\\\
                         <span>📄 Download PDF</span>
                       </>
                     )}
-                  </button>
-                )}
-                
+                </button>
+              )}
+
                 {/* LaTeX Preview Button */}
                 <button
                   onClick={generateLatexPreview}
@@ -2547,7 +2671,7 @@ Sample description\\\\
                 >
                   {isProcessing ? (
                     <>
-                      <Loader2 className="w-4 h-4 animate-spin" />
+                    <Loader2 className="w-4 h-4 animate-spin" />
                       <span>Generating...</span>
                     </>
                   ) : (
@@ -2557,7 +2681,7 @@ Sample description\\\\
                     </>
                   )}
                 </button>
-                
+
                 {/* LaTeX Download Button - Secondary */}
                 <button
                   onClick={handleGenerateResume}
@@ -2570,12 +2694,12 @@ Sample description\\\\
                 >
                   {isProcessing ? (
                     <>
-                      <Loader2 className="w-4 h-4 animate-spin" />
+                    <Loader2 className="w-4 h-4 animate-spin" />
                       <span>Generating...</span>
                     </>
                   ) : (
                     <>
-                      <FileText className="w-4 h-4" />
+                    <FileText className="w-4 h-4" />
                       <span>📝 Download LaTeX</span>
                     </>
                   )}
@@ -2609,9 +2733,9 @@ Sample description\\\\
                 </button>
               </div>
             </div>
-          )}
-        </div>
-      </div>
+              )}
+            </div>
+          </div>
     </div>
   );
 };

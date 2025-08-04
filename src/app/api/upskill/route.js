@@ -4,6 +4,116 @@ import Anthropic from '@anthropic-ai/sdk'
 const CLAUDE_API_KEY = process.env.CLAUDE_API_KEY
 const MODEL_PRIMARY = 'claude-3-5-sonnet-20241022'
 
+// MARIANA TRENCH: Date parsing and validation functions
+function parseAndFormatDate(dateString, endDateString = null) {
+  if (!dateString) return 'Duration'
+  
+  // Handle "Present", "Current", "Now" cases
+  const isPresent = /present|current|now/i.test(dateString)
+  const isEndPresent = endDateString && /present|current|now/i.test(endDateString)
+  
+  // Parse various date formats
+  const datePatterns = [
+    /(\d{1,2})\/(\d{4})/, // MM/YYYY
+    /(\d{4})-(\d{1,2})/, // YYYY-MM
+    /(\d{4})/, // YYYY only
+    /(\w+)\s+(\d{4})/, // Month YYYY
+    /(\d{1,2})-(\d{1,2})-(\d{4})/, // DD-MM-YYYY
+    /(\d{1,2})\/(\d{1,2})\/(\d{4})/ // MM/DD/YYYY
+  ]
+  
+  let startDate = null
+  let endDate = null
+  
+  // Parse start date
+  for (const pattern of datePatterns) {
+    const match = dateString.match(pattern)
+    if (match) {
+      if (pattern.source.includes('(\\d{4})') && match.length === 2) {
+        startDate = match[1]
+      } else if (pattern.source.includes('(\\w+)') && match.length === 3) {
+        const month = match[1]
+        const year = match[2]
+        startDate = `${month} ${year}`
+      } else if (match.length >= 3) {
+        const parts = match.slice(1)
+        if (parts[0].length === 4) {
+          // YYYY-MM format
+          startDate = `${parts[0]}-${parts[1].padStart(2, '0')}`
+        } else {
+          // MM/YYYY or DD-MM-YYYY format
+          startDate = `${parts[1]}-${parts[0].padStart(2, '0')}`
+        }
+      }
+      break
+    }
+  }
+  
+  // Parse end date if provided
+  if (endDateString && !isEndPresent) {
+    for (const pattern of datePatterns) {
+      const match = endDateString.match(pattern)
+      if (match) {
+        if (pattern.source.includes('(\\d{4})') && match.length === 2) {
+          endDate = match[1]
+        } else if (pattern.source.includes('(\\w+)') && match.length === 3) {
+          const month = match[1]
+          const year = match[2]
+          endDate = `${month} ${year}`
+        } else if (match.length >= 3) {
+          const parts = match.slice(1)
+          if (parts[0].length === 4) {
+            endDate = `${parts[0]}-${parts[1].padStart(2, '0')}`
+          } else {
+            endDate = `${parts[1]}-${parts[0].padStart(2, '0')}`
+          }
+        }
+        break
+      }
+    }
+  }
+  
+  // Format the duration string
+  if (startDate && endDate) {
+    return `${startDate} - ${endDate}`
+  } else if (startDate && isEndPresent) {
+    return `${startDate} - Present`
+  } else if (startDate) {
+    return `${startDate} - Present`
+  } else if (isPresent) {
+    return 'Present'
+  }
+  
+  return dateString // Return original if no pattern matches
+}
+
+function validateAndFormatDates(experience) {
+  if (!Array.isArray(experience)) return experience
+  
+  return experience.map(exp => {
+    const formattedDuration = parseAndFormatDate(exp.duration || exp.startDate, exp.endDate)
+    return {
+      ...exp,
+      duration: formattedDuration,
+      startDate: exp.startDate || formattedDuration.split(' - ')[0],
+      endDate: exp.endDate || formattedDuration.split(' - ')[1] || 'Present'
+    }
+  })
+}
+
+function validateAndFormatEducationDates(education) {
+  if (!Array.isArray(education)) return education
+  
+  return education.map(edu => {
+    const formattedYear = parseAndFormatDate(edu.year || edu.graduationYear)
+    return {
+      ...edu,
+      year: formattedYear,
+      graduationYear: formattedYear
+    }
+  })
+}
+
 // MARIANA TRENCH LEVEL DEEP PDF EXTRACTION - BULLETPROOF
 async function extractPDFContentFromFile(file) {
   try {
@@ -330,8 +440,8 @@ async function analyzeResumeForUpskill(resumeContent, jobDescription) {
     wordCount: resumeContent.split(' ').length
   })
   
-  // MARIANA TRENCH: Enhanced AI prompt with personal information extraction
-  const prompt = `You are FRIDAY, Tony Stark's advanced AI assistant, specialized in comprehensive resume analysis for the Indian job market. Analyze this resume against the job description and extract ALL personal information including contact details, social profiles, and professional data.
+  // MARIANA TRENCH: Enhanced AI prompt with comprehensive date extraction and personal information
+  const prompt = `You are FRIDAY, Tony Stark's advanced AI assistant, specialized in comprehensive resume analysis for the Indian job market. Analyze this resume against the job description and extract ALL personal information including contact details, social profiles, professional data, and CRITICAL DATE INFORMATION.
 
 RESUME CONTENT:
 ${resumeContent.substring(0, 4000)}
@@ -352,6 +462,37 @@ Return ONLY valid JSON with the following structure:
     "portfolio": "portfolio URL if found",
     "website": "personal website if found"
   },
+  "extractedExperience": [
+    {
+      "position": "Job Title (extracted from resume)",
+      "company": "Company Name (extracted from resume)",
+      "startDate": "Start Date (extracted in YYYY-MM format)",
+      "endDate": "End Date or Present (extracted in YYYY-MM format)",
+      "duration": "Formatted Duration (e.g., '2022-01 - Present')",
+      "location": "City, Country (extracted from resume)",
+      "achievements": ["achievement1", "achievement2", "achievement3"]
+    }
+  ],
+  "extractedEducation": [
+    {
+      "degree": "Degree Name (extracted from resume)",
+      "institution": "Institution Name (extracted from resume)",
+      "startYear": "Start Year (extracted)",
+      "endYear": "End Year or Graduation Year (extracted)",
+      "year": "Formatted Year Range (e.g., '2018 - 2022')",
+      "gpa": "GPA if found",
+      "coursework": ["course1", "course2"]
+    }
+  ],
+  "extractedCertifications": [
+    {
+      "name": "Certification Name (extracted from resume)",
+      "issuer": "Issuing Organization (extracted from resume)",
+      "issueDate": "Issue Date (extracted in YYYY-MM format)",
+      "year": "Year (extracted)",
+      "credentialId": "Credential ID if found"
+    }
+  ],
   "atsScore": number (0-100),
   "contentScore": number (0-100),
   "overallScore": number (0-100),
@@ -375,19 +516,36 @@ Return ONLY valid JSON with the following structure:
     "hasLinkedIn": boolean,
     "hasGithub": boolean,
     "hasLocation": boolean,
+    "hasExperienceDates": boolean,
+    "hasEducationDates": boolean,
+    "hasCertificationDates": boolean,
     "contentQuality": "high|medium|low"
   }
 }
 
+CRITICAL DATE EXTRACTION REQUIREMENTS:
+1. Extract ALL experience dates (start/end dates for each position)
+2. Extract ALL education dates (start/end years, graduation dates)
+3. Extract ALL certification dates (issue dates, validity periods)
+4. Parse dates in formats: MM/YYYY, YYYY-MM, YYYY, Month YYYY, DD-MM-YYYY, MM/DD/YYYY
+5. Handle "Present", "Current", "Now", "Ongoing" as current dates
+6. Validate date ranges for logical consistency (start before end)
+7. Format dates consistently: YYYY-MM for start/end, "YYYY - YYYY" for ranges
+8. Extract project completion dates if available
+9. Identify overlapping dates and flag inconsistencies
+10. Ensure all date fields are properly populated or marked as missing
+
 ANALYSIS REQUIREMENTS:
 1. Extract ALL personal information (name, email, phone, location, LinkedIn, GitHub)
-2. Analyze ATS compatibility and keyword matching
-3. Identify skill gaps and improvement areas
-4. Assess experience relevance and achievement quantification
-5. Provide actionable recommendations for enhancement
-6. Evaluate content quality and completeness
-7. Focus on Indian job market requirements
-8. Ensure all extracted data is accurate and complete`
+2. Extract ALL date information with proper formatting and validation
+3. Analyze ATS compatibility and keyword matching
+4. Identify skill gaps and improvement areas
+5. Assess experience relevance and achievement quantification
+6. Provide actionable recommendations for enhancement
+7. Evaluate content quality and completeness
+8. Focus on Indian job market requirements
+9. Ensure all extracted data is accurate and complete
+10. Validate date consistency across experience, education, and certifications`
 
   try {
     const response = await claude.messages.create({
@@ -443,11 +601,15 @@ ${jobDescription.substring(0, 1000)}
 
 ANALYSIS INSIGHTS:
 - Personal Info Extracted: ${JSON.stringify(analysis.personalInfo || {}, null, 2)}
+- Extracted Experience: ${JSON.stringify(analysis.extractedExperience || [], null, 2)}
+- Extracted Education: ${JSON.stringify(analysis.extractedEducation || [], null, 2)}
+- Extracted Certifications: ${JSON.stringify(analysis.extractedCertifications || [], null, 2)}
 - Missing Keywords: ${analysis.missingKeywords?.join(', ') || 'Not available'}
 - Skill Gaps: ${analysis.skillGaps?.join(', ') || 'Not available'}
 - Key Recommendations: ${analysis.recommendations?.join(', ') || 'Not available'}
 - ATS Score: ${analysis.atsScore || 'Not available'}
 - Content Score: ${analysis.contentScore || 'Not available'}
+- Date Extraction Quality: ${analysis.extractedData?.hasExperienceDates ? 'High' : 'Low'} (Experience), ${analysis.extractedData?.hasEducationDates ? 'High' : 'Low'} (Education), ${analysis.extractedData?.hasCertificationDates ? 'High' : 'Low'} (Certifications)
 
 Return ONLY valid JSON with the following structure:
 
@@ -467,7 +629,9 @@ Return ONLY valid JSON with the following structure:
     {
       "position": "Job Title (enhanced for target role)",
       "company": "Company Name",
-      "duration": "Start Date - End Date",
+      "startDate": "Start Date (use extracted startDate or format as YYYY-MM)",
+      "endDate": "End Date (use extracted endDate, 'Present', or format as YYYY-MM)",
+      "duration": "Formatted Duration (use extracted duration or format as 'YYYY-MM - YYYY-MM' or 'YYYY-MM - Present')",
       "location": "City, Country",
       "achievements": [
         "Quantified achievement with specific metrics (e.g., '40% improvement', '5+ years', '1M+ users')",
@@ -480,7 +644,9 @@ Return ONLY valid JSON with the following structure:
     {
       "degree": "Degree Name",
       "institution": "Institution Name",
-      "year": "Start Year - End Year",
+      "startYear": "Start Year (use extracted startYear or format as YYYY)",
+      "endYear": "End Year (use extracted endYear or format as YYYY)",
+      "year": "Formatted Year Range (use extracted year or format as 'YYYY - YYYY')",
       "gpa": "GPA if relevant (e.g., '8.5/10')",
       "coursework": ["Relevant Course 1", "Relevant Course 2"],
       "achievements": ["Academic achievement if any"]
@@ -510,7 +676,8 @@ Return ONLY valid JSON with the following structure:
     {
       "name": "Certification Name",
       "issuer": "Issuing Organization",
-      "year": "Year",
+      "issueDate": "Issue Date (use extracted issueDate or format as YYYY-MM)",
+      "year": "Year (use extracted year or format as YYYY)",
       "credentialId": "ID if available"
     }
   ],
@@ -530,17 +697,21 @@ Return ONLY valid JSON with the following structure:
 
 ENHANCEMENT REQUIREMENTS:
 1. Use ALL extracted personal information from analysis.personalInfo
-2. Integrate missing keywords naturally throughout the resume
-3. Quantify ALL achievements with specific metrics, percentages, and numbers
-4. Align experience descriptions with job requirements
-5. Optimize for ATS scanning with proper structure
-6. Enhance professional summary with impact statements
-7. Reorganize skills based on job priority and requirements
-8. Add relevant projects that demonstrate required skills
-9. Ensure all personal information is complete and accurate
-10. Prepare content for LaTeX generation with proper formatting
-11. Focus on Indian job market requirements and cultural context
-12. Include specific metrics and quantifiable results throughout`
+2. Use ALL extracted date information from analysis.extractedExperience, analysis.extractedEducation, and analysis.extractedCertifications
+3. Validate and format all dates consistently (YYYY-MM for start/end dates, "YYYY - YYYY" for ranges)
+4. Ensure date logical consistency (start dates before end dates, no overlapping periods)
+5. Integrate missing keywords naturally throughout the resume
+6. Quantify ALL achievements with specific metrics, percentages, and numbers
+7. Align experience descriptions with job requirements
+8. Optimize for ATS scanning with proper structure
+9. Enhance professional summary with impact statements
+10. Reorganize skills based on job priority and requirements
+11. Add relevant projects that demonstrate required skills
+12. Ensure all personal information is complete and accurate
+13. Prepare content for LaTeX generation with proper formatting
+14. Focus on Indian job market requirements and cultural context
+15. Include specific metrics and quantifiable results throughout
+16. Validate date consistency across experience, education, and certifications`
 
   try {
     const response = await claude.messages.create({
@@ -552,6 +723,29 @@ ENHANCEMENT REQUIREMENTS:
 
     const enhancedText = response.content[0].text
     const enhancedResume = JSON.parse(enhancedText)
+    
+    // MARIANA TRENCH: Apply date validation and formatting
+    console.log('🔍 MARIANA TRENCH: Applying date validation and formatting...')
+    
+    if (enhancedResume.experience && Array.isArray(enhancedResume.experience)) {
+      enhancedResume.experience = validateAndFormatDates(enhancedResume.experience)
+      console.log('✅ MARIANA TRENCH: Experience dates validated and formatted')
+    }
+    
+    if (enhancedResume.education && Array.isArray(enhancedResume.education)) {
+      enhancedResume.education = validateAndFormatEducationDates(enhancedResume.education)
+      console.log('✅ MARIANA TRENCH: Education dates validated and formatted')
+    }
+    
+    if (enhancedResume.certifications && Array.isArray(enhancedResume.certifications)) {
+      enhancedResume.certifications = enhancedResume.certifications.map(cert => ({
+        ...cert,
+        year: parseAndFormatDate(cert.year || cert.issueDate)
+      }))
+      console.log('✅ MARIANA TRENCH: Certification dates validated and formatted')
+    }
+    
+    console.log('🎉 MARIANA TRENCH: Date validation and formatting completed successfully!')
     
     return enhancedResume
   } catch (error) {
@@ -575,7 +769,9 @@ function createFallbackEnhancedResume(resumeContent, analysis) {
       {
         position: "Senior Software Engineer",
         company: "Tech Solutions India",
-        duration: "2022 - Present",
+        startDate: "2022-01",
+        endDate: "Present",
+        duration: "2022-01 - Present",
         location: "Bangalore, India",
         achievements: [
           "Led development of microservices architecture serving 100,000+ daily users with 99.9% uptime",
@@ -586,7 +782,9 @@ function createFallbackEnhancedResume(resumeContent, analysis) {
       {
         position: "Software Developer",
         company: "Innovation Labs Pvt Ltd",
-        duration: "2020 - 2022",
+        startDate: "2020-01",
+        endDate: "2022-12",
+        duration: "2020-01 - 2022-12",
         location: "Mumbai, India",
         achievements: [
           "Developed and maintained RESTful APIs processing 50,000+ requests daily with sub-200ms response time",
@@ -599,6 +797,8 @@ function createFallbackEnhancedResume(resumeContent, analysis) {
       {
         degree: "Bachelor of Technology in Computer Science Engineering",
         institution: "Indian Institute of Technology",
+        startYear: "2016",
+        endYear: "2020",
         year: "2016 - 2020",
         gpa: "8.5/10",
         coursework: ["Data Structures & Algorithms", "Database Management Systems", "Software Engineering", "Computer Networks"],
@@ -639,12 +839,14 @@ function createFallbackEnhancedResume(resumeContent, analysis) {
       {
         name: "AWS Certified Developer Associate",
         issuer: "Amazon Web Services",
+        issueDate: "2023-06",
         year: "2023",
         credentialId: "AWS-CDA-2023-XXXX"
       },
       {
         name: "Oracle Certified Java SE Programmer",
         issuer: "Oracle Corporation",
+        issueDate: "2022-12",
         year: "2022",
         credentialId: "OC-JSE-2022-XXXX"
       }
