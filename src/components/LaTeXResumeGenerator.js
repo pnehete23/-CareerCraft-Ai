@@ -324,6 +324,9 @@ export default function LaTeXResumeGenerator({ userData, onClose, isOpen = true 
     const personal = data.personalInfo || {}
     const skills = data.skills || {}
     
+    // MARIANA TRENCH: Handle both name formats for compatibility
+    const fullName = personal.fullName || personal.name || 'Your Name'
+    
     return `\\documentclass[11pt,a4paper,sans]{moderncv}
 
 % Modern CV theme and style
@@ -334,7 +337,7 @@ export default function LaTeXResumeGenerator({ userData, onClose, isOpen = true 
 \\usepackage{xcolor}
 
 % Personal information
-\\name{${personal.fullName || 'Your Name'}}{} 
+\\name{${fullName}}{} 
 \\title{${analysis?.role === 'software' ? 'Software Engineer' : 
         analysis?.role === 'data' ? 'Data Scientist' :
         analysis?.role === 'product' ? 'Product Manager' :
@@ -398,6 +401,9 @@ ${section.items.map(item => `\\cvitem{}{${item}}`).join('\n')}
   const generateClassicTemplate = (data, analysis) => {
     const personal = data.personalInfo || {}
     
+    // MARIANA TRENCH: Handle both name formats for compatibility
+    const fullName = personal.fullName || personal.name || 'Your Name'
+    
     return `\\documentclass[11pt,letterpaper]{article}
 \\usepackage[letterpaper,margin=0.75in]{geometry}
 \\usepackage{mdwlist}
@@ -416,7 +422,7 @@ ${section.items.map(item => `\\cvitem{}{${item}}`).join('\n')}
 
 % Name and contact information
 \\begin{center}
-{\\Huge \\scshape ${personal.fullName || 'Your Name'}}\\\\
+{\\Huge \\scshape ${fullName}}\\\\
 \\vspace{3pt}
 ${personal.location || 'Your Location'} $\\cdot$ ${personal.phone || '+1-XXX-XXX-XXXX'} $\\cdot$ ${personal.email || 'email@example.com'}\\\\
 ${personal.linkedin ? `LinkedIn: ${personal.linkedin} $\\cdot$ ` : ''}${personal.github ? `GitHub: ${personal.github}` : ''}

@@ -506,9 +506,16 @@ export default function Hero() {
           setIsUpskillLoading(false)
         }}
         onResumeUploaded={(data) => {
-          console.log('Resume data from upskill modal:', data)
+          console.log('✅ MARIANA TRENCH: Resume data from upskill modal:', data)
+          
+          // CRITICAL FIX: Store the enhanced resume data for LaTeX generation
+          setResumeData(data)
+          localStorage.setItem('resumeData', JSON.stringify(data))
+          
           setIsUpskillModalOpen(false)
           setIsUpskillLoading(false)
+          
+          toast.success('Enhanced resume data saved! Ready for LaTeX generation.')
         }}
       />
 

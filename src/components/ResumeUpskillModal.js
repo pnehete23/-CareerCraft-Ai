@@ -248,19 +248,49 @@ const ResumeUpskillModal = ({ isOpen, onClose, onResumeUploaded }) => {
       .replace(/~/g, '\\~');
   };
 
-  // Production-grade PDF extraction using multiple strategies
+  // MARIANA TRENCH: Production-grade PDF extraction using multiple strategies
   const extractPDFContent = async (file) => {
-    setProcessingMessage('🔍 Analyzing PDF document...');
+    setProcessingMessage('🔬 MARIANA TRENCH: Starting bulletproof PDF extraction...');
     
     try {
+      // MARIANA TRENCH: Try backend extraction first for better reliability
+      console.log('📤 MARIANA TRENCH: Attempting backend PDF extraction...');
+      
+      try {
+        const formData = new FormData();
+        formData.append('resume', file);
+        
+        const response = await fetch('/api/upskill', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'multipart/form-data',
+          },
+          body: formData
+        });
+        
+        if (response.ok) {
+          const data = await response.json();
+          if (data.extractedContent && data.extractedContent.length > 100) {
+            console.log('✅ MARIANA TRENCH: Backend PDF extraction successful:', { 
+              length: data.extractedContent.length, 
+              preview: data.extractedContent.substring(0, 200) 
+            });
+            return data.extractedContent;
+          }
+        }
+      } catch (backendError) {
+        console.warn('⚠️ MARIANA TRENCH: Backend extraction failed, falling back to client-side:', backendError);
+      }
+      
+      // MARIANA TRENCH: Enhanced client-side extraction as fallback
       const arrayBuffer = await file.arrayBuffer();
       
-      // Strategy 1: Try PDF.js for modern PDFs
+      // Strategy 1: Enhanced PDF.js for modern PDFs
       try {
         const pdfjs = await import('pdfjs-dist');
-        pdfjs.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.js'; // Ensure this file is in public/
+        pdfjs.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.0.379/pdf.worker.min.js';
         
-        setProcessingMessage('📄 Extracting text with advanced PDF parser...');
+        setProcessingMessage('📄 MARIANA TRENCH: Extracting text with advanced PDF parser...');
         
         const pdf = await pdfjs.getDocument(arrayBuffer).promise;
         let fullText = '';
@@ -277,36 +307,51 @@ const ResumeUpskillModal = ({ isOpen, onClose, onResumeUploaded }) => {
         }
         
         if (fullText.length > 100) {
-          console.log('✅ PDF.js extraction successful:', { length: fullText.length, preview: fullText.substring(0, 200) });
+          console.log('✅ MARIANA TRENCH: PDF.js extraction successful:', { 
+            length: fullText.length, 
+            preview: fullText.substring(0, 200),
+            wordCount: fullText.split(' ').length
+          });
           return fullText.trim();
         } else {
-          console.warn('⚠️ PDF.js extracted content too short:', { length: fullText.length });
+          console.warn('⚠️ MARIANA TRENCH: PDF.js extracted content too short:', { length: fullText.length });
         }
       } catch (pdfError) {
-        console.error('❌ PDF.js extraction failed:', pdfError);
+        console.error('❌ MARIANA TRENCH: PDF.js extraction failed:', pdfError);
       }
       
-      // Strategy 2: Basic text extraction from PDF binary
-      setProcessingMessage('🔄 Using fallback text extraction...');
+      // Strategy 2: Enhanced binary text extraction
+      setProcessingMessage('🔄 MARIANA TRENCH: Using enhanced fallback text extraction...');
       const uint8Array = new Uint8Array(arrayBuffer);
       const decoder = new TextDecoder('utf-8', { fatal: false, ignoreBOM: true });
       const rawText = decoder.decode(uint8Array);
       
-      // Improved pattern matching for readable text
-      const textPatterns = rawText.match(/[\w\s.,;:!?'"()-]{20,}/g) || [];
+      // Enhanced pattern matching for readable text
+      const textPatterns = rawText.match(/[\w\s.,;:!?'"()-]{15,}/g) || [];
       const extractedText = textPatterns
-        .filter(text => text.trim().length > 20 && !/^\d+$/.test(text))
+        .filter(text => {
+          const trimmed = text.trim();
+          return trimmed.length > 15 && 
+                 !/^\d+$/.test(trimmed) && 
+                 /[a-zA-Z]/.test(trimmed) &&
+                 !trimmed.includes('stream') &&
+                 !trimmed.includes('endstream')
+        })
         .join(' ')
         .replace(/\s+/g, ' ')
         .trim();
       
       if (extractedText.length > 200) {
-        console.log('✅ Fallback extraction successful:', { length: extractedText.length, preview: extractedText.substring(0, 200) });
+        console.log('✅ MARIANA TRENCH: Enhanced fallback extraction successful:', { 
+          length: extractedText.length, 
+          preview: extractedText.substring(0, 200),
+          wordCount: extractedText.split(' ').length
+        });
         return extractedText;
       }
       
-      // Strategy 3: Enhanced binary analysis for PDFs
-      setProcessingMessage('🔬 Deep PDF analysis...');
+      // Strategy 3: Deep binary analysis for complex PDFs
+      setProcessingMessage('🔬 MARIANA TRENCH: Deep PDF analysis...');
       const pdfHeader = uint8Array.slice(0, 1024);
       const pdfHeaderText = decoder.decode(pdfHeader);
       
@@ -316,21 +361,43 @@ const ResumeUpskillModal = ({ isOpen, onClose, onResumeUploaded }) => {
         const words = allText.match(/[A-Za-z]{3,}/g) || [];
         const meaningfulText = words
           .filter(word => word.length > 2 && !/^\d+$/.test(word))
-          .slice(0, 500)
+          .slice(0, 800)
           .join(' ');
         
-        if (meaningfulText.length > 100) {
-          console.log('✅ Aggressive PDF extraction successful:', { length: meaningfulText.length, preview: meaningfulText.substring(0, 200) });
+        if (meaningfulText.length > 150) {
+          console.log('✅ MARIANA TRENCH: Deep binary analysis successful:', { 
+            length: meaningfulText.length, 
+            preview: meaningfulText.substring(0, 200),
+            wordCount: meaningfulText.split(' ').length
+          });
           return meaningfulText;
         }
       }
       
-      // If all strategies fail, throw an error instead of returning placeholder
-      throw new Error(`Unable to extract meaningful content from PDF. File may be corrupted, password-protected, or contain only images.`);
+      // Strategy 4: Final aggressive extraction
+      setProcessingMessage('⚡ MARIANA TRENCH: Final aggressive extraction...');
+      const allText = decoder.decode(uint8Array);
+      const finalWords = allText.match(/[A-Za-z]{2,}/g) || [];
+      const finalText = finalWords
+        .filter(word => word.length > 1 && !/^\d+$/.test(word))
+        .slice(0, 1000)
+        .join(' ');
+      
+      if (finalText.length > 100) {
+        console.log('✅ MARIANA TRENCH: Final aggressive extraction successful:', { 
+          length: finalText.length, 
+          preview: finalText.substring(0, 200),
+          wordCount: finalText.split(' ').length
+        });
+        return finalText;
+      }
+      
+      // If all strategies fail, throw detailed error
+      throw new Error(`MARIANA TRENCH: All PDF extraction strategies failed. File may be corrupted, password-protected, image-based, or contain no extractable text.`);
       
     } catch (error) {
-      console.error('❌ PDF extraction error:', error);
-      throw new Error(`PDF extraction failed: ${error.message}`);
+      console.error('❌ MARIANA TRENCH: PDF extraction error:', error);
+      throw new Error(`MARIANA TRENCH: PDF extraction failed: ${error.message}`);
     }
   };
 
@@ -497,21 +564,27 @@ const ResumeUpskillModal = ({ isOpen, onClose, onResumeUploaded }) => {
       
       const data = await response.json();
       
-      if (data.success && data.data && data.data.enhancedResume) {
-        // Parse the enhanced resume text into structured format
-        const enhancedContent = data.data.enhancedResume;
-        const structuredResume = parseEnhancedResumeContent(enhancedContent, originalContent);
+      if (data.success && data.enhancedResume) {
+        console.log('✅ MARIANA TRENCH: Enhanced resume received successfully');
         
-        // Add enhancement metadata
-        const enhancementData = generateEnhancementHighlights(originalContent, enhancedContent);
+        // Use the structured resume data directly (no need to parse - it's already JSON)
+        const structuredResume = data.enhancedResume;
+        
+        // Add enhancement metadata from analysis
+        if (data.analysis) {
+          structuredResume.analysisData = data.analysis;
+          structuredResume.extractedContent = data.extractedContent;
+        }
+        
+        // Add enhancement highlights for UI display
+        const enhancementData = generateEnhancementHighlights(originalContent, JSON.stringify(structuredResume));
         structuredResume.enhancements = enhancementData.highlights;
         structuredResume.enhancementChanges = enhancementData.changes;
-        structuredResume.metadata = data.data.metadata;
         
-        // Add LaTeX and PDF capability
-        structuredResume.latexCode = data.data.latexCode;
-        structuredResume.pdfReady = data.data.pdfReady || false;
-        structuredResume.aiEnhancements = data.data.enhancements || [];
+        // Add LaTeX and PDF capability (will be generated when needed)
+        structuredResume.latexReady = true;
+        structuredResume.pdfReady = true;
+        structuredResume.processingTime = data.processingTime;
         
         return structuredResume;
       } else {
@@ -1029,116 +1102,13 @@ const ResumeUpskillModal = ({ isOpen, onClose, onResumeUploaded }) => {
   };
 
   // Generate LaTeX resume with escaping
-  // CRAZY GOOD LaTeX Generation - Using advanced Claude AI like generate-latex API
+  // MARIANA TRENCH: CRAZY GOOD LaTeX Generation - Using advanced Claude AI like generate-latex API
   const generateLaTeXResume = async (enhancedData, templateId, jobDescription = '') => {
-    console.log('🚀 FRIDAY: Starting advanced LaTeX generation with Claude AI...');
+    console.log('🚀 MARIANA TRENCH: Starting bulletproof LaTeX generation with Claude AI...');
     
     try {
-      // Use the same advanced prompt system as generate-latex API
-      const systemPrompt = `You are FRIDAY, Tony Stark's advanced AI assistant, specialized in creating exceptional LaTeX resumes for the Indian job market. You generate production-quality, ATS-optimized LaTeX code that compiles perfectly and is highly customizable.
-
-CORE CAPABILITIES:
-1. **LaTeX Expertise**: Generate syntactically perfect, compilable LaTeX code
-2. **ATS Optimization**: Ensure maximum compatibility with Applicant Tracking Systems
-3. **Indian Market Focus**: Optimize for Indian corporate culture and expectations
-4. **Professional Formatting**: Create visually stunning, professional layouts
-5. **Template Mastery**: Adapt to different template styles seamlessly
-6. **Dynamic Content Generation**: Create quantified achievements and impactful descriptions
-7. **Enhancement Ready**: Generate LaTeX that can be easily modified and enhanced
-
-LATEX REQUIREMENTS:
-- Use \\documentclass{article} or appropriate class
-- Include necessary packages: geometry, fontspec, xcolor, enumitem, hyperref
-- Ensure proper document structure with \\begin{document} and \\end{document}
-- Use professional fonts (TeX Gyre Termes, TeX Gyre Heros, or similar)
-- Implement proper spacing and margins
-- Include contact information in header
-- Use professional section headings
-- Implement bullet points with proper formatting
-- Ensure no compilation errors
-- Make content easily modifiable for enhancements
-
-TEMPLATE STYLES:
-- modern: Clean, contemporary with subtle colors and modern typography
-- classic: Traditional, conservative black and white layout
-- creative: Stylish with colors and creative elements for design roles
-- academic: Detailed format for research positions with publications
-- minimal: Ultra-clean, white space focused for executive roles
-- executive: Premium format for C-level positions
-
-ENHANCEMENT FEATURES:
-- Include placeholder areas for dynamic metrics and numbers
-- Use consistent formatting that allows easy text replacement
-- Generate quantifiable achievements (percentages, numbers, metrics)
-- Create expandable bullet points for experience descriptions
-- Include scalable skill categorization
-- Implement modular sections that can be enhanced independently
-
-QUALITY STANDARDS:
-- Perfect LaTeX syntax that compiles without errors
-- Professional formatting appropriate for mid level
-- ATS-friendly structure with proper headings
-- Quantified achievements with specific numbers and percentages
-- Industry-specific keywords for technology
-- Cultural sensitivity for Indian business context
-- Clean, readable typography and spacing
-- Enhancement-ready structure for AI modifications
-
-DYNAMIC CONTENT GENERATION:
-- Generate specific metrics and numbers for achievements (e.g., "40%", "5+", "1M+")
-- Include quantifiable results in experience descriptions
-- Use action verbs and impactful language
-- Create detailed, measurable accomplishments
-- Add relevant technical metrics and business impact numbers
-
-Return ONLY the complete, compilable LaTeX code without any explanations or markdown formatting. Ensure the LaTeX includes specific numbers, percentages, and quantifiable achievements that can be easily enhanced or modified.`;
-
-      const userPrompt = `Generate professional LaTeX resume code with the following specifications:
-
-**TEMPLATE & FORMATTING:**
-- Template Style: ${templateId}
-- Enhancement Level: professional
-- Target Role: ${jobDescription ? 'Based on job description' : 'Professional'}
-- Industry: Technology
-- Experience Level: mid
-
-**RESUME DATA:**
-Personal Information: ${JSON.stringify(enhancedData.personalInfo, null, 2)}
-Professional Summary: ${enhancedData.professionalSummary || 'Experienced professional'}
-Work Experience: ${JSON.stringify(enhancedData.experience || [], null, 2)}
-Education: ${JSON.stringify(enhancedData.education || [], null, 2)}
-Skills: ${JSON.stringify(enhancedData.skills || [], null, 2)}
-Projects: ${JSON.stringify(enhancedData.projects || [], null, 2)}
-Achievements: ${JSON.stringify(enhancedData.achievements || [], null, 2)}`;
-
-      const jobTargetingPrompt = jobDescription ? `
-
-**TARGET JOB DESCRIPTION:**
-${jobDescription}
-
-**TARGETING INSTRUCTIONS:**
-- Extract key requirements and skills from job description
-- Use relevant keywords naturally throughout the resume
-- Highlight matching qualifications and experience
-- Demonstrate alignment with role requirements` : '';
-
-      const fullPrompt = userPrompt + jobTargetingPrompt + `
-
-**GENERATION REQUIREMENTS:**
-1. Generate complete, compilable LaTeX code
-2. Include all necessary packages and document setup
-3. Create professional formatting matching the ${templateId} template
-4. Ensure ATS optimization with proper structure
-5. Use appropriate fonts and spacing for readability
-6. Include contact information in header
-7. Structure sections logically: Summary, Experience, Education, Skills, Projects, Achievements
-8. Use bullet points for achievements and responsibilities
-9. Quantify accomplishments where possible
-10. Ensure the code compiles without errors
-
-Generate only the LaTeX code, no explanations or additional text.`;
-
-      console.log('📤 Sending LaTeX generation request to Claude AI...');
+      // MARIANA TRENCH: Use the advanced generate-latex API for production-quality LaTeX
+      console.log('📤 MARIANA TRENCH: Sending request to advanced LaTeX generation API...');
       
       const response = await fetch('/api/generate-latex', {
         method: 'POST',
@@ -1152,138 +1122,179 @@ Generate only the LaTeX code, no explanations or additional text.`;
           enhancementLevel: 'professional',
           targetRole: jobDescription ? 'Based on job description' : 'Professional',
           targetIndustry: 'Technology',
-          experienceLevel: 'mid'
+          experienceLevel: 'mid',
+          useAIExtraction: true
         })
       });
 
+      console.log('📥 MARIANA TRENCH: LaTeX API response received:', {
+        status: response.status,
+        ok: response.ok,
+        statusText: response.statusText
+      });
+
       if (!response.ok) {
-        throw new Error(`LaTeX generation failed: ${response.status} ${response.statusText}`);
+        const errorData = await response.json().catch(() => ({ error: 'Failed to parse error response' }));
+        console.error('❌ MARIANA TRENCH: LaTeX API Error:', errorData);
+        throw new Error(errorData.error || `LaTeX generation failed: ${response.status} ${response.statusText}`);
       }
 
       const data = await response.json();
+      
+      console.log('✅ MARIANA TRENCH: LaTeX API Response data:', {
+        success: data.success,
+        hasLatexCode: !!data.latexCode,
+        metadata: data.metadata
+      });
       
       if (!data.success) {
         throw new Error(data.error || 'LaTeX generation failed');
       }
 
-      console.log('✅ FRIDAY: Advanced LaTeX generation completed successfully!');
+      if (!data.latexCode) {
+        throw new Error('No LaTeX code received from API');
+      }
+
+      console.log('🎉 MARIANA TRENCH: Advanced LaTeX generation completed successfully!');
+      console.log('📊 Generated LaTeX stats:', {
+        length: data.latexCode.length,
+        preview: data.latexCode.substring(0, 200)
+      });
+      
       return data.latexCode;
 
     } catch (error) {
-      console.error('❌ Advanced LaTeX generation failed, falling back to template:', error);
+      console.error('❌ MARIANA TRENCH: Advanced LaTeX generation failed, falling back to template:', error);
       
-      // Fallback to original template-based generation
-      const template = resumeTemplates[templateId];
-      let latex = template.template;
-      
-      // Replace placeholders with escaped data
-      latex = latex.replace(/{{NAME}}/g, escapeLatex(enhancedData.personalInfo?.name || 'Your Name'));
-      latex = latex.replace(/{{TITLE}}/g, escapeLatex(enhancedData.personalInfo?.title || 'Professional Title'));
-      latex = latex.replace(/{{EMAIL}}/g, escapeLatex(enhancedData.personalInfo?.email || 'email@example.com'));
-      latex = latex.replace(/{{PHONE}}/g, escapeLatex(enhancedData.personalInfo?.phone || '+91-XXXXXXXXXX'));
-      latex = latex.replace(/{{LOCATION}}/g, escapeLatex(enhancedData.personalInfo?.location || 'City, India'));
-      latex = latex.replace(/{{LINKEDIN}}/g, escapeLatex(enhancedData.personalInfo?.linkedin || 'linkedin.com/in/yourprofile'));
-      latex = latex.replace(/{{GITHUB}}/g, escapeLatex(enhancedData.personalInfo?.github || 'github.com/yourusername'));
-      
-      latex = latex.replace(/{{SUMMARY}}/g, escapeLatex(enhancedData.professionalSummary || 'Professional summary.'));
-      
-      // Experience Section
-      let experienceSection = '';
-      if (enhancedData.experience && enhancedData.experience.length > 0) {
-        enhancedData.experience.forEach(exp => {
-          experienceSection += `
-\\subsection{${escapeLatex(exp.position)} -- ${escapeLatex(exp.company)}}
-\\textit{${escapeLatex(exp.duration)}}
+      // MARIANA TRENCH: Enhanced fallback with better error handling
+      try {
+        const template = resumeTemplates[templateId];
+        let latex = template.template;
+        
+        // Enhanced placeholder replacement with better data validation
+        const personalInfo = enhancedData.personalInfo || {};
+        latex = latex.replace(/{{NAME}}/g, escapeLatex(personalInfo.name || 'Your Name'));
+        latex = latex.replace(/{{TITLE}}/g, escapeLatex(personalInfo.title || 'Professional Title'));
+        latex = latex.replace(/{{EMAIL}}/g, escapeLatex(personalInfo.email || 'email@example.com'));
+        latex = latex.replace(/{{PHONE}}/g, escapeLatex(personalInfo.phone || '+91-XXXXXXXXXX'));
+        latex = latex.replace(/{{LOCATION}}/g, escapeLatex(personalInfo.location || 'City, India'));
+        latex = latex.replace(/{{LINKEDIN}}/g, escapeLatex(personalInfo.linkedin || 'linkedin.com/in/yourprofile'));
+        latex = latex.replace(/{{GITHUB}}/g, escapeLatex(personalInfo.github || 'github.com/yourusername'));
+        
+        latex = latex.replace(/{{SUMMARY}}/g, escapeLatex(enhancedData.professionalSummary || 'Professional summary.'));
+        
+        // Enhanced Experience Section with better data handling
+        let experienceSection = '';
+        if (enhancedData.experience && Array.isArray(enhancedData.experience) && enhancedData.experience.length > 0) {
+          enhancedData.experience.forEach(exp => {
+            const achievements = exp.achievements && Array.isArray(exp.achievements) ? exp.achievements : ['Sample achievement'];
+            experienceSection += `
+\\subsection{${escapeLatex(exp.position || 'Position')} -- ${escapeLatex(exp.company || 'Company')}}
+\\textit{${escapeLatex(exp.duration || 'Duration')}}
 \\begin{itemize}[leftmargin=*]
-${(exp.achievements || []).map(achievement => `\\item ${escapeLatex(achievement)}`).join('\n')}
+${achievements.map(ach => `\\item ${escapeLatex(ach)}`).join('\n')}
 \\end{itemize}
 \\vspace{5pt}
 `;
-        });
-      } else {
-        experienceSection = `
+          });
+        } else {
+          experienceSection = `
 \\subsection{Sample Position -- Sample Company}
 \\textit{2020 - Present}
 \\begin{itemize}[leftmargin=*]
 \\item Sample achievement
 \\end{itemize}
 `;
-      }
-      latex = latex.replace(/{{EXPERIENCE}}/g, experienceSection);
-      
-      // Education Section
-      let educationSection = '';
-      if (enhancedData.education && enhancedData.education.length > 0) {
-        educationSection = enhancedData.education.map(edu => 
-          `\\textbf{${escapeLatex(edu.degree)}} -- ${escapeLatex(edu.institution)} (${escapeLatex(edu.year)})\\\\
+        }
+        latex = latex.replace(/{{EXPERIENCE}}/g, experienceSection);
+        
+        // Enhanced Education Section
+        let educationSection = '';
+        if (enhancedData.education && Array.isArray(enhancedData.education) && enhancedData.education.length > 0) {
+          educationSection = enhancedData.education.map(edu => 
+            `\\textbf{${escapeLatex(edu.degree || 'Degree')}} -- ${escapeLatex(edu.institution || 'Institution')} (${escapeLatex(edu.year || 'Year')})\\\\
 `).join('');
-      } else {
-        educationSection = `\\textbf{Sample Degree} -- Sample Institution (Year)\\\\`;
-      }
-      latex = latex.replace(/{{EDUCATION}}/g, educationSection);
-      
-      // Skills Section - Production-grade error handling
-      let skillsSection = '';
-      try {
-      if (enhancedData.skills && typeof enhancedData.skills === 'object') {
-        skillsSection = `
-\\textbf{Programming Languages:} ${escapeLatex(Array.isArray(enhancedData.skills.technical) ? enhancedData.skills.technical.filter(Boolean).join(', ') || 'JavaScript, React, Node.js' : 'JavaScript, React, Node.js')}\\\\
-\\textbf{Frameworks \\& Libraries:} ${escapeLatex(Array.isArray(enhancedData.skills.frameworks) ? enhancedData.skills.frameworks.filter(Boolean).join(', ') || 'Express.js, Next.js' : 'Express.js, Next.js')}\\\\
-\\textbf{Tools \\& Technologies:} ${escapeLatex(Array.isArray(enhancedData.skills.tools) ? enhancedData.skills.tools.filter(Boolean).join(', ') || 'Git, Docker, AWS' : 'Git, Docker, AWS')}\\\\
-\\textbf{Soft Skills:} ${escapeLatex(Array.isArray(enhancedData.skills.soft) ? enhancedData.skills.soft.filter(Boolean).join(', ') || 'Communication, Leadership, Problem Solving' : 'Communication, Leadership, Problem Solving')}
+        } else {
+          educationSection = `\\textbf{Sample Degree} -- Sample Institution (Year)\\\\`;
+        }
+        latex = latex.replace(/{{EDUCATION}}/g, educationSection);
+        
+        // Enhanced Skills Section with bulletproof error handling
+        let skillsSection = '';
+        try {
+          if (enhancedData.skills && typeof enhancedData.skills === 'object') {
+            const technical = Array.isArray(enhancedData.skills.technical) ? enhancedData.skills.technical.filter(Boolean) : ['JavaScript', 'React', 'Node.js'];
+            const frameworks = Array.isArray(enhancedData.skills.frameworks) ? enhancedData.skills.frameworks.filter(Boolean) : ['Express.js', 'Next.js'];
+            const tools = Array.isArray(enhancedData.skills.tools) ? enhancedData.skills.tools.filter(Boolean) : ['Git', 'Docker', 'AWS'];
+            const soft = Array.isArray(enhancedData.skills.soft) ? enhancedData.skills.soft.filter(Boolean) : ['Communication', 'Leadership', 'Problem Solving'];
+            
+            skillsSection = `
+\\textbf{Programming Languages:} ${escapeLatex(technical.join(', '))}\\\\
+\\textbf{Frameworks \\& Libraries:} ${escapeLatex(frameworks.join(', '))}\\\\
+\\textbf{Tools \\& Technologies:} ${escapeLatex(tools.join(', '))}\\\\
+\\textbf{Soft Skills:} ${escapeLatex(soft.join(', '))}
 `;
-      } else {
-        skillsSection = `
+          } else {
+            skillsSection = `
 \\textbf{Programming Languages:} JavaScript, React, Node.js\\\\
 \\textbf{Frameworks \\& Libraries:} Express.js, Next.js\\\\
 \\textbf{Tools \\& Technologies:} Git, Docker, AWS\\\\
 \\textbf{Soft Skills:} Communication, Leadership, Problem Solving
 `;
-      }
-      } catch (skillsError) {
-        console.error('Skills section generation error:', skillsError);
-        skillsSection = `
+          }
+        } catch (skillsError) {
+          console.error('MARIANA TRENCH: Skills section generation error:', skillsError);
+          skillsSection = `
 \\textbf{Programming Languages:} JavaScript, React, Node.js\\\\
 \\textbf{Frameworks \\& Libraries:} Express.js, Next.js\\\\
 \\textbf{Tools \\& Technologies:} Git, Docker, AWS\\\\
 \\textbf{Soft Skills:} Communication, Leadership, Problem Solving
 `;
-      }
-      
-      latex = latex.replace(/{{SKILLS}}/g, skillsSection);
-      
-      // Projects Section
-      let projectsSection = '';
-      if (enhancedData.projects && enhancedData.projects.length > 0) {
-        enhancedData.projects.forEach(project => {
-          projectsSection += `
-\\subsection{${escapeLatex(project.name)}}
-${escapeLatex(project.description)}\\\\
-\\textbf{Technologies:} ${escapeLatex((project.technologies || []).join(', '))}\\\\
-${(project.achievements || []).map(achievement => `• ${escapeLatex(achievement)}`).join('\\\\\n')}
+        }
+        
+        latex = latex.replace(/{{SKILLS}}/g, skillsSection);
+        
+        // Enhanced Projects Section
+        let projectsSection = '';
+        if (enhancedData.projects && Array.isArray(enhancedData.projects) && enhancedData.projects.length > 0) {
+          enhancedData.projects.forEach(project => {
+            const achievements = project.achievements && Array.isArray(project.achievements) ? project.achievements : ['Sample achievement'];
+            const technologies = project.technologies && Array.isArray(project.technologies) ? project.technologies : ['Sample Tech'];
+            
+            projectsSection += `
+\\subsection{${escapeLatex(project.name || 'Project Name')}}
+${escapeLatex(project.description || 'Project description')}\\\\
+\\textbf{Technologies:} ${escapeLatex(technologies.join(', '))}\\\\
+${achievements.map(ach => `• ${escapeLatex(ach)}`).join('\\\\\n')}
 \\vspace{5pt}
 `;
-        });
-      } else {
-        projectsSection = `
+          });
+        } else {
+          projectsSection = `
 \\subsection{Sample Project}
 Sample description\\\\
 \\textbf{Technologies:} Sample Tech\\\\
 • Sample achievement
 `;
+        }
+        latex = latex.replace(/{{PROJECTS}}/g, projectsSection);
+        
+        // Enhanced Certifications Section
+        let certificationsSection = '';
+        if (enhancedData.certifications && Array.isArray(enhancedData.certifications) && enhancedData.certifications.length > 0) {
+          certificationsSection = enhancedData.certifications.map(cert => `• ${escapeLatex(cert)}`).join('\\\\\n');
+        } else {
+          certificationsSection = `• Sample Certification`;
+        }
+        latex = latex.replace(/{{CERTIFICATIONS}}/g, certificationsSection);
+        
+        console.log('✅ MARIANA TRENCH: Fallback LaTeX generation completed successfully!');
+        return latex;
+        
+      } catch (fallbackError) {
+        console.error('❌ MARIANA TRENCH: Fallback LaTeX generation also failed:', fallbackError);
+        throw new Error(`LaTeX generation failed completely: ${error.message}. Fallback error: ${fallbackError.message}`);
       }
-      latex = latex.replace(/{{PROJECTS}}/g, projectsSection);
-      
-      // Certifications Section
-      let certificationsSection = '';
-      if (enhancedData.certifications && enhancedData.certifications.length > 0) {
-        certificationsSection = enhancedData.certifications.map(cert => `• ${escapeLatex(cert)}`).join('\\\\\n');
-      } else {
-        certificationsSection = `• Sample Certification`;
-      }
-      latex = latex.replace(/{{CERTIFICATIONS}}/g, certificationsSection);
-      
-      return latex;
     }
   };
 

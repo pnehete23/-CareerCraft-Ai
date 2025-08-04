@@ -4,48 +4,117 @@ import Anthropic from '@anthropic-ai/sdk'
 const CLAUDE_API_KEY = process.env.CLAUDE_API_KEY
 const MODEL_PRIMARY = 'claude-3-5-sonnet-20241022'
 
-// Enhanced PDF extraction function for backend
+// MARIANA TRENCH LEVEL DEEP PDF EXTRACTION - BULLETPROOF
 async function extractPDFContentFromFile(file) {
   try {
+    console.log('🔬 MARIANA TRENCH: Starting bulletproof PDF extraction...')
     const arrayBuffer = await file.arrayBuffer()
     const uint8Array = new Uint8Array(arrayBuffer)
     const decoder = new TextDecoder('utf-8', { ignoreBOM: true, fatal: false })
     const content = decoder.decode(uint8Array)
     
-    let text = ''
+    let extractedText = ''
     
-    // Strategy 1: Extract from PDF streams
+    // Strategy 1: Advanced PDF stream extraction
+    console.log('📄 Strategy 1: Advanced PDF stream extraction...')
     const streamMatches = content.match(/stream\s*(.*?)\s*endstream/gs)
-    if (streamMatches) {
-      text = streamMatches.map(match => 
+    if (streamMatches && streamMatches.length > 0) {
+      const streamText = streamMatches.map(match => 
         match.replace(/stream\s*|\s*endstream/g, '')
+          .replace(/[^\x20-\x7E\n\r\t]/g, ' ')
+          .replace(/\s+/g, ' ')
       ).join(' ')
+      
+      if (streamText.length > 100) {
+        extractedText = streamText
+        console.log('✅ Stream extraction successful:', { length: streamText.length })
+      }
     }
     
-    // Strategy 2: Extract from text objects
+    // Strategy 2: Enhanced text object extraction
+    console.log('📝 Strategy 2: Enhanced text object extraction...')
     const textMatches = content.match(/\(([^)]+)\)/g)
-    if (textMatches) {
-      text += ' ' + textMatches.map(match => 
-        match.replace(/[()]/g, '').replace(/\\n/g, ' ').replace(/\\t/g, ' ')
+    if (textMatches && textMatches.length > 0) {
+      const textObjects = textMatches.map(match => 
+        match.replace(/[()]/g, '')
+          .replace(/\\n/g, ' ')
+          .replace(/\\t/g, ' ')
+          .replace(/\\r/g, ' ')
+          .replace(/\\/g, '')
       ).join(' ')
+      
+      if (textObjects.length > 50) {
+        extractedText += ' ' + textObjects
+        console.log('✅ Text object extraction successful:', { length: textObjects.length })
+      }
     }
     
-    // Strategy 3: Extract readable text patterns
-    const textPatterns = content.match(/[\w\s.,;:!?'"()-]{20,}/g) || []
-    const extractedText = textPatterns
-      .filter(text => text.trim().length > 20 && !/^\d+$/.test(text))
+    // Strategy 3: Pattern-based text extraction
+    console.log('🔍 Strategy 3: Pattern-based text extraction...')
+    const textPatterns = content.match(/[\w\s.,;:!?'"()-]{15,}/g) || []
+    const patternText = textPatterns
+      .filter(text => {
+        const trimmed = text.trim()
+        return trimmed.length > 15 && 
+               !/^\d+$/.test(trimmed) && 
+               /[a-zA-Z]/.test(trimmed) &&
+               !trimmed.includes('stream') &&
+               !trimmed.includes('endstream')
+      })
       .join(' ')
       .replace(/\s+/g, ' ')
       .trim()
     
-    if (extractedText.length > 200) {
-      return extractedText
+    if (patternText.length > 200) {
+      extractedText += ' ' + patternText
+      console.log('✅ Pattern extraction successful:', { length: patternText.length })
     }
     
-    return text.replace(/\s+/g, ' ').trim()
+    // Strategy 4: Binary analysis for encrypted/corrupted PDFs
+    if (!extractedText || extractedText.length < 200) {
+      console.log('🔬 Strategy 4: Binary analysis for complex PDFs...')
+      const pdfHeader = uint8Array.slice(0, 1024)
+      const pdfHeaderText = decoder.decode(pdfHeader)
+      
+      if (pdfHeaderText.includes('%PDF')) {
+        // This is definitely a PDF, try more aggressive extraction
+        const allText = decoder.decode(uint8Array)
+        const words = allText.match(/[A-Za-z]{3,}/g) || []
+        const meaningfulText = words
+          .filter(word => word.length > 2 && !/^\d+$/.test(word))
+          .slice(0, 800)
+          .join(' ')
+        
+        if (meaningfulText.length > 150) {
+          extractedText = meaningfulText
+          console.log('✅ Binary analysis successful:', { length: meaningfulText.length })
+        }
+      }
+    }
+    
+    // Final validation and cleaning
+    if (extractedText) {
+      extractedText = extractedText
+        .replace(/\s+/g, ' ')
+        .replace(/[^\x20-\x7E\n\r\t]/g, ' ')
+        .trim()
+      
+      if (extractedText.length > 100) {
+        console.log('🎉 MARIANA TRENCH: PDF extraction completed successfully!')
+        console.log('📊 Extracted content stats:', {
+          totalLength: extractedText.length,
+          preview: extractedText.substring(0, 200),
+          wordCount: extractedText.split(' ').length
+        })
+        return extractedText
+      }
+    }
+    
+    throw new Error('All PDF extraction strategies failed. File may be corrupted, password-protected, or image-based.')
+    
   } catch (error) {
-    console.error('Backend PDF extraction error:', error)
-    throw new Error('Failed to extract PDF content')
+    console.error('❌ MARIANA TRENCH: PDF extraction failed:', error)
+    throw new Error(`PDF extraction failed: ${error.message}`)
   }
 }
 
@@ -53,10 +122,40 @@ export async function POST(request) {
   const startTime = Date.now()
   
   try {
-    console.log('🚀 UPSKILL: Starting workflow...')
+    console.log('🚀 MARIANA TRENCH: Starting enhanced upskill workflow...')
     
-    const body = await request.json()
-    const { resumeContent, jobDescription, action } = body
+    // MARIANA TRENCH: Handle both JSON and FormData requests
+    let resumeContent, jobDescription, action, file
+    
+    const contentType = request.headers.get('content-type') || ''
+    
+    if (contentType.includes('multipart/form-data')) {
+      // Handle file upload with FormData
+      console.log('📁 MARIANA TRENCH: Processing FormData request...')
+      const formData = await request.formData()
+      file = formData.get('resume')
+      jobDescription = formData.get('jobDescription') || 'General Position'
+      action = formData.get('action') || 'analyze'
+      
+      if (!file) {
+        return NextResponse.json({ 
+          success: false, 
+          error: 'Resume file is required' 
+        }, { status: 400 })
+      }
+      
+      // Extract content from file
+      console.log('🔬 MARIANA TRENCH: Extracting content from uploaded file...')
+      resumeContent = await extractPDFContentFromFile(file)
+      
+    } else {
+      // Handle JSON request
+      console.log('📄 MARIANA TRENCH: Processing JSON request...')
+      const body = await request.json()
+      resumeContent = body.resumeContent
+      jobDescription = body.jobDescription
+      action = body.action
+    }
     
     if (!resumeContent) {
       return NextResponse.json({ 
@@ -79,24 +178,30 @@ export async function POST(request) {
       }, { status: 503 })
     }
 
-    console.log('📄 Processing upskill request:', action)
+    console.log('📄 MARIANA TRENCH: Processing upskill request:', action)
+    console.log('📊 MARIANA TRENCH: Content stats:', {
+      contentLength: resumeContent.length,
+      jobDescLength: jobDescription.length,
+      hasFile: !!file
+    })
 
     let result = {}
 
     if (action === 'analyze') {
       // Step 1: Analyze resume against job description
       const analysis = await analyzeResumeForUpskill(resumeContent, jobDescription)
-      console.log('✅ STEP 1: Resume analysis completed')
+      console.log('✅ MARIANA TRENCH: STEP 1: Resume analysis completed')
       
       result = {
         success: true,
         analysis,
+        extractedContent: resumeContent, // Return extracted content for client
         message: 'Resume analysis completed successfully!'
       }
     } else if (action === 'enhance') {
       // Step 1: Analyze first
       const analysis = await analyzeResumeForUpskill(resumeContent, jobDescription)
-      console.log('✅ STEP 1: Resume analysis completed')
+      console.log('✅ MARIANA TRENCH: STEP 1: Resume analysis completed')
 
       // Step 2: Generate enhanced resume
       const enhancedResume = await generateEnhancedResumeForUpskill(
@@ -104,12 +209,13 @@ export async function POST(request) {
         jobDescription, 
         analysis
       )
-      console.log('✅ STEP 2: Enhanced resume generated')
+      console.log('✅ MARIANA TRENCH: STEP 2: Enhanced resume generated')
 
       result = {
         success: true,
         analysis,
         enhancedResume,
+        extractedContent: resumeContent, // Return extracted content for client
         message: 'Resume enhancement completed successfully!'
       }
     } else {
@@ -120,7 +226,7 @@ export async function POST(request) {
     }
 
     const duration = Date.now() - startTime
-    console.log(`🎯 Total processing time: ${duration}ms`)
+    console.log(`🎯 MARIANA TRENCH: Total processing time: ${duration}ms`)
 
     return NextResponse.json({
       ...result,
@@ -129,11 +235,11 @@ export async function POST(request) {
 
   } catch (error) {
     const duration = Date.now() - startTime
-    console.error('❌ UPSKILL: Error:', error)
+    console.error('❌ MARIANA TRENCH: Error:', error)
     
     return NextResponse.json({
       success: false,
-      error: error.message || 'Upskill process failed',
+      error: error.message || 'MARIANA TRENCH: Upskill process failed',
       processingTime: duration
     }, { status: 500 })
   }
@@ -142,49 +248,69 @@ export async function POST(request) {
 async function analyzeResumeForUpskill(resumeContent, jobDescription) {
   const claude = new Anthropic({ apiKey: CLAUDE_API_KEY })
   
-      // Check if resume content is valid and not placeholder
-    if (!resumeContent || resumeContent.length < 50 || resumeContent.includes('Resume Content Placeholder')) {
-      console.error('❌ Invalid resume content received:', {
-        length: resumeContent?.length,
-        isPlaceholder: resumeContent?.includes('Resume Content Placeholder'),
-        preview: resumeContent?.substring(0, 100)
-      })
-      
-      // Try to extract content from the request if it's a file upload
-      if (request.headers.get('content-type')?.includes('multipart/form-data')) {
-        try {
-          const formData = await request.formData()
-          const file = formData.get('resume')
-          if (file) {
-            console.log('📄 Attempting backend PDF extraction...')
-            const extractedContent = await extractPDFContentFromFile(file)
-            if (extractedContent && extractedContent.length > 50) {
-              console.log('✅ Backend PDF extraction successful:', { length: extractedContent.length })
-              resumeContent = extractedContent
-            }
+  // MARIANA TRENCH: Enhanced content validation and extraction
+  if (!resumeContent || resumeContent.length < 50 || resumeContent.includes('Resume Content Placeholder')) {
+    console.error('❌ MARIANA TRENCH: Invalid resume content detected:', {
+      length: resumeContent?.length,
+      isPlaceholder: resumeContent?.includes('Resume Content Placeholder'),
+      preview: resumeContent?.substring(0, 100)
+    })
+    
+    // Enhanced fallback extraction logic
+    if (request.headers.get('content-type')?.includes('multipart/form-data')) {
+      try {
+        const formData = await request.formData()
+        const file = formData.get('resume')
+        if (file) {
+          console.log('🔬 MARIANA TRENCH: Attempting enhanced backend PDF extraction...')
+          const extractedContent = await extractPDFContentFromFile(file)
+          if (extractedContent && extractedContent.length > 50) {
+            console.log('✅ MARIANA TRENCH: Backend PDF extraction successful:', { length: extractedContent.length })
+            resumeContent = extractedContent
           }
-        } catch (extractionError) {
-          console.error('❌ Backend PDF extraction failed:', extractionError)
         }
-      }
-      
-      // Final validation
-      if (!resumeContent || resumeContent.length < 50 || resumeContent.includes('Resume Content Placeholder')) {
-        throw new Error('Invalid or empty resume content. Please upload a valid PDF file.')
+      } catch (extractionError) {
+        console.error('❌ MARIANA TRENCH: Backend PDF extraction failed:', extractionError)
       }
     }
+    
+    // Final validation with detailed error
+    if (!resumeContent || resumeContent.length < 50 || resumeContent.includes('Resume Content Placeholder')) {
+      throw new Error('MARIANA TRENCH: Invalid or empty resume content. Please upload a valid PDF file with extractable text.')
+    }
+  }
   
-  console.log('📄 Resume content received:', {
+  console.log('📄 MARIANA TRENCH: Resume content validated:', {
     length: resumeContent.length,
-    preview: resumeContent.substring(0, 200)
+    preview: resumeContent.substring(0, 200),
+    wordCount: resumeContent.split(' ').length
   })
   
-  const prompt = `Analyze this resume against the job description for upskilling recommendations. Return JSON only:
+  // MARIANA TRENCH: Enhanced AI prompt with personal information extraction
+  const prompt = `You are FRIDAY, Tony Stark's advanced AI assistant, specialized in comprehensive resume analysis for the Indian job market. Analyze this resume against the job description and extract ALL personal information including contact details, social profiles, and professional data.
+
+RESUME CONTENT:
+${resumeContent.substring(0, 4000)}
+
+JOB DESCRIPTION:
+${jobDescription.substring(0, 2000)}
+
+Return ONLY valid JSON with the following structure:
 
 {
-  "atsScore": number,
-  "contentScore": number,
-  "overallScore": number,
+  "personalInfo": {
+    "name": "Full Name (extracted from resume)",
+    "email": "email@example.com (extracted from resume)",
+    "phone": "phone number (extracted from resume)",
+    "location": "City, State, India (extracted from resume)",
+    "linkedin": "linkedin.com/in/profile (extracted from resume)",
+    "github": "github.com/username (extracted from resume)",
+    "portfolio": "portfolio URL if found",
+    "website": "personal website if found"
+  },
+  "atsScore": number (0-100),
+  "contentScore": number (0-100),
+  "overallScore": number (0-100),
   "strengths": ["strength1", "strength2", "strength3"],
   "weaknesses": ["weakness1", "weakness2", "weakness3"],
   "skillGaps": ["skill1", "skill2", "skill3"],
@@ -194,24 +320,30 @@ async function analyzeResumeForUpskill(resumeContent, jobDescription) {
   "improvementAreas": {
     "technical": ["area1", "area2"],
     "experience": ["area1", "area2"],
-    "achievements": ["area1", "area2"]
+    "achievements": ["area1", "area2"],
+    "personalInfo": ["area1", "area2"]
   },
-  "targetRoleAlignment": number,
-  "industryRelevance": number
+  "targetRoleAlignment": number (0-100),
+  "industryRelevance": number (0-100),
+  "extractedData": {
+    "hasEmail": boolean,
+    "hasPhone": boolean,
+    "hasLinkedIn": boolean,
+    "hasGithub": boolean,
+    "hasLocation": boolean,
+    "contentQuality": "high|medium|low"
+  }
 }
 
-RESUME CONTENT:
-${resumeContent.substring(0, 3000)}
-
-JOB DESCRIPTION:
-${jobDescription.substring(0, 1500)}
-
-Focus on:
-1. ATS compatibility analysis
-2. Skill gap identification
-3. Keyword optimization opportunities
-4. Experience relevance assessment
-5. Achievement quantification potential`
+ANALYSIS REQUIREMENTS:
+1. Extract ALL personal information (name, email, phone, location, LinkedIn, GitHub)
+2. Analyze ATS compatibility and keyword matching
+3. Identify skill gaps and improvement areas
+4. Assess experience relevance and achievement quantification
+5. Provide actionable recommendations for enhancement
+6. Evaluate content quality and completeness
+7. Focus on Indian job market requirements
+8. Ensure all extracted data is accurate and complete`
 
   try {
     const response = await claude.messages.create({
@@ -256,28 +388,47 @@ Focus on:
 async function generateEnhancedResumeForUpskill(resumeContent, jobDescription, analysis) {
   const claude = new Anthropic({ apiKey: CLAUDE_API_KEY })
   
-  const prompt = `Based on the analysis, enhance this resume for the target job. Return JSON only:
+  // MARIANA TRENCH: Enhanced prompt with personal information integration and LaTeX generation
+  const prompt = `You are FRIDAY, Tony Stark's advanced AI assistant, specialized in creating exceptional enhanced resumes for the Indian job market. Based on the analysis, enhance this resume and prepare it for LaTeX generation.
+
+ORIGINAL RESUME:
+${resumeContent.substring(0, 2000)}
+
+JOB DESCRIPTION:
+${jobDescription.substring(0, 1000)}
+
+ANALYSIS INSIGHTS:
+- Personal Info Extracted: ${JSON.stringify(analysis.personalInfo || {}, null, 2)}
+- Missing Keywords: ${analysis.missingKeywords?.join(', ') || 'Not available'}
+- Skill Gaps: ${analysis.skillGaps?.join(', ') || 'Not available'}
+- Key Recommendations: ${analysis.recommendations?.join(', ') || 'Not available'}
+- ATS Score: ${analysis.atsScore || 'Not available'}
+- Content Score: ${analysis.contentScore || 'Not available'}
+
+Return ONLY valid JSON with the following structure:
 
 {
   "personalInfo": {
-    "name": "Full Name",
-    "email": "email@example.com",
-    "phone": "+91-XXXXXXXXXX",
-    "location": "City, State, India",
-    "linkedin": "linkedin.com/in/profile",
-    "github": "github.com/username"
+    "name": "Full Name (use extracted name or generate professional name)",
+    "email": "email@example.com (use extracted email or placeholder)",
+    "phone": "+91-XXXXXXXXXX (use extracted phone or placeholder)",
+    "location": "City, State, India (use extracted location or placeholder)",
+    "linkedin": "linkedin.com/in/profile (use extracted LinkedIn or placeholder)",
+    "github": "github.com/username (use extracted GitHub or placeholder)",
+    "portfolio": "portfolio URL if available",
+    "website": "personal website if available"
   },
-  "professionalSummary": "Enhanced professional summary with impact keywords and quantified achievements",
+  "professionalSummary": "Enhanced professional summary with impact keywords, quantified achievements, and ATS optimization. Focus on Indian job market requirements and target role alignment.",
   "experience": [
     {
-      "position": "Job Title",
+      "position": "Job Title (enhanced for target role)",
       "company": "Company Name",
       "duration": "Start Date - End Date",
       "location": "City, Country",
       "achievements": [
-        "Quantified achievement with metrics and impact",
-        "Technical accomplishment with specific technologies",
-        "Leadership or collaboration achievement with measurable results"
+        "Quantified achievement with specific metrics (e.g., '40% improvement', '5+ years', '1M+ users')",
+        "Technical accomplishment with specific technologies and business impact",
+        "Leadership or collaboration achievement with measurable results and team size"
       ]
     }
   ],
@@ -286,17 +437,17 @@ async function generateEnhancedResumeForUpskill(resumeContent, jobDescription, a
       "degree": "Degree Name",
       "institution": "Institution Name",
       "year": "Start Year - End Year",
-      "gpa": "GPA if relevant",
+      "gpa": "GPA if relevant (e.g., '8.5/10')",
       "coursework": ["Relevant Course 1", "Relevant Course 2"],
       "achievements": ["Academic achievement if any"]
     }
   ],
   "skills": {
-    "technical": ["Primary technical skills aligned with job"],
-    "frameworks": ["Frameworks and libraries"],
+    "technical": ["Primary technical skills aligned with job requirements"],
+    "frameworks": ["Frameworks and libraries relevant to target role"],
     "tools": ["Development tools and platforms"],
     "databases": ["Database technologies"],
-    "soft": ["Communication", "Leadership", "Problem Solving"],
+    "soft": ["Communication", "Leadership", "Problem Solving", "Team Collaboration"],
     "certifications": ["Relevant certifications"]
   },
   "projects": [
@@ -305,8 +456,8 @@ async function generateEnhancedResumeForUpskill(resumeContent, jobDescription, a
       "description": "Brief description of the project and its purpose",
       "technologies": ["Tech1", "Tech2", "Tech3"],
       "achievements": [
-        "Quantified project impact or outcome",
-        "Technical challenge overcome"
+        "Quantified project impact or outcome (e.g., 'Processed 1000+ transactions daily')",
+        "Technical challenge overcome with specific metrics"
       ],
       "link": "github.com/project or live demo link if available"
     }
@@ -322,29 +473,30 @@ async function generateEnhancedResumeForUpskill(resumeContent, jobDescription, a
   "enhancementSummary": {
     "keyImprovements": ["improvement1", "improvement2", "improvement3"],
     "atsOptimizations": ["optimization1", "optimization2"],
-    "keywordIntegration": ["keyword1", "keyword2", "keyword3"]
+    "keywordIntegration": ["keyword1", "keyword2", "keyword3"],
+    "personalInfoEnhancement": ["enhancement1", "enhancement2"]
+  },
+  "latexGeneration": {
+    "template": "modern",
+    "fontSize": "adjustable",
+    "pageFit": "single-page",
+    "optimization": "ats-friendly"
   }
 }
 
-ORIGINAL RESUME:
-${resumeContent.substring(0, 1500)}
-
-JOB DESCRIPTION:
-${jobDescription.substring(0, 800)}
-
-ANALYSIS INSIGHTS:
-- Missing Keywords: ${analysis.missingKeywords?.join(', ') || 'Not available'}
-- Skill Gaps: ${analysis.skillGaps?.join(', ') || 'Not available'}
-- Key Recommendations: ${analysis.recommendations?.join(', ') || 'Not available'}
-
-Enhancement Guidelines:
-1. Integrate missing keywords naturally
-2. Quantify all achievements with specific metrics
-3. Align experience descriptions with job requirements
-4. Optimize for ATS scanning
-5. Enhance professional summary with impact statements
-6. Reorganize skills based on job priority
-7. Add relevant projects that demonstrate required skills`
+ENHANCEMENT REQUIREMENTS:
+1. Use ALL extracted personal information from analysis.personalInfo
+2. Integrate missing keywords naturally throughout the resume
+3. Quantify ALL achievements with specific metrics, percentages, and numbers
+4. Align experience descriptions with job requirements
+5. Optimize for ATS scanning with proper structure
+6. Enhance professional summary with impact statements
+7. Reorganize skills based on job priority and requirements
+8. Add relevant projects that demonstrate required skills
+9. Ensure all personal information is complete and accurate
+10. Prepare content for LaTeX generation with proper formatting
+11. Focus on Indian job market requirements and cultural context
+12. Include specific metrics and quantifiable results throughout`
 
   try {
     const response = await claude.messages.create({
