@@ -2,6 +2,318 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Minimal Performance-Optimized Animations */
+@keyframes simple-fade {
+  0%, 100% { 
+    opacity: 0.3;
+  }
+  50% { 
+    opacity: 0.5;
+  }
+}
+
+/* Minimal animation utilities */
+.aurora-animate-1 {
+  animation: simple-fade 4s ease-in-out infinite;
+}
+
+.aurora-animate-2 {
+  animation: simple-fade 6s ease-in-out infinite;
+}
+
+.aurora-float {
+  animation: simple-fade 5s ease-in-out infinite;
+}
+
+/* Clean Black Text Classes */
+.text-clean-black {
+  color: #1a1a1a;
+}
+
+.text-strong-black {
+  color: #000000;
+  font-weight: 700;
+}
+
+.text-medium-black {
+  color: #2d2d2d;
+  font-weight: 500;
+}
+
+/* Clean Minimal Logo */
+.neon-logo {
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: #1f2937;
+  transition: all 0.2s ease;
+  position: relative;
+}
+
+.neon-logo:hover {
+  color: #7c3aed;
+  transform: scale(1.02);
+}
+
+/* Minimal gradient transitions */
+.smooth-gradient {
+  background-size: 100% 100%;
+}
+
+/* Clean Minimal Hero Heading */
+.neon-hero-heading {
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  color: #1f2937;
+  transition: all 0.2s ease;
+  position: relative;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', 'Cantarell', sans-serif;
+}
+
+.neon-hero-heading:hover {
+  color: #7c3aed;
+  transform: scale(1.01);
+}
+
+/* Clean Minimal Buttons */
+.white-glow-button {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', 'Cantarell', sans-serif;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  transition: all 0.2s ease;
+}
+
+.white-glow-button:hover {
+  transform: translateY(-1px);
+}
+
+/* Subtle Shine Effects */
+@keyframes subtle-shine {
+  0% {
+    transform: translateX(-100%) skewX(-12deg);
+  }
+  100% {
+    transform: translateX(300%) skewX(-12deg);
+  }
+}
+
+.shine-effect {
+  animation: subtle-shine 3s ease-in-out infinite;
+  animation-delay: 2s;
+}
+
+/* Neon Number Effect - EXACT Same as Brand Logo */
+.neon-number {
+  font-weight: 900;
+  letter-spacing: 0.02em;
+  color: #ffffff;
+  text-shadow: 
+    0 0 8px #ff69b4,
+    0 0 15px #ff69b4,
+    0 0 25px #ff1493,
+    0 0 35px #ff1493,
+    0 0 50px #ff1493,
+    0 0 60px #ffd700,
+    0 0 70px #ffd700,
+    3px 3px 0px #000000,
+    -3px -3px 0px #000000,
+    3px -3px 0px #000000,
+    -3px 3px 0px #000000;
+  transition: all 0.3s ease;
+  position: relative;
+  animation: number-pulse 3s ease-in-out infinite;
+}
+
+.neon-number:hover {
+  color: #ffffff;
+  text-shadow: 
+    0 0 12px #ff69b4,
+    0 0 20px #ff69b4,
+    0 0 30px #ff1493,
+    0 0 40px #ff1493,
+    0 0 60px #ff1493,
+    0 0 80px #ffd700,
+    0 0 100px #ffd700,
+    4px 4px 0px #000000,
+    -4px -4px 0px #000000,
+    4px -4px 0px #000000,
+    -4px 4px 0px #000000;
+  transform: scale(1.05);
+}
+
+.neon-number::before {
+  content: attr(data-text);
+  position: absolute;
+  top: 0;
+  left: 0;
+  color: #ffd700;
+  text-shadow: 
+    0 0 15px #ffd700,
+    0 0 30px #ffd700,
+    0 0 45px #ffff00,
+    0 0 60px #ffff00;
+  opacity: 1;
+  z-index: -1;
+  transition: all 0.3s ease;
+  animation: number-background-pulse 4s ease-in-out infinite;
+}
+
+.neon-number:hover::before {
+  opacity: 1;
+  text-shadow: 
+    0 0 20px #ffd700,
+    0 0 40px #ffd700,
+    0 0 60px #ffff00,
+    0 0 80px #ffff00;
+}
+
+@keyframes number-pulse {
+  0%, 100% {
+    text-shadow: 
+      0 0 8px #ff69b4,
+      0 0 15px #ff69b4,
+      0 0 25px #ff1493,
+      0 0 35px #ff1493,
+      0 0 50px #ff1493,
+      0 0 60px #ffd700,
+      0 0 70px #ffd700,
+      3px 3px 0px #000000,
+      -3px -3px 0px #000000,
+      3px -3px 0px #000000,
+      -3px 3px 0px #000000;
+  }
+  50% {
+    text-shadow: 
+      0 0 12px #ff69b4,
+      0 0 20px #ff69b4,
+      0 0 30px #ff1493,
+      0 0 40px #ff1493,
+      0 0 60px #ff1493,
+      0 0 80px #ffd700,
+      0 0 90px #ffd700,
+      3px 3px 0px #000000,
+      -3px -3px 0px #000000,
+      3px -3px 0px #000000,
+      -3px 3px 0px #000000;
+  }
+}
+
+@keyframes number-background-pulse {
+  0%, 100% {
+    text-shadow: 
+      0 0 15px #ffd700,
+      0 0 30px #ffd700,
+      0 0 45px #ffff00,
+      0 0 60px #ffff00;
+  }
+  50% {
+    text-shadow: 
+      0 0 20px #ffd700,
+      0 0 40px #ffd700,
+      0 0 60px #ffff00,
+      0 0 80px #ffff00;
+  }
+}
+
+/* Neon Layered Logo Effect */
+@keyframes neon-glow {
+  0%, 100% {
+    text-shadow: 
+      0 0 5px #ff1493,
+      0 0 10px #ff1493,
+      0 0 15px #ff1493,
+      0 0 20px #ff1493,
+      0 0 25px #ff1493;
+  }
+  50% {
+    text-shadow: 
+      0 0 5px #ff1493,
+      0 0 10px #ff1493,
+      0 0 15px #ff1493,
+      0 0 20px #ff1493,
+      0 0 35px #ff1493,
+      0 0 40px #ff1493;
+  }
+}
+
+@keyframes neon-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.8; }
+}
+
+.neon-logo {
+  position: relative;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  color: transparent;
+  background: linear-gradient(45deg, #ff1493, #ffd700, #ff1493, #000000);
+  background-size: 300% 300%;
+  background-clip: text;
+  -webkit-background-clip: text;
+  animation: gradient-shift 3s ease infinite;
+}
+
+.neon-logo::before {
+  content: attr(data-text);
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: -1;
+  color: #ff1493;
+  text-shadow: 
+    0 0 3px #ff1493,
+    0 0 6px #ff1493,
+    0 0 9px #ff1493,
+    0 0 12px #ff1493,
+    0 0 15px #ff1493;
+  animation: neon-glow 2s ease-in-out infinite alternate;
+}
+
+.neon-logo::after {
+  content: attr(data-text);
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: -2;
+  color: #ffd700;
+  text-shadow: 
+    0 0 2px #ffd700,
+    0 0 4px #ffd700,
+    0 0 6px #ffd700,
+    0 0 8px #ffd700;
+  animation: neon-pulse 1.5s ease-in-out infinite;
+}
+
+.neon-logo:hover {
+  animation-duration: 1s;
+}
+
+.neon-logo:hover::before {
+  text-shadow: 
+    0 0 5px #ff1493,
+    0 0 10px #ff1493,
+    0 0 15px #ff1493,
+    0 0 20px #ff1493,
+    0 0 25px #ff1493,
+    0 0 30px #ff1493,
+    0 0 35px #ff1493;
+  animation-duration: 0.5s;
+}
+
+.neon-logo:hover::after {
+  text-shadow: 
+    0 0 3px #ffd700,
+    0 0 6px #ffd700,
+    0 0 9px #ffd700,
+    0 0 12px #ffd700,
+    0 0 15px #ffd700;
+}
+
+@keyframes gradient-shift {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
 /* Modern, Clean Design System */
 
 /* Modern Professional Theme Variables */

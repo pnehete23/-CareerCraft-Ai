@@ -137,22 +137,25 @@ const Header = () => {
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -10 }}
           transition={{ duration: 0.2 }}
-          className="absolute top-full left-0 mt-2 w-72 bg-white border border-gray-200 rounded-lg shadow-lg z-50"
+          className="absolute top-full left-0 mt-2 w-72 bg-white/10 backdrop-blur-2xl border border-white/20 rounded-2xl shadow-2xl shadow-purple-500/20 z-50"
+          style={{
+            background: 'linear-gradient(135deg, rgba(255,255,255,0.15), rgba(255,255,255,0.05))'
+          }}
         >
           <div className="py-2">
             {items.map((item, index) => (
               <Link
                 key={index}
                 href={item.href}
-                className="block px-4 py-3 hover:bg-gray-50 transition-colors group"
+                className="block px-4 py-3 hover:bg-white/10 transition-all duration-300 group rounded-xl mx-2"
               >
                 <div className="flex items-start space-x-3">
-                  <div className="w-8 h-8 bg-gray-100 rounded-lg flex items-center justify-center group-hover:bg-primary-100 transition-colors">
-                    <item.icon className="w-4 h-4 text-gray-600 group-hover:text-primary-600" />
+                  <div className="w-8 h-8 bg-white/20 backdrop-blur-sm rounded-lg flex items-center justify-center group-hover:bg-gradient-to-r group-hover:from-purple-400/20 group-hover:to-pink-400/20 transition-all duration-300">
+                    <item.icon className="w-4 h-4 text-gray-200 group-hover:text-white" />
                   </div>
                   <div className="flex-1">
                     <div className="flex items-center space-x-2 mb-1">
-                      <h3 className="font-medium text-gray-900 text-sm">
+                      <h3 className="font-medium text-white text-sm">
                         {item.title}
                       </h3>
                       {item.badge && (
@@ -168,7 +171,7 @@ const Header = () => {
                         </span>
                       )}
                     </div>
-                    <p className="text-xs text-gray-500">
+                    <p className="text-xs text-gray-300">
                       {item.description}
                     </p>
                   </div>
@@ -184,32 +187,35 @@ const Header = () => {
 
   return (
     <motion.header 
-      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
+      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-500 ${
         isScrolled 
-          ? 'bg-white/95 backdrop-blur-md shadow-lg' 
-          : 'bg-white/80 backdrop-blur-sm'
-      }`}
+          ? 'bg-white/10 backdrop-blur-2xl border-white/20 shadow-2xl shadow-purple-500/10' 
+          : 'bg-white/5 backdrop-blur-xl border-white/10'
+      } border-b`}
       initial={{ y: -100 }}
       animate={{ y: 0 }}
       transition={{ duration: 0.6 }}
+      style={{
+        background: isScrolled 
+          ? 'linear-gradient(135deg, rgba(255,255,255,0.1), rgba(255,255,255,0.05))'
+          : 'linear-gradient(135deg, rgba(255,255,255,0.08), rgba(255,255,255,0.03))'
+      }}
     >
-      <div className="max-w-7xl mx-auto px-6">
+      {/* Aurora background effect */}
+      <div className="absolute inset-0 overflow-hidden pointer-events-none">
+        <div className="absolute -top-2 -left-2 w-full h-full bg-gradient-to-r from-purple-400/10 via-pink-400/5 to-blue-400/10 aurora-float"></div>
+        <div className="absolute -bottom-2 -right-2 w-full h-full bg-gradient-to-l from-cyan-400/10 via-purple-400/5 to-pink-400/10 aurora-animate-1 delay-700"></div>
+      </div>
+      
+      <div className="relative max-w-7xl mx-auto px-6">
         <div className="flex items-center justify-between h-16">
           {/* Logo */}
-          <Link href="/" className="flex items-center space-x-2 group">
-            <div className="relative">
-              <div className="absolute inset-0 bg-gradient-to-r from-purple-600 to-pink-600 rounded-lg blur-sm opacity-75 group-hover:opacity-100 transition-opacity"></div>
-              <div className="relative bg-gradient-to-r from-purple-600 to-pink-600 text-white px-3 py-1 rounded-lg font-black text-xl">
-                RB
-              </div>
-              {/* Blinking dot indicator */}
-              <div className="absolute -top-1 -right-1 flex h-3 w-3">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-pink-400 opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-3 w-3 bg-pink-500"></span>
-              </div>
-            </div>
-            <span className="text-xl font-black">
-              Resume<span className="bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent">Builder</span>
+          <Link href="/" className="group">
+            <span 
+              className="text-2xl neon-logo cursor-pointer" 
+              data-text="CareerCraftAI"
+            >
+              CareerCraftAI
             </span>
           </Link>
 
@@ -223,10 +229,10 @@ const Header = () => {
                     onMouseEnter={() => setActiveDropdown(index)}
                     onMouseLeave={() => setActiveDropdown(null)}
                   >
-                    <span className="text-gray-700 group-hover:text-primary-600 transition-colors text-sm font-medium">
+                    <span className="text-white/90 group-hover:text-white transition-colors text-sm font-medium">
                       {item.label}
                     </span>
-                    <ChevronDown className="w-4 h-4 text-gray-400 group-hover:text-primary-600 transition-colors" />
+                    <ChevronDown className="w-4 h-4 text-white/60 group-hover:text-white transition-colors" />
                     <DropdownMenu 
                       items={item.dropdown} 
                       isOpen={activeDropdown === index} 
@@ -235,7 +241,7 @@ const Header = () => {
                 ) : (
                   <Link 
                     href={item.href}
-                    className="text-gray-700 hover:text-primary-600 transition-colors text-sm font-medium"
+                    className="text-white/90 hover:text-white transition-colors text-sm font-medium"
                   >
                     {item.label}
                   </Link>
@@ -247,13 +253,14 @@ const Header = () => {
           {/* CTA Buttons */}
           <div className="hidden lg:flex items-center space-x-4">
             <Link href="/auth">
-              <button className="text-gray-700 hover:text-gray-900 text-sm font-medium transition-colors">
+              <button className="text-white/80 hover:text-white text-sm font-medium transition-colors">
                 Sign In
               </button>
             </Link>
             <Link href="/builder">
-              <button className="bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white px-6 py-2.5 text-sm font-bold rounded-xl transition-all transform hover:scale-105 shadow-lg hover:shadow-xl">
-                Get Started →
+              <button className="relative bg-gradient-to-r from-purple-500/80 to-pink-500/80 backdrop-blur-sm hover:from-purple-600 hover:to-pink-600 text-white px-6 py-2.5 text-sm rounded-2xl transition-all transform hover:scale-105 border border-white/20 overflow-hidden group white-glow-button">
+                <div className="absolute inset-0 bg-gradient-to-r from-purple-400/20 via-pink-400/20 to-blue-400/20 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+                <span className="relative">Get Started →</span>
               </button>
             </Link>
           </div>
@@ -261,12 +268,12 @@ const Header = () => {
           {/* Mobile Menu Button */}
           <button
             onClick={() => setIsMenuOpen(!isMenuOpen)}
-            className="lg:hidden p-2 rounded-lg hover:bg-gray-100 transition-colors"
+            className="lg:hidden p-2 rounded-lg hover:bg-white/10 transition-colors backdrop-blur-sm border border-white/20"
           >
             {isMenuOpen ? (
-              <X className="w-5 h-5 text-gray-700" />
+              <X className="w-5 h-5 text-white drop-shadow-lg" />
             ) : (
-              <Menu className="w-5 h-5 text-gray-700" />
+              <Menu className="w-5 h-5 text-white drop-shadow-lg" />
             )}
           </button>
         </div>

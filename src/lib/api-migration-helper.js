@@ -2,21 +2,23 @@
 // Helps gradually migrate to enhanced APIs without breaking existing functionality
 
 const API_MAPPINGS = {
-  // Original -> Enhanced mappings
+  // Original -> Enhanced mappings (Only for APIs that actually exist)
   '/api/upskill': '/api/upskill-enhanced',
-  '/api/cover-letter': '/api/cover-letter-enhanced',
-  '/api/analyze-job': '/api/analyze-job-enhanced',
-  '/api/ats-optimizer': '/api/ats-optimizer-enhanced',
-  '/api/generate-resume': '/api/generate-resume-enhanced',
-  '/api/analyze-resume': '/api/analyze-resume-enhanced',
-  '/api/generate-latex': '/api/generate-latex-enhanced'
+  '/api/ai-enhance': '/api/ai-enhance-v2'
+  // Note: Other enhanced APIs are not implemented yet
+  // '/api/cover-letter': '/api/cover-letter-enhanced',
+  // '/api/analyze-job': '/api/analyze-job-enhanced', 
+  // '/api/ats-optimizer': '/api/ats-optimizer-enhanced',
+  // '/api/generate-resume': '/api/generate-resume-enhanced',
+  // '/api/analyze-resume': '/api/analyze-resume-enhanced',
+  // '/api/generate-latex': '/api/generate-latex-enhanced'
 }
 
 // Feature flags for gradual rollout
 const MIGRATION_FLAGS = {
-  useEnhancedAPIs: process.env.NEXT_PUBLIC_USE_ENHANCED_APIS === 'true',
-  percentageRollout: parseInt(process.env.NEXT_PUBLIC_ENHANCED_API_PERCENTAGE || '0'),
-  enabledComponents: process.env.NEXT_PUBLIC_ENHANCED_API_COMPONENTS?.split(',') || []
+  useEnhancedAPIs: process.env.NEXT_PUBLIC_USE_ENHANCED_APIS === 'true' || true, // Enable for testing
+  percentageRollout: parseInt(process.env.NEXT_PUBLIC_ENHANCED_API_PERCENTAGE || '100'), // 100% for testing
+  enabledComponents: process.env.NEXT_PUBLIC_ENHANCED_API_COMPONENTS?.split(',') || ['LaTeXResumeGenerator', 'ResumeUpskillModal', 'ComprehensiveResumeEnhancer']
 }
 
 // Get the appropriate API endpoint

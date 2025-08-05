@@ -147,7 +147,7 @@ const Hero = memo(function Hero() {
   ]
 
   return (
-    <section ref={heroRef} className="relative min-h-screen flex items-center pt-24 pb-20 overflow-hidden bg-gradient-to-br from-purple-50 via-white to-pink-50">
+    <section ref={heroRef} className="relative min-h-screen flex items-center pt-24 pb-20 overflow-hidden">
       {/* Background Pattern */}
       <div className="absolute inset-0 opacity-5">
         <div className="absolute inset-0" style={{
@@ -176,9 +176,18 @@ const Hero = memo(function Hero() {
             </motion.div>
 
             {/* Heading */}
-            <h1 className="text-4xl sm:text-5xl lg:text-6xl xl:text-7xl font-black mb-6 leading-tight">
-              <span className="bg-gradient-to-r from-purple-600 via-pink-600 to-blue-600 bg-clip-text text-transparent">Level Up Your</span>
-              <span className="block text-gray-900">Career Game 🚀</span>
+            <h1 className="text-4xl sm:text-5xl lg:text-6xl xl:text-7xl mb-6 leading-tight">
+              <span className="block mb-2 cursor-default">
+                <span className="text-pink-500 font-black">Land Your Dream Job w/ Adv ATS Enhancer</span>
+                <span className="block text-black font-black tracking-tight">
+                  <span className="text-black">#1</span> Best <span 
+                    className="neon-logo inline-block cursor-default" 
+                    data-text="AI"
+                  >
+                    AI
+                  </span>Powered Resumes <span className="text-black">🚀</span>
+                </span>
+              </span>
             </h1>
 
             {/* Description */}
@@ -188,17 +197,21 @@ const Hero = memo(function Hero() {
             </p>
 
             {/* Features */}
-            <div className="flex flex-wrap justify-center gap-8 mb-10">
+            <div className="flex flex-wrap justify-center gap-8 mb-10 relative">
+              {/* Subtle shine overlay */}
+              <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent transform -skew-x-12 shine-effect"></div>
+              
               {features.map((feature, index) => (
                 <motion.div
                   key={index}
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: 0.2 + index * 0.1 }}
-                  className="flex items-center space-x-3"
+                  className="flex items-center space-x-3 relative z-10"
                 >
-                  <div className="w-12 h-12 bg-gradient-to-br from-purple-100 to-pink-100 rounded-xl flex items-center justify-center">
-                    <feature.icon className="w-6 h-6 text-purple-600" />
+                  <div className="w-12 h-12 bg-gradient-to-br from-purple-100 to-pink-100 rounded-xl flex items-center justify-center relative overflow-hidden group">
+                    <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/30 to-transparent translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-700 transform -skew-x-12"></div>
+                    <feature.icon className="w-6 h-6 text-purple-600 relative z-10" />
                   </div>
                   <div>
                     <h3 className="font-bold text-gray-900 text-base">{feature.title}</h3>
@@ -215,8 +228,8 @@ const Hero = memo(function Hero() {
               transition={{ delay: 0.4 }}
               className="space-y-6"
             >
-              {/* Primary CTA */}
-              <div className="flex justify-center">
+              {/* Primary CTAs */}
+              <div className="flex flex-col sm:flex-row items-center justify-center space-y-4 sm:space-y-0 sm:space-x-6">
                 <button
                   onClick={(e) => {
                     try {
@@ -237,20 +250,30 @@ const Hero = memo(function Hero() {
                     }
                   }}
                   disabled={isUpskillModalOpen}
-                  className={`bg-gradient-to-r from-purple-600 via-pink-600 to-blue-600 hover:from-purple-700 hover:via-pink-700 hover:to-blue-700 text-white px-6 sm:px-8 lg:px-10 py-4 lg:py-5 rounded-2xl font-bold text-base sm:text-lg lg:text-xl transition-all transform hover:scale-105 flex items-center space-x-2 lg:space-x-3 shadow-2xl ${isUpskillModalOpen ? 'opacity-75 cursor-not-allowed' : ''}`}
+                  className={`bg-gradient-to-r from-purple-600 via-pink-600 to-blue-600 hover:from-purple-700 hover:via-pink-700 hover:to-blue-700 text-white px-6 sm:px-8 lg:px-10 py-4 lg:py-5 rounded-2xl text-base sm:text-lg lg:text-xl transition-all transform hover:scale-105 flex items-center space-x-2 lg:space-x-3 white-glow-button ${isUpskillModalOpen ? 'opacity-75 cursor-not-allowed' : ''}`}
                 >
                   <Sparkles className="w-5 h-5 lg:w-6 lg:h-6" />
                   <span className="hidden sm:inline">{isUpskillModalOpen ? 'Opening...' : 'Start Building Your Resume'}</span>
                   <span className="sm:hidden">{isUpskillModalOpen ? 'Opening...' : 'Get Started'}</span>
                   <ArrowRight className="w-4 h-4 lg:w-5 lg:h-5" />
                 </button>
+
+                <Link
+                  href="/demo"
+                  className="bg-white/90 backdrop-blur-sm hover:bg-white text-gray-800 px-6 sm:px-8 lg:px-10 py-4 lg:py-5 rounded-2xl text-base sm:text-lg lg:text-xl transition-all transform hover:scale-105 flex items-center space-x-2 lg:space-x-3 white-glow-button border-2 border-purple-200 hover:border-purple-400 group"
+                >
+                  <Upload className="w-5 h-5 lg:w-6 lg:h-6 text-purple-600 group-hover:scale-110 transition-transform" />
+                  <span className="hidden sm:inline">Try Free Demo</span>
+                  <span className="sm:hidden">Demo</span>
+                  <Star className="w-4 h-4 lg:w-5 lg:h-5 text-yellow-500 fill-current" />
+                </Link>
               </div>
 
               {/* Secondary CTAs Grid */}
               <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4 max-w-3xl mx-auto px-4">
                 <button
                   onClick={() => router.push('/interview-coach')}
-                  className="bg-white hover:bg-purple-50 text-gray-800 px-4 py-3 rounded-xl font-semibold transition-all border-2 border-purple-200 hover:border-purple-400 flex flex-col items-center space-y-2 group"
+                  className="bg-white hover:bg-purple-50 text-gray-800 px-4 py-3 rounded-xl transition-all border-2 border-purple-200 hover:border-purple-400 flex flex-col items-center space-y-2 group white-glow-button"
                 >
                   <Brain className="w-6 h-6 sm:w-8 sm:h-8 text-purple-600 group-hover:scale-110 transition-transform" />
                   <span className="text-xs sm:text-sm">Interview Coach</span>
@@ -258,7 +281,7 @@ const Hero = memo(function Hero() {
 
                 <button
                   onClick={() => setIsLatexModalOpen(true)}
-                  className="bg-white hover:bg-blue-50 text-gray-800 px-4 py-3 rounded-xl font-semibold transition-all border-2 border-blue-200 hover:border-blue-400 flex flex-col items-center space-y-2 group"
+                  className="bg-white hover:bg-blue-50 text-gray-800 px-4 py-3 rounded-xl transition-all border-2 border-blue-200 hover:border-blue-400 flex flex-col items-center space-y-2 group white-glow-button"
                 >
                   <FileText className="w-6 h-6 sm:w-8 sm:h-8 text-blue-600 group-hover:scale-110 transition-transform" />
                   <span className="text-xs sm:text-sm">Resume Builder</span>
@@ -266,7 +289,7 @@ const Hero = memo(function Hero() {
 
                 <button
                   onClick={() => setIsCoverLetterModalOpen(true)}
-                  className="bg-white hover:bg-green-50 text-gray-800 px-4 py-3 rounded-xl font-semibold transition-all border-2 border-green-200 hover:border-green-400 flex flex-col items-center space-y-2 group"
+                  className="bg-white hover:bg-green-50 text-gray-800 px-4 py-3 rounded-xl transition-all border-2 border-green-200 hover:border-green-400 flex flex-col items-center space-y-2 group white-glow-button"
                 >
                   <Mail className="w-6 h-6 sm:w-8 sm:h-8 text-green-600 group-hover:scale-110 transition-transform" />
                   <span className="text-xs sm:text-sm">Cover Letters</span>
@@ -274,7 +297,7 @@ const Hero = memo(function Hero() {
 
                 <button
                   onClick={() => setShowUploader(true)}
-                  className="bg-white hover:bg-orange-50 text-gray-800 px-4 py-3 rounded-xl font-semibold transition-all border-2 border-orange-200 hover:border-orange-400 flex flex-col items-center space-y-2 group"
+                  className="bg-white hover:bg-orange-50 text-gray-800 px-4 py-3 rounded-xl transition-all border-2 border-orange-200 hover:border-orange-400 flex flex-col items-center space-y-2 group white-glow-button"
                 >
                   <Upload className="w-6 h-6 sm:w-8 sm:h-8 text-orange-600 group-hover:scale-110 transition-transform" />
                   <span className="text-xs sm:text-sm">Upload Resume</span>

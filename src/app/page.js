@@ -11,9 +11,27 @@ export default function Home() {
     <main className="min-h-screen">
       <ClientOnly>
         <Header />
-        <Hero />
-        <Features />
+        
+        {/* Light sections */}
+        <div className="bg-gradient-to-br from-purple-50 via-white to-pink-50">
+          <Hero />
+          <Features />
+        </div>
+        
+        {/* Ultra smooth transition to dark */}
+        <div className="h-48 smooth-gradient" style={{
+          background: 'linear-gradient(to bottom, rgb(253 242 248), rgb(196 181 253), rgb(129 140 248), rgb(71 85 105), rgb(15 23 42))'
+        }}></div>
+        
+        {/* Dark aurora section */}
         <Pricing />
+        
+        {/* Ultra smooth transition back to light */}
+        <div className="h-48 smooth-gradient" style={{
+          background: 'linear-gradient(to bottom, rgb(15 23 42), rgb(71 85 105), rgb(129 140 248), rgb(196 181 253), rgb(253 242 248))'
+        }}></div>
+        
+        {/* Baby pink footer */}
         <Footer />
       </ClientOnly>
     </main>

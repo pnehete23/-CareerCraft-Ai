@@ -7,6 +7,7 @@ import TextArea from '../ui/TextArea'
 import Select from '../ui/Select'
 import { latexResumeGenerator } from '../lib/latex-resume-generator'
 import { toast } from 'react-hot-toast'
+import { enhancedFetch } from '../lib/api-migration-helper'
 
 export default function LaTeXResumeGenerator({ userData, onClose, isOpen = true }) {
   const [jobDescription, setJobDescription] = useState('')
@@ -725,10 +726,11 @@ ${project.description || 'Project description'}\\\\
         console.log('📤 MARIANA TRENCH: Attempting backend PDF extraction...')
         
         try {
+          console.log('🔄 LaTeXResumeGenerator: Using enhancedFetch for upskill API')
           const formData = new FormData()
           formData.append('resume', file)
           
-          const response = await fetch('/api/upskill', {
+          const response = await enhancedFetch('/api/upskill', {
             method: 'POST',
             body: formData
           })

@@ -13,6 +13,7 @@ import {
 import { toast } from 'react-hot-toast'
 import DOMPurify from 'dompurify'
 import debounce from 'lodash/debounce'
+import { enhancedFetch } from '@/lib/api-migration-helper'
 
 // Enhanced logger for production
 const logger = process.env.NODE_ENV === 'development' ? console : { 
@@ -247,7 +248,7 @@ const CoverLetterModal = ({
         enhancedIntegration: true
       }
 
-      const response = await fetch('/api/cover-letter-enhanced', {
+      const response = await enhancedFetch('/api/cover-letter', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -256,11 +257,24 @@ const CoverLetterModal = ({
       })
 
       if (!response.ok) {
-        const errorData = await response.json()
+        let errorData
+        try {
+          errorData = await response.json()
+        } catch (parseError) {
+          console.error('❌ Failed to parse error response:', parseError)
+          throw new Error(`Server error: ${response.status} ${response.statusText}`)
+        }
         throw new Error(errorData.error || 'Failed to generate cover letter')
       }
 
-      const data = await response.json()
+      let data
+      try {
+        data = await response.json()
+        console.log('✅ Cover letter response parsed successfully')
+      } catch (parseError) {
+        console.error('❌ Failed to parse response JSON:', parseError)
+        throw new Error('Invalid response format from server')
+      }
       
       // Handle different response structures
       const coverLetter = data.coverLetter || data.data?.coverLetter || data.content || data.text || ''

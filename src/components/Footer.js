@@ -87,18 +87,23 @@ export default function Footer() {
   ]
 
   return (
-    <footer className="relative bg-dark-900 border-t border-cyber-blue/30 overflow-hidden">
-      {/* Grid background */}
-      <div className="absolute inset-0 cyber-grid opacity-20" />
+    <footer className="relative bg-gradient-to-br from-pink-100 via-pink-50 to-rose-100 border-t border-pink-300/50 overflow-hidden">
+      {/* Subtle pattern background */}
+      <div className="absolute inset-0 opacity-10">
+        <div className="absolute inset-0" style={{
+          backgroundImage: `radial-gradient(circle at 2px 2px, rgba(0,0,0,0.15) 1px, transparent 1px)`,
+          backgroundSize: '30px 30px'
+        }} />
+      </div>
       
-      {/* Scanning line at top */}
-      <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-cyber-blue to-transparent" />
+      {/* Top accent line */}
+      <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-pink-400 to-transparent" />
       
-      {/* Floating particles */}
+      {/* Floating particles - now dark for pink background */}
       {particles.map((particle) => (
         <div
           key={particle.id}
-          className="floating-particle absolute"
+          className="absolute w-1 h-1 bg-black/20 rounded-full animate-pulse"
           style={{
             left: `${particle.left}%`,
             top: `${particle.top}%`,
@@ -120,30 +125,29 @@ export default function Footer() {
           >
             {/* Logo */}
             <div className="flex items-center space-x-3">
-              <div className="w-12 h-12 border border-cyber-blue rounded-xl flex items-center justify-center relative overflow-hidden group bg-dark-800/60 backdrop-blur-sm">
-                <Cpu className="w-7 h-7 text-white z-10 group-hover:rotate-12 transition-transform" />
-                <div className="absolute inset-0 bg-cyber-blue/20 animate-pulse" />
-                <div className="absolute inset-0 holographic opacity-0 group-hover:opacity-100 transition-opacity" />
+              <div className="w-12 h-12 border-2 border-black/30 rounded-xl flex items-center justify-center relative overflow-hidden group bg-white/60 backdrop-blur-sm shadow-lg">
+                <Cpu className="w-7 h-7 text-black z-10 group-hover:rotate-12 transition-transform" />
+                <div className="absolute inset-0 bg-black/10 animate-pulse" />
+                <div className="absolute inset-0 bg-gradient-to-br from-pink-200 to-rose-200 opacity-0 group-hover:opacity-100 transition-opacity" />
               </div>
               
               <div>
-                <h3 className="text-2xl font-cyber font-bold">
-                  <span className="neon-text">Resume</span>
-                  <span className="neon-text-purple">Craft</span>
+                <h3 className="text-2xl font-black text-strong-black">
+                  <span>CareerCraftAI</span>
                 </h3>
-                <p className="text-sm text-gray-400 font-tech">INDIA</p>
+                <p className="text-sm text-black/70 font-semibold">INDIA</p>
               </div>
             </div>
 
             {/* Description */}
-            <p className="text-gray-300 font-display leading-relaxed max-w-md">
+            <p className="text-black/80 font-medium leading-relaxed max-w-md">
               Create stunning, ATS-optimized resumes with the power of Claude AI. 
-              <span className="text-cyber-cyan"> Designed specifically for the Indian job market.</span>
+              <span className="text-strong-black"> Designed specifically for the Indian job market.</span>
             </p>
 
             {/* Features Showcase */}
             <div className="space-y-4">
-              <h4 className="text-lg font-cyber text-cyber-blue uppercase tracking-wider">
+              <h4 className="text-lg font-bold text-strong-black uppercase tracking-wider">
                 Core Features
               </h4>
               <div className="space-y-3">
@@ -155,14 +159,14 @@ export default function Footer() {
                     transition={{ duration: 0.5, delay: index * 0.1 }}
                     className="flex items-center space-x-3 group"
                   >
-                    <div className={`p-2 rounded-lg bg-${feature.color}/20 group-hover:bg-${feature.color}/30 transition-colors`}>
-                      <feature.icon className={`w-5 h-5 text-${feature.color}`} />
+                    <div className="p-2 rounded-lg bg-black/10 group-hover:bg-black/20 transition-colors border border-black/20">
+                      <feature.icon className="w-5 h-5 text-black" />
                     </div>
                     <div>
-                      <h5 className={`font-tech text-sm text-${feature.color} font-semibold`}>
+                      <h5 className="font-semibold text-sm text-clean-black">
                         {feature.title}
                       </h5>
-                      <p className="text-xs text-gray-400">{feature.description}</p>
+                      <p className="text-xs text-black/60">{feature.description}</p>
                     </div>
                   </motion.div>
                 ))}
@@ -177,7 +181,7 @@ export default function Footer() {
             transition={{ duration: 0.6, delay: 0.2 }}
             className="space-y-6"
           >
-            <h3 className="text-xl font-cyber font-bold neon-text-cyan uppercase tracking-wider">
+            <h3 className="text-xl font-bold text-strong-black uppercase tracking-wider">
               Quick Links
             </h3>
             
@@ -191,10 +195,10 @@ export default function Footer() {
                 >
                   <Link
                     href={link.href}
-                    className="flex items-center space-x-2 p-3 rounded-lg glass-morph hover:glow-border transition-all duration-300 group"
+                    className="flex items-center space-x-2 p-3 rounded-lg bg-white/40 backdrop-blur-sm border border-black/20 hover:bg-white/60 hover:border-black/40 transition-all duration-300 group shadow-sm"
                   >
-                    <ExternalLink className="w-4 h-4 text-cyber-blue group-hover:rotate-12 transition-transform" />
-                    <span className="font-tech text-gray-300 group-hover:text-cyber-blue transition-colors text-sm">
+                    <ExternalLink className="w-4 h-4 text-black group-hover:rotate-12 transition-transform" />
+                    <span className="font-medium text-medium-black group-hover:text-strong-black transition-all text-sm">
                       {link.name}
                     </span>
                   </Link>
@@ -203,26 +207,26 @@ export default function Footer() {
             </div>
 
             {/* Performance Stats */}
-            <div className="mt-8 p-6 glass-morph rounded-xl glow-border">
-              <h4 className="text-lg font-cyber text-cyber-purple mb-4 uppercase tracking-wider">
+            <div className="mt-8 p-6 bg-white/50 backdrop-blur-sm rounded-xl border border-black/20 shadow-lg">
+              <h4 className="text-lg font-bold text-strong-black mb-4 uppercase tracking-wider">
                 Live Stats
               </h4>
               <div className="grid grid-cols-2 gap-4">
                 <div className="text-center">
-                  <div className="text-2xl font-cyber font-bold neon-text">95%</div>
-                  <div className="text-xs text-gray-400 font-tech">Success Rate</div>
+                  <div className="text-2xl font-black text-strong-black">95%</div>
+                  <div className="text-xs text-black/60 font-semibold">Success Rate</div>
                 </div>
                 <div className="text-center">
-                  <div className="text-2xl font-cyber font-bold neon-text-purple">15+</div>
-                  <div className="text-xs text-gray-400 font-tech">Templates</div>
+                  <div className="text-2xl font-black text-strong-black">15+</div>
+                  <div className="text-xs text-black/60 font-semibold">Templates</div>
                 </div>
                 <div className="text-center">
-                  <div className="text-2xl font-cyber font-bold neon-text-cyan">AI</div>
-                  <div className="text-xs text-gray-400 font-tech">Powered</div>
+                  <div className="text-2xl font-black text-strong-black">AI</div>
+                  <div className="text-xs text-black/60 font-semibold">Powered</div>
                 </div>
                 <div className="text-center">
-                  <div className="text-2xl font-cyber font-bold text-cyber-green">∞</div>
-                  <div className="text-xs text-gray-400 font-tech">Possibilities</div>
+                  <div className="text-2xl font-black text-strong-black">∞</div>
+                  <div className="text-xs text-black/60 font-semibold">Possibilities</div>
                 </div>
               </div>
             </div>
@@ -235,7 +239,7 @@ export default function Footer() {
             transition={{ duration: 0.6, delay: 0.4 }}
             className="space-y-6"
           >
-            <h3 className="text-xl font-cyber font-bold neon-text-purple uppercase tracking-wider">
+            <h3 className="text-xl font-bold text-strong-black uppercase tracking-wider">
               Connect
             </h3>
 
@@ -251,12 +255,12 @@ export default function Footer() {
                   whileInView={{ opacity: 1, scale: 1 }}
                   whileHover={{ scale: 1.05, y: -2 }}
                   transition={{ duration: 0.3, delay: index * 0.1 }}
-                  className="flex items-center space-x-3 p-4 glass-morph rounded-xl hover:glow-border transition-all duration-300 group"
+                  className="flex items-center space-x-3 p-4 bg-white/40 backdrop-blur-sm rounded-xl border border-black/20 hover:bg-white/60 hover:border-black/40 transition-all duration-300 group shadow-sm"
                 >
-                  <div className={`p-2 rounded-lg bg-${social.color}/20 group-hover:bg-${social.color}/30 transition-colors`}>
-                    <social.icon className={`w-5 h-5 text-${social.color}`} />
+                  <div className="p-2 rounded-lg bg-black/10 group-hover:bg-black/20 transition-colors border border-black/20">
+                    <social.icon className="w-5 h-5 text-black" />
                   </div>
-                  <span className="font-tech text-gray-300 group-hover:text-white transition-colors text-sm">
+                  <span className="font-medium text-medium-black group-hover:text-strong-black transition-all text-sm">
                     {social.name}
                   </span>
                 </motion.a>
@@ -264,11 +268,11 @@ export default function Footer() {
             </div>
 
             {/* Newsletter */}
-            <div className="p-6 glass-morph rounded-xl glow-border">
-              <h4 className="text-lg font-cyber text-cyber-green mb-3 uppercase tracking-wider">
+            <div className="p-6 bg-white/50 backdrop-blur-sm rounded-xl border border-black/20 shadow-lg">
+              <h4 className="text-lg font-bold text-strong-black mb-3 uppercase tracking-wider">
                 Stay Updated
               </h4>
-              <p className="text-sm text-gray-300 font-display mb-4">
+              <p className="text-sm text-black/70 font-medium mb-4">
                 Get notified about new features and templates.
               </p>
               
@@ -276,12 +280,12 @@ export default function Footer() {
                 <input
                   type="email"
                   placeholder="Enter your email"
-                  className="flex-1 px-4 py-2 bg-dark-800/80 border border-cyber-green/30 rounded-lg text-white placeholder-gray-400 font-tech text-sm focus:outline-none focus:border-cyber-green focus:shadow-neon transition-all"
+                  className="flex-1 px-4 py-2 bg-white/60 border border-black/30 rounded-lg text-black placeholder-black/50 font-medium text-sm focus:outline-none focus:border-black/60 focus:bg-white/80 transition-all"
                 />
                 <motion.button
                   whileHover={{ scale: 1.05 }}
                   whileTap={{ scale: 0.95 }}
-                  className="px-4 py-2 bg-gradient-to-r from-cyber-green/20 to-cyber-cyan/20 border border-cyber-green text-cyber-green rounded-lg font-tech text-sm hover:shadow-neon transition-all"
+                  className="px-4 py-2 bg-black/10 border border-black/30 text-black rounded-lg font-medium text-sm hover:bg-black/20 hover:border-black/50 transition-all"
                 >
                   <Zap className="w-4 h-4" />
                 </motion.button>
@@ -295,34 +299,34 @@ export default function Footer() {
           initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6, delay: 0.6 }}
-          className="mt-16 pt-8 border-t border-cyber-blue/30"
+          className="mt-16 pt-8 border-t border-black/20"
         >
           <div className="flex flex-col md:flex-row justify-between items-center space-y-4 md:space-y-0">
             
             {/* Copyright */}
-            <div className="flex items-center space-x-2 text-gray-400 font-tech text-sm">
-              <span>© 2024 ResumeCraft India</span>
-              <span className="text-cyber-pink">•</span>
+            <div className="flex items-center space-x-2 text-black/70 font-medium text-sm">
+              <span className="text-medium-black">© 2024 CareerCraftAI India</span>
+              <span className="text-pink-500">•</span>
               <span>Made with</span>
               <Heart className="w-4 h-4 text-red-500 animate-pulse" />
               <span>for Indian professionals</span>
             </div>
 
             {/* Technology Stack */}
-            <div className="flex items-center space-x-4 text-xs text-gray-500 font-tech">
+            <div className="flex items-center space-x-4 text-xs text-black/60 font-medium">
               <span className="flex items-center space-x-1">
                 <span>Powered by</span>
-                <span className="text-cyber-blue font-semibold">Claude AI</span>
+                <span className="text-strong-black font-semibold">Claude AI</span>
               </span>
-              <span className="text-cyber-purple">•</span>
+              <span className="text-pink-500">•</span>
               <span className="flex items-center space-x-1">
                 <span>Built with</span>
-                <span className="text-cyber-cyan font-semibold">Next.js</span>
+                <span className="text-strong-black font-semibold">Next.js</span>
               </span>
-              <span className="text-cyber-purple">•</span>
+              <span className="text-pink-500">•</span>
               <span className="flex items-center space-x-1">
                 <span>Styled with</span>
-                <span className="text-cyber-green font-semibold">Tailwind</span>
+                <span className="text-strong-black font-semibold">Tailwind</span>
               </span>
             </div>
           </div>
@@ -330,7 +334,7 @@ export default function Footer() {
       </div>
 
       {/* Bottom glow effect */}
-      <div className="absolute bottom-0 left-1/2 transform -translate-x-1/2 w-96 h-1 bg-gradient-to-r from-transparent via-cyber-blue to-transparent blur-sm" />
+      <div className="absolute bottom-0 left-1/2 transform -translate-x-1/2 w-96 h-1 bg-gradient-to-r from-transparent via-pink-400 to-transparent blur-sm" />
     </footer>
   )
 }

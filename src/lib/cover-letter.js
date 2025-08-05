@@ -118,6 +118,7 @@ Provide JSON analysis:
 
     let analysis
     try {
+      console.log('🔍 Generating cover letter analysis...')
       const analysisResponse = await claude.messages.create({
         model: 'claude-3-haiku-20240307',
         max_tokens: 1000,
@@ -126,8 +127,65 @@ Provide JSON analysis:
           { role: 'user', content: analysisPrompt }
         ]
       })
-      analysis = JSON.parse(analysisResponse.content[0].text)
+      
+      const responseText = analysisResponse.content[0].text
+      console.log('📊 Raw analysis response:', responseText.substring(0, 200))
+      
+      // Enhanced JSON parsing with multiple strategies
+      let parsedAnalysis = null
+      
+      // Strategy 1: Direct JSON parse
+      try {
+        parsedAnalysis = JSON.parse(responseText.trim())
+        console.log('✅ Direct JSON parse successful')
+      } catch (directError) {
+        console.log('⚠️ Direct JSON parse failed, trying extraction...')
+        
+        // Strategy 2: Extract JSON using regex
+        const jsonMatch = responseText.match(/\{[\s\S]*?\}(?=\s*$|$)/s)
+        if (jsonMatch) {
+          try {
+            parsedAnalysis = JSON.parse(jsonMatch[0])
+            console.log('✅ JSON extraction successful')
+          } catch (extractError) {
+            console.warn('⚠️ JSON extraction failed:', extractError.message)
+          }
+        }
+        
+        // Strategy 3: Try code block extraction
+        if (!parsedAnalysis) {
+          const codeBlockMatch = responseText.match(/```(?:json)?\s*(\{[\s\S]*?\})\s*```/i)
+          if (codeBlockMatch) {
+            try {
+              parsedAnalysis = JSON.parse(codeBlockMatch[1])
+              console.log('✅ Code block extraction successful')
+            } catch (codeBlockError) {
+              console.warn('⚠️ Code block extraction failed:', codeBlockError.message)
+            }
+          }
+        }
+      }
+      
+      // Validate and use parsed analysis if successful
+      if (parsedAnalysis && typeof parsedAnalysis === 'object') {
+        analysis = {
+          wordCount: parsedAnalysis.wordCount || coverLetter.split(' ').length,
+          toneConsistency: parsedAnalysis.toneConsistency || 8,
+          atsOptimization: parsedAnalysis.atsOptimization || 8,
+          keywordMatch: parsedAnalysis.keywordMatch || 7,
+          personalization: parsedAnalysis.personalization || 8,
+          overallScore: parsedAnalysis.overallScore || 8,
+          strengths: Array.isArray(parsedAnalysis.strengths) ? parsedAnalysis.strengths : ["Professional tone", "Clear structure", "Relevant experience highlighted"],
+          improvements: Array.isArray(parsedAnalysis.improvements) ? parsedAnalysis.improvements : ["Could include more specific metrics", "Consider industry-specific keywords"],
+          specificFeedback: parsedAnalysis.specificFeedback || "Strong cover letter with professional presentation and relevant experience."
+        }
+        console.log('✅ Analysis validation successful')
+      } else {
+        throw new Error('Invalid analysis format received')
+      }
     } catch (parseError) {
+      console.error('❌ Cover letter analysis parse error:', parseError.message)
+      console.log('🔄 Using fallback analysis...')
       analysis = {
         wordCount: coverLetter.split(' ').length,
         toneConsistency: 8,

@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import { motion } from 'framer-motion'
+import { enhancedFetch } from '@/lib/api-migration-helper'
 import { 
   BarChart3, 
   TrendingUp, 
@@ -35,7 +36,7 @@ export default function AnalyticsDashboard() {
 
   const fetchAnalytics = async () => {
     try {
-      const response = await fetch('/api/ai-enhance')
+      const response = await enhancedFetch('/api/ai-enhance')
       const data = await response.json()
       setAnalytics(data.statistics)
     } catch (error) {

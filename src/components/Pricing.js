@@ -89,8 +89,23 @@ const PRICING_PLANS = {
 
 export default function Pricing() {
   return (
-    <section className="py-20 bg-gradient-to-br from-purple-50 via-pink-50 to-blue-50">
-      <div className="max-w-7xl mx-auto px-6">
+    <section className="relative py-20 overflow-hidden">
+      {/* Aurora Background */}
+      <div className="absolute inset-0 bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900"></div>
+      <div className="absolute inset-0">
+        <div className="absolute top-0 left-1/4 w-96 h-96 bg-purple-500/30 rounded-full blur-3xl aurora-animate-1"></div>
+        <div className="absolute top-1/3 right-1/4 w-80 h-80 bg-pink-500/20 rounded-full blur-3xl aurora-animate-2 delay-700"></div>
+        <div className="absolute bottom-1/4 left-1/3 w-72 h-72 bg-blue-500/25 rounded-full blur-3xl aurora-float delay-1000"></div>
+        <div className="absolute bottom-0 right-1/3 w-64 h-64 bg-cyan-500/20 rounded-full blur-3xl aurora-animate-1 delay-500"></div>
+        
+        {/* Additional floating orbs */}
+        <div className="absolute top-1/2 left-1/6 w-32 h-32 bg-indigo-400/15 rounded-full blur-2xl aurora-float delay-300"></div>
+        <div className="absolute top-3/4 right-1/6 w-40 h-40 bg-violet-400/20 rounded-full blur-2xl aurora-animate-2 delay-1200"></div>
+      </div>
+      
+      {/* Glass overlay */}
+      <div className="absolute inset-0 bg-white/[0.02] backdrop-blur-3xl"></div>
+      <div className="relative max-w-7xl mx-auto px-6 z-10">
         {/* Header */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
@@ -98,10 +113,10 @@ export default function Pricing() {
           transition={{ duration: 0.6 }}
           className="text-center mb-12"
         >
-          <h2 className="text-5xl font-black bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent mb-4">
+          <h2 className="text-5xl font-black bg-gradient-to-r from-purple-300 via-pink-300 to-cyan-300 bg-clip-text text-transparent mb-4">
             Level Up Your Career 🚀
           </h2>
-          <p className="text-xl text-gray-700 max-w-3xl mx-auto font-medium">
+          <p className="text-xl text-white/80 max-w-3xl mx-auto font-medium">
             Join 500K+ job seekers who landed their dream jobs. No cap, just results.
           </p>
         </motion.div>
@@ -113,17 +128,17 @@ export default function Pricing() {
           transition={{ duration: 0.6, delay: 0.1 }}
           className="flex justify-center items-center gap-8 mb-12 flex-wrap"
         >
-          <div className="flex items-center gap-2">
-            <Zap className="w-5 h-5 text-yellow-500" />
-            <span className="text-gray-700 font-medium">Instant Setup</span>
+          <div className="flex items-center gap-2 bg-white/10 backdrop-blur-sm px-4 py-2 rounded-full border border-white/20">
+            <Zap className="w-5 h-5 text-yellow-400" />
+            <span className="text-white/80 font-medium">Instant Setup</span>
           </div>
-          <div className="flex items-center gap-2">
-            <Shield className="w-5 h-5 text-green-500" />
-            <span className="text-gray-700 font-medium">Cancel Anytime</span>
+          <div className="flex items-center gap-2 bg-white/10 backdrop-blur-sm px-4 py-2 rounded-full border border-white/20">
+            <Shield className="w-5 h-5 text-green-400" />
+            <span className="text-white/80 font-medium">Cancel Anytime</span>
           </div>
-          <div className="flex items-center gap-2">
-            <Star className="w-5 h-5 text-purple-500" />
-            <span className="text-gray-700 font-medium">4.9/5 Rating</span>
+          <div className="flex items-center gap-2 bg-white/10 backdrop-blur-sm px-4 py-2 rounded-full border border-white/20">
+            <Star className="w-5 h-5 text-purple-400" />
+            <span className="text-white/80 font-medium">4.9/5 Rating</span>
           </div>
         </motion.div>
 
@@ -135,24 +150,41 @@ export default function Pricing() {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6, delay: 0.2 + index * 0.1 }}
-              whileHover={{ scale: 1.02, transition: { duration: 0.2 } }}
-              className={`relative bg-white rounded-3xl shadow-xl overflow-hidden ${
-                plan.popular ? 'ring-4 ring-purple-400 ring-opacity-50 transform scale-105' : ''
+              whileHover={{ 
+                scale: 1.02, 
+                y: -10,
+                transition: { duration: 0.3 } 
+              }}
+              className={`relative group overflow-hidden rounded-3xl ${
+                plan.popular ? 'transform scale-105' : ''
               }`}
+              style={{
+                background: 'linear-gradient(135deg, rgba(255,255,255,0.1), rgba(255,255,255,0.05))',
+                backdropFilter: 'blur(20px)',
+                border: '1px solid rgba(255,255,255,0.2)'
+              }}
             >
-              {/* Gradient Border */}
-              <div className={`absolute inset-0 bg-gradient-to-br ${plan.gradient} opacity-5`} />
+              {/* Aurora glow effect */}
+              <div className={`absolute inset-0 bg-gradient-to-br ${plan.gradient} opacity-20 group-hover:opacity-30 transition-opacity duration-500`} />
+              <div className="absolute inset-0 bg-gradient-to-br from-white/10 via-transparent to-white/5" />
+              
+              {/* Rotating aurora rim */}
+              <div className="absolute inset-0 rounded-3xl bg-gradient-to-r from-purple-400/30 via-pink-400/30 to-cyan-400/30 opacity-0 group-hover:opacity-100 transition-opacity duration-700 animate-pulse"></div>
+              
+              {/* Floating orbs */}
+              <div className="absolute top-4 right-4 w-2 h-2 bg-purple-400/60 rounded-full animate-ping delay-300"></div>
+              <div className="absolute bottom-6 left-6 w-1 h-1 bg-pink-400/60 rounded-full animate-ping delay-700"></div>
               
               {/* Popular Badge */}
               {plan.popular && (
-                <div className="absolute -top-5 -right-5 bg-gradient-to-br from-purple-500 to-pink-500 text-white px-8 py-6 transform rotate-12 shadow-lg">
+                <div className="absolute -top-5 -right-5 bg-gradient-to-br from-purple-500 to-pink-500 text-white px-8 py-6 transform rotate-12 shadow-2xl backdrop-blur-sm border border-white/20">
                   <span className="block text-xs font-bold">MOST POPULAR</span>
                 </div>
               )}
 
               {/* Savings Badge */}
               {plan.savings && (
-                <div className="absolute top-4 left-4 bg-green-500 text-white px-3 py-1 rounded-full text-sm font-bold animate-pulse">
+                <div className="absolute top-4 left-4 bg-gradient-to-r from-green-400/80 to-emerald-400/80 backdrop-blur-sm text-white px-3 py-1 rounded-full text-sm font-bold animate-pulse border border-white/30">
                   {plan.savings}
                 </div>
               )}
@@ -162,20 +194,20 @@ export default function Pricing() {
                 <div className="text-6xl mb-4">{plan.emoji}</div>
                 
                 {/* Plan Name */}
-                <h3 className="text-3xl font-black text-gray-900 mb-2">
+                <h3 className="text-3xl font-black text-white mb-2">
                   {plan.name}
                 </h3>
-                <p className="text-gray-600 mb-6 font-medium">
+                <p className="text-white/70 mb-6 font-medium">
                   {plan.description}
                 </p>
 
                 {/* Price */}
                 <div className="mb-8">
                   <div className="flex items-baseline gap-2">
-                    <span className="text-5xl font-black bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent">
+                    <span className="text-5xl font-black bg-gradient-to-r from-purple-300 via-pink-300 to-cyan-300 bg-clip-text text-transparent">
                       ${plan.price}
                     </span>
-                    <span className="text-gray-600 font-medium">
+                    <span className="text-white/60 font-medium">
                       {plan.period}
                     </span>
                   </div>
@@ -183,20 +215,21 @@ export default function Pricing() {
 
                 {/* CTA Button */}
                 <button
-                  className={`w-full py-4 px-6 rounded-2xl font-bold text-lg transition-all transform hover:scale-105 ${
+                  className={`w-full py-4 px-6 rounded-2xl font-bold text-lg transition-all transform hover:scale-105 relative overflow-hidden group border ${
                     plan.popular 
-                      ? 'bg-gradient-to-r from-purple-500 to-pink-500 text-white shadow-lg hover:shadow-xl' 
-                      : 'bg-gray-100 text-gray-800 hover:bg-gray-200'
+                      ? 'bg-gradient-to-r from-purple-500/80 to-pink-500/80 text-white shadow-lg hover:shadow-2xl border-white/30 backdrop-blur-sm' 
+                      : 'bg-white/10 text-white hover:bg-white/20 border-white/20 backdrop-blur-sm'
                   }`}
                 >
-                  {plan.cta} →
+                  <div className="absolute inset-0 bg-gradient-to-r from-purple-400/20 via-pink-400/20 to-blue-400/20 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+                  <span className="relative">{plan.cta} →</span>
                 </button>
 
                 {/* Features */}
                 <div className="mt-8 space-y-3">
                   {plan.features.map((feature, featureIndex) => (
                     <div key={featureIndex} className="flex items-start">
-                      <span className="text-gray-700 text-sm font-medium">
+                      <span className="text-white/80 text-sm font-medium">
                         {feature}
                       </span>
                     </div>
@@ -214,31 +247,31 @@ export default function Pricing() {
           transition={{ duration: 0.6, delay: 0.6 }}
           className="mt-20 text-center"
         >
-          <h3 className="text-3xl font-black text-gray-900 mb-8">
+          <h3 className="text-3xl font-black text-white mb-8">
             Got Questions? We Got You 💬
           </h3>
           <div className="max-w-3xl mx-auto grid gap-6">
-            <div className="bg-white rounded-2xl p-6 text-left shadow-lg hover:shadow-xl transition-shadow">
-              <h4 className="font-bold text-gray-900 mb-2 text-lg">
+            <div className="bg-white/10 backdrop-blur-xl rounded-2xl p-6 text-left shadow-2xl hover:shadow-3xl transition-all duration-300 border border-white/20 hover:bg-white/15">
+              <h4 className="font-bold text-white mb-2 text-lg">
                 Can I switch plans whenever? 🔄
               </h4>
-              <p className="text-gray-600">
+              <p className="text-white/70">
                 Absolutely! Upgrade, downgrade, or cancel anytime. No questions asked, no drama. Your plan changes instantly.
               </p>
             </div>
-            <div className="bg-white rounded-2xl p-6 text-left shadow-lg hover:shadow-xl transition-shadow">
-              <h4 className="font-bold text-gray-900 mb-2 text-lg">
+            <div className="bg-white/10 backdrop-blur-xl rounded-2xl p-6 text-left shadow-2xl hover:shadow-3xl transition-all duration-300 border border-white/20 hover:bg-white/15">
+              <h4 className="font-bold text-white mb-2 text-lg">
                 How do I pay? 💳
               </h4>
-              <p className="text-gray-600">
+              <p className="text-white/70">
                 We accept all cards, PayPal, Apple Pay, Google Pay - basically everything except crypto (for now 😉).
               </p>
             </div>
-            <div className="bg-white rounded-2xl p-6 text-left shadow-lg hover:shadow-xl transition-shadow">
-              <h4 className="font-bold text-gray-900 mb-2 text-lg">
+            <div className="bg-white/10 backdrop-blur-xl rounded-2xl p-6 text-left shadow-2xl hover:shadow-3xl transition-all duration-300 border border-white/20 hover:bg-white/15">
+              <h4 className="font-bold text-white mb-2 text-lg">
                 What if I'm not satisfied? 💯
               </h4>
-              <p className="text-gray-600">
+              <p className="text-white/70">
                 We're so confident you'll love it, we offer a 30-day money-back guarantee. If you're not landing interviews, we'll refund you. Simple as that.
               </p>
             </div>
@@ -250,18 +283,18 @@ export default function Pricing() {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ duration: 0.6, delay: 0.8 }}
-          className="mt-16 flex flex-wrap justify-center items-center gap-8 text-gray-600"
+          className="mt-16 flex flex-wrap justify-center items-center gap-8 text-white/60"
         >
-          <div className="flex items-center gap-2">
-            <Shield className="w-6 h-6 text-green-500" />
+          <div className="flex items-center gap-2 bg-white/5 backdrop-blur-sm px-4 py-2 rounded-full border border-white/10">
+            <Shield className="w-6 h-6 text-green-400" />
             <span className="font-medium">Bank-Level Security</span>
           </div>
-          <div className="flex items-center gap-2">
-            <Globe className="w-6 h-6 text-blue-500" />
+          <div className="flex items-center gap-2 bg-white/5 backdrop-blur-sm px-4 py-2 rounded-full border border-white/10">
+            <Globe className="w-6 h-6 text-blue-400" />
             <span className="font-medium">Used in 150+ Countries</span>
           </div>
-          <div className="flex items-center gap-2">
-            <Award className="w-6 h-6 text-yellow-500" />
+          <div className="flex items-center gap-2 bg-white/5 backdrop-blur-sm px-4 py-2 rounded-full border border-white/10">
+            <Award className="w-6 h-6 text-yellow-400" />
             <span className="font-medium">#1 Resume Builder 2024</span>
           </div>
         </motion.div>

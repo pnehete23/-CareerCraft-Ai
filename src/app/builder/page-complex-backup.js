@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
+import { enhancedFetch } from '@/lib/api-migration-helper'
 import { 
   ArrowLeft, 
   ArrowRight, 
@@ -280,7 +281,7 @@ export default function ResumeBuilder() {
         setEnhancementStatus(prev => ({ ...prev, [enhancement]: 'processing' }))
         
         try {
-          const response = await fetch('/api/ai-enhance', {
+          const response = await enhancedFetch('/api/ai-enhance', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -488,7 +489,7 @@ export default function ResumeBuilder() {
 
       console.log(`🔄 Applying ${enhancementType} enhancement...`)
 
-      const response = await fetch('/api/ai-enhance', {
+              const response = await enhancedFetch('/api/ai-enhance', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

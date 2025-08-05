@@ -147,10 +147,19 @@ export default function Features() {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: isInView ? 1 : 0, y: isInView ? 0 : 20 }}
               transition={{ duration: 0.6, delay: index * 0.1 }}
+              whileHover={{ 
+                scale: 1.05,
+                y: -8,
+                transition: { duration: 0.3 }
+              }}
               className="relative group"
             >
               <div 
-                className={`bg-white border-2 ${feature.highlight ? 'border-pink-500 ring-2 ring-pink-100' : 'border-gray-200'} rounded-xl p-6 hover:shadow-xl hover:border-pink-300 transition-all duration-300 h-full cursor-pointer`}
+                className={`relative overflow-hidden h-full cursor-pointer rounded-2xl p-6 transition-all duration-500 ${
+                  feature.highlight 
+                    ? 'bg-gradient-to-br from-purple-50 via-pink-50 to-blue-50 border-2 border-purple-200 shadow-lg hover:shadow-2xl hover:shadow-purple-500/20' 
+                    : 'bg-gradient-to-br from-white to-gray-50 border-2 border-gray-200 shadow-md hover:shadow-xl hover:shadow-pink-500/10'
+                }`}
                 onClick={() => {
                   if (feature.isModal) {
                     setIsCoverLetterModalOpen(true)
@@ -170,35 +179,74 @@ export default function Features() {
                   }
                 }}
               >
+                {/* Floating orbs background effect */}
+                <div className="absolute inset-0 overflow-hidden">
+                  <div className={`absolute top-2 right-2 w-16 h-16 rounded-full blur-xl opacity-30 ${
+                    feature.highlight ? 'bg-purple-300' : 'bg-pink-200'
+                  } group-hover:opacity-50 transition-opacity`}></div>
+                  <div className={`absolute bottom-2 left-2 w-12 h-12 rounded-full blur-lg opacity-20 ${
+                    feature.highlight ? 'bg-blue-300' : 'bg-purple-200'
+                  } group-hover:opacity-40 transition-opacity`}></div>
+                </div>
+
                 {/* Highlight Badge */}
                 {feature.highlight && (
-                  <div className="absolute -top-3 -right-3 bg-gradient-to-r from-purple-600 to-pink-600 text-white text-xs px-3 py-1 rounded-full font-medium animate-pulse">
-                    Most Popular
+                  <div className="absolute -top-3 -right-3 bg-gradient-to-r from-purple-600 to-pink-600 text-white text-xs px-3 py-1 rounded-full font-medium shadow-lg">
+                    <span className="relative inline-flex">
+                      Most Popular
+                      <span className="absolute top-0 right-0 -mt-1 -mr-1 flex h-2 w-2">
+                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-white opacity-75"></span>
+                        <span className="relative inline-flex rounded-full h-2 w-2 bg-white"></span>
+                      </span>
+                    </span>
                   </div>
                 )}
 
                 {/* Icon */}
-                <div className={`w-12 h-12 ${feature.highlight ? 'bg-gradient-to-br from-purple-100 to-pink-100' : 'bg-pink-100'} rounded-lg flex items-center justify-center mb-4 group-hover:scale-110 transition-transform`}>
-                  <feature.icon className={`w-6 h-6 ${feature.highlight ? 'text-pink-600' : 'text-pink-600'}`} />
+                <div className={`relative w-14 h-14 rounded-2xl flex items-center justify-center mb-4 group-hover:scale-110 transition-all duration-300 ${
+                  feature.highlight 
+                    ? 'bg-gradient-to-br from-purple-200 via-pink-200 to-blue-200 shadow-lg' 
+                    : 'bg-gradient-to-br from-pink-100 to-purple-100 shadow-md'
+                }`}>
+                  <feature.icon className={`w-7 h-7 ${
+                    feature.highlight ? 'text-purple-600' : 'text-pink-600'
+                  } group-hover:rotate-12 transition-transform duration-300`} />
+                  
+                  {/* Icon glow effect */}
+                  <div className={`absolute inset-0 rounded-2xl opacity-0 group-hover:opacity-20 transition-opacity ${
+                    feature.highlight ? 'bg-gradient-to-br from-purple-400 to-pink-400' : 'bg-gradient-to-br from-pink-400 to-purple-400'
+                  }`}></div>
                 </div>
 
                 {/* Content */}
-                <h3 className="text-lg font-semibold text-gray-900 mb-2">
+                <h3 className={`text-lg font-bold mb-2 ${
+                  feature.highlight ? 'text-purple-900' : 'text-gray-900'
+                }`}>
                   {feature.title}
                 </h3>
-                <p className="text-sm text-gray-600 mb-3">
+                <p className={`text-sm mb-4 leading-relaxed ${
+                  feature.highlight ? 'text-purple-700' : 'text-gray-600'
+                }`}>
                   {feature.description}
                 </p>
 
                 {/* Stats Badge */}
-                <div className="inline-flex items-center space-x-2 text-sm">
-                  <CheckCircle className="w-4 h-4 text-green-500" />
-                  <span className="font-medium text-gray-700">{feature.stats}</span>
+                <div className={`inline-flex items-center space-x-2 text-sm px-3 py-1 rounded-full ${
+                  feature.highlight 
+                    ? 'bg-purple-100 text-purple-700 border border-purple-200' 
+                    : 'bg-green-50 text-green-700 border border-green-200'
+                }`}>
+                  <CheckCircle className="w-4 h-4" />
+                  <span className="font-medium">{feature.stats}</span>
                 </div>
 
                 {/* Arrow for clickable items */}
                 {(feature.link || feature.isModal) && (
-                  <ArrowRight className="w-4 h-4 text-gray-400 absolute bottom-6 right-6 group-hover:text-pink-600 transition-colors" />
+                  <ArrowRight className={`w-5 h-5 absolute bottom-6 right-6 transition-all duration-300 ${
+                    feature.highlight 
+                      ? 'text-purple-400 group-hover:text-purple-600 group-hover:translate-x-1' 
+                      : 'text-gray-400 group-hover:text-pink-600 group-hover:translate-x-1'
+                  }`} />
                 )}
               </div>
             </motion.div>

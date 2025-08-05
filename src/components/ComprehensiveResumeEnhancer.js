@@ -13,6 +13,7 @@ import {
 } from 'lucide-react'
 import Button from '../ui/Button'
 import { toast } from 'react-hot-toast'
+import { enhancedFetch } from '../lib/api-migration-helper'
 
 export default function ComprehensiveResumeEnhancer() {
   const [file, setFile] = useState(null)
@@ -226,11 +227,12 @@ export default function ComprehensiveResumeEnhancer() {
       console.log('📤 MARIANA TRENCH: Attempting backend PDF extraction...');
       
       try {
+        console.log('🔄 ComprehensiveResumeEnhancer: Using enhancedFetch for upskill API (PDF extraction)');
         const formData = new FormData();
         formData.append('resume', file);
         formData.append('action', 'extract');
         
-        const response = await fetch('/api/upskill', {
+        const response = await enhancedFetch('/api/upskill', {
           method: 'POST',
           body: formData
         });
@@ -439,7 +441,8 @@ export default function ComprehensiveResumeEnhancer() {
       }
 
       // Now send the extracted content as JSON to the API
-      const analysisResponse = await fetch('/api/upskill', {
+      console.log('🔄 ComprehensiveResumeEnhancer: Using enhancedFetch for upskill API (analysis)');
+      const analysisResponse = await enhancedFetch('/api/upskill', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -586,7 +589,8 @@ export default function ComprehensiveResumeEnhancer() {
       }
 
       // Send the extracted content as JSON to the API
-      const response = await fetch('/api/upskill', {
+      console.log('🔄 ComprehensiveResumeEnhancer: Using enhancedFetch for upskill API (enhancement)');
+      const response = await enhancedFetch('/api/upskill', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

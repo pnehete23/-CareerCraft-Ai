@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import { useFeatureAccess, FEATURES } from '@/hooks/useFeatureAccess';
 import { authManager } from '@/lib/auth';
+import { enhancedFetch } from '@/lib/api-migration-helper';
 
 // Note: For production, ensure 'pdfjs-dist' and its worker are properly installed and configured.
 // Install via npm: npm install pdfjs-dist
@@ -471,10 +472,11 @@ const ResumeUpskillModal = ({ isOpen, onClose, onResumeUploaded }) => {
       console.log('📤 MARIANA TRENCH: Attempting backend PDF extraction...');
       
       try {
+        console.log('🔄 ResumeUpskillModal: Using enhancedFetch for upskill API (PDF extraction)');
         const formData = new FormData();
         formData.append('resume', file);
         
-        const response = await fetch('/api/upskill', {
+        const response = await enhancedFetch('/api/upskill', {
         method: 'POST',
         body: formData
         });
@@ -728,13 +730,14 @@ const ResumeUpskillModal = ({ isOpen, onClose, onResumeUploaded }) => {
       formData.append('jobDescription', jobDescription || 'General Position');
       formData.append('action', 'analyze');
       
-      console.log('📤 Sending API request:', {
+      console.log('🔄 ResumeUpskillModal: Using enhancedFetch for upskill API (analysis)');
+    console.log('📤 Sending API request:', {
         url: '/api/upskill',
         hasResumeContent: !!resumeContent,
         jobDescriptionLength: jobDescription?.length || 0
       });
       
-      const response = await fetch("/api/upskill", {
+      const response = await enhancedFetch("/api/upskill", {
         method: "POST",
         body: formData,
         signal: AbortSignal.timeout(45000) // 45 seconds timeout
@@ -840,7 +843,8 @@ const ResumeUpskillModal = ({ isOpen, onClose, onResumeUploaded }) => {
     setProcessingMessage('✨ FRIDAY enhancing resume with advanced AI...');
     
     try {
-      const response = await fetch("/api/upskill", {
+      console.log('🔄 ResumeUpskillModal: Using enhancedFetch for upskill API (enhancement)');
+      const response = await enhancedFetch("/api/upskill", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

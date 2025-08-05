@@ -105,7 +105,9 @@ async function mvpUpskillHandler(request) {
       message: 'Basic analysis completed with fallback mode'
     })
   }
+}
 
+    // Test connection pool availability
     try {
       // Quick test to see if connection pool works
       const testResult = await executeWithPool(async (claude) => {
@@ -241,124 +243,125 @@ async function mvpUpskillHandler(request) {
     // Use parallel AI operations for analysis
     const parallelAI = getParallelAI()
     
-    if (action === 'analyze') {
-      // Direct analysis using the working function
-      console.log('🤖 Starting direct analysis...')
-      
-      let parsedAnalysis
-      try {
-        // Use the working analysis function from the original API
-        const analysisResult = await executeWithPool(async (claude) => {
-          return await analyzeResumeForUpskill(claude, extractedText, jobDescription)
-        })
+    try {
+      if (action === 'analyze') {
+        // Direct analysis using the working function
+        console.log('🤖 Starting direct analysis...')
         
-        // Parse the AI response to expected format
+        let parsedAnalysis
         try {
-          parsedAnalysis = JSON.parse(analysisResult)
-        } catch (parseError) {
-          console.log('⚠️ AI returned text instead of JSON, creating structured response')
-          // Create structured response from text
+          // Use the working analysis function from the original API
+          const analysisResult = await executeWithPool(async (claude) => {
+            return await analyzeResumeForUpskill(claude, extractedText, jobDescription)
+          })
+          
+          // Parse the AI response to expected format
+          try {
+            parsedAnalysis = JSON.parse(analysisResult)
+          } catch (parseError) {
+            console.log('⚠️ AI returned text instead of JSON, creating structured response')
+            // Create structured response from text
+            parsedAnalysis = {
+              overallScore: 75,
+              atsScore: 70,
+              marketFitScore: 72,
+              strengths: extractBulletPoints(analysisResult, 'strength'),
+              weaknesses: extractBulletPoints(analysisResult, 'improvement'),
+              recommendations: extractBulletPoints(analysisResult, 'recommendation'),
+              skillGaps: extractBulletPoints(analysisResult, 'skill'),
+              marketability: "Medium",
+              estimatedCallbacks: "+25%",
+              analysis: analysisResult // Include full text analysis
+            }
+          }
+          
+        } catch (error) {
+          console.error('❌ Direct analysis failed, using robust fallback:', error.message)
+          
+          // Enhanced fallback analysis with better insights
           parsedAnalysis = {
-            overallScore: 75,
-            atsScore: 70,
-            marketFitScore: 72,
-            strengths: extractBulletPoints(analysisResult, 'strength'),
-            weaknesses: extractBulletPoints(analysisResult, 'improvement'),
-            recommendations: extractBulletPoints(analysisResult, 'recommendation'),
-            skillGaps: extractBulletPoints(analysisResult, 'skill'),
+            overallScore: 72,
+            atsScore: 68,
+            marketFitScore: 70,
+            strengths: [
+              "Resume uploaded successfully and content extracted",
+              "Professional document structure maintained", 
+              "Ready for AI-powered optimization"
+            ],
+            weaknesses: [
+              "AI analysis service temporarily unavailable",
+              "Manual review recommended for detailed insights",
+              "Consider re-uploading if content appears incomplete"
+            ],
+            recommendations: [
+              "Try analysis again in a few moments",
+              "Ensure job description is detailed and specific",
+              "Verify resume content is clear and well-formatted"
+            ],
+            skillGaps: [
+              "Detailed skill analysis pending",
+              "Manual skills review recommended",
+              "Consider using basic resume review features"
+            ],
             marketability: "Medium",
-            estimatedCallbacks: "+25%",
-            analysis: analysisResult // Include full text analysis
+            estimatedCallbacks: "+20%",
+            fallbackMode: true,
+            message: "Analysis completed with fallback mode. Full AI analysis will be available shortly."
           }
         }
         
-      } catch (error) {
-        console.error('❌ Direct analysis failed, using robust fallback:', error.message)
-        
-        // Enhanced fallback analysis with better insights
-        parsedAnalysis = {
-          overallScore: 72,
-          atsScore: 68,
-          marketFitScore: 70,
-          strengths: [
-            "Resume uploaded successfully and content extracted",
-            "Professional document structure maintained", 
-            "Ready for AI-powered optimization"
-          ],
-          weaknesses: [
-            "AI analysis service temporarily unavailable",
-            "Manual review recommended for detailed insights",
-            "Consider re-uploading if content appears incomplete"
-          ],
-          recommendations: [
-            "Try analysis again in a few moments",
-            "Ensure job description is detailed and specific",
-            "Verify resume content is clear and well-formatted"
-          ],
-          skillGaps: [
-            "Detailed skill analysis pending",
-            "Manual skills review recommended",
-            "Consider using basic resume review features"
-          ],
-          marketability: "Medium",
-          estimatedCallbacks: "+20%",
-          fallbackMode: true,
-          message: "Analysis completed with fallback mode. Full AI analysis will be available shortly."
+        const result = {
+          success: true,
+          analysis: parsedAnalysis,
+          extractedContent: extractedText,
+          message: 'Resume analysis completed successfully!',
+          processingTime: Date.now() - startTime
         }
-      }
-      
-      const result = {
-        success: true,
-        analysis: parsedAnalysis,
-        extractedContent: extractedText,
-        message: 'Resume analysis completed successfully!',
-        processingTime: Date.now() - startTime
-      }
-      
-      return ResponseHelpers.cached(result, 'shortCache')
-      
-    } else if (action === 'enhance') {
-      // First analyze, then enhance
-      const operations = [
-        createAIOperation({
-          execute: async (claude) => {
-            return await analyzeResumeForUpskill(claude, extractedText, jobDescription)
-          },
-          cacheKey: `analysis-${cacheKey}`,
-          cacheType: 'analysis'
-        }),
-        createAIOperation({
-          execute: async (claude) => {
-            // This will be executed after analysis completes
-            return { pending: true }
-          },
-          cacheKey: `enhance-${cacheKey}`,
-          cacheType: 'analysis'
+        
+        return ResponseHelpers.cached(result, 'shortCache')
+        
+      } else if (action === 'enhance') {
+        // First analyze, then enhance
+        const operations = [
+          createAIOperation({
+            execute: async (claude) => {
+              return await analyzeResumeForUpskill(claude, extractedText, jobDescription)
+            },
+            cacheKey: `analysis-${cacheKey}`,
+            cacheType: 'analysis'
+          }),
+          createAIOperation({
+            execute: async (claude) => {
+              // This will be executed after analysis completes
+              return { pending: true }
+            },
+            cacheKey: `enhance-${cacheKey}`,
+            cacheType: 'analysis'
+          })
+        ]
+        
+        // Execute analysis first
+        const { results } = await parallelAI.executeParallel([operations[0]])
+        const analysis = results[0]?.data
+        
+        // Now enhance with analysis results
+        const enhancedResume = await executeWithPool(async (claude) => {
+          return await generateEnhancedResumeForUpskill(claude, extractedText, jobDescription, analysis)
         })
-      ]
-      
-      // Execute analysis first
-      const { results } = await parallelAI.executeParallel([operations[0]])
-      const analysis = results[0]?.data
-      
-      // Now enhance with analysis results
-      const enhancedResume = await executeWithPool(async (claude) => {
-        return await generateEnhancedResumeForUpskill(claude, extractedText, jobDescription, analysis)
-      })
-      
-      const result = {
-        success: true,
-        analysis,
-        enhancedResume,
-        extractedContent: extractedText,
-        message: 'Resume enhancement completed successfully!',
-        processingTime: Date.now() - startTime
+        
+        const result = {
+          success: true,
+          analysis,
+          enhancedResume,
+          extractedContent: extractedText,
+          message: 'Resume enhancement completed successfully!',
+          processingTime: Date.now() - startTime
+        }
+        
+        return ResponseHelpers.cached(result, 'shortCache')
       }
       
-      return ResponseHelpers.cached(result, 'shortCache')
-    }
-    
-    return ResponseHelpers.error('Invalid action. Use "analyze" or "enhance"', 400)
+      return ResponseHelpers.error('Invalid action. Use "analyze" or "enhance"', 400)
     
   } catch (error) {
     console.error('Enhanced upskill error:', error)
@@ -374,7 +377,7 @@ async function mvpUpskillHandler(request) {
     
     return ResponseHelpers.error('Failed to process resume', 500)
   }
-}
+
 
 // Helper function to extract bullet points from AI text response
 function extractBulletPoints(text, keyword) {

@@ -65,8 +65,8 @@ export const metadata = {
 export default function RootLayout({ children }) {
   return (
     <html lang="en" className={`scroll-smooth ${inter.variable} ${poppins.variable}`}>
-      <body className={`${inter.className} antialiased bg-white text-gray-900`}>
-                 <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-purple-50">
+      <body className={`${inter.className} antialiased`}>
+                 <div className="min-h-screen">
           {children}
         </div>
         <ToasterProvider />
