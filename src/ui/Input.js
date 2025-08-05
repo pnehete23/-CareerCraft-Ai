@@ -1,4 +1,7 @@
+'use client'
+
 import React, { forwardRef } from 'react'
+
 import { motion } from 'framer-motion'
 
 const Input = forwardRef(({ 

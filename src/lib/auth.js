@@ -1,29 +1,310 @@
-// Simple auth manager for feature access
+// Production-Ready Authentication Manager with OAuth and Feature Locking
+import { createClient } from '@supabase/supabase-js'
+
+// Initialize Supabase client
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
+const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+
+let supabase = null
+if (supabaseUrl && supabaseAnonKey) {
+  supabase = createClient(supabaseUrl, supabaseAnonKey)
+}
+
 class AuthManager {
   constructor() {
+    this.supabase = supabase
     this.user = null
     this.subscription = null
+    this.session = null
+    this.initialized = false
   }
 
-  // Check if user can access a premium feature
-  canAccessFeature(featureName) {
-    // For now, allow all features to avoid runtime errors
-    // In production, you would check actual subscription status
-    return true
+  // Initialize auth and load user data
+  async initialize() {
+    if (this.initialized) return
     
-    // Example production logic:
-    // const premiumFeatures = [
-    //   'job_analysis', 
-    //   'cover_letter_generation', 
-    //   'premium_templates', 
-    //   'ai_optimization'
-    // ]
-    // 
-    // if (!premiumFeatures.includes(featureName)) {
-    //   return true // Free feature
-    // }
-    // 
-    // return this.subscription?.plan === 'premium' || this.subscription?.plan === 'pro'
+    try {
+      if (this.supabase) {
+        // Get current session
+        const { data: { session }, error } = await this.supabase.auth.getSession()
+        
+        if (session && !error) {
+          this.session = session
+          this.user = session.user
+          
+          // Load user profile and subscription
+          await this.loadUserProfile(session.user.id)
+        }
+        
+        // Set up auth state change listener
+        this.supabase.auth.onAuthStateChange(async (event, session) => {
+          this.session = session
+          this.user = session?.user || null
+          
+          if (session?.user) {
+            await this.loadUserProfile(session.user.id)
+          } else {
+            this.subscription = null
+          }
+        })
+      }
+      
+      this.initialized = true
+    } catch (error) {
+      console.error('Auth initialization failed:', error)
+    }
+  }
+
+  // Load user profile and subscription data
+  async loadUserProfile(userId) {
+    if (!this.supabase) return
+    
+    try {
+      // Get user subscription data
+      const { data: subscription } = await this.supabase
+        .from('subscriptions')
+        .select('*')
+        .eq('user_id', userId)
+        .eq('status', 'active')
+        .single()
+      
+      if (subscription) {
+        this.subscription = subscription
+      } else {
+        // Default to free plan
+        this.subscription = {
+          plan: 'free',
+          status: 'active',
+          features: this.getDefaultFeatures('free')
+        }
+      }
+    } catch (error) {
+      console.error('Error loading user profile:', error)
+      // Default to free plan on error
+      this.subscription = {
+        plan: 'free',
+        status: 'active',
+        features: this.getDefaultFeatures('free')
+      }
+    }
+  }
+
+  // Get default features for a plan
+  getDefaultFeatures(plan) {
+    const features = {
+      free: {
+        maxResumes: 1,
+        maxEnhancements: 5,
+        maxDownloads: 3,
+        allowedFeatures: ['basic-resume-builder', 'ats-optimizer', 'grammar-checker'],
+        blockedFeatures: ['job-analysis', 'cover-letter', 'premium-templates', 'ai-enhancement', 'linkedin-optimization']
+      },
+      basic: {
+        maxResumes: 5,
+        maxEnhancements: 20,
+        maxDownloads: 20,
+        allowedFeatures: ['basic-resume-builder', 'ats-optimizer', 'grammar-checker', 'job-analysis', 'basic-templates'],
+        blockedFeatures: ['cover-letter', 'premium-templates', 'ai-enhancement', 'linkedin-optimization']
+      },
+      premium: {
+        maxResumes: 'unlimited',
+        maxEnhancements: 'unlimited',
+        maxDownloads: 'unlimited',
+        allowedFeatures: 'all',
+        blockedFeatures: []
+      }
+    }
+    
+    return features[plan] || features.free
+  }
+
+  // Check if user can access a feature
+  canAccessFeature(featureName) {
+    // If no subscription data, default to blocking premium features
+    if (!this.subscription) {
+      const freeFeatures = this.getDefaultFeatures('free')
+      return !freeFeatures.blockedFeatures.includes(featureName)
+    }
+    
+    const features = this.subscription.features || this.getDefaultFeatures(this.subscription.plan)
+    
+    // If allowedFeatures is 'all', grant access
+    if (features.allowedFeatures === 'all') return true
+    
+    // Check if feature is explicitly blocked
+    if (features.blockedFeatures?.includes(featureName)) return false
+    
+    // Check if feature is explicitly allowed
+    if (features.allowedFeatures?.includes(featureName)) return true
+    
+    // Default to false for unspecified features
+    return false
+  }
+
+  // Get feature access details (for showing limits/usage)
+  getFeatureAccess(featureName) {
+    const hasAccess = this.canAccessFeature(featureName)
+    const features = this.subscription?.features || this.getDefaultFeatures('free')
+    
+    return {
+      hasAccess,
+      plan: this.subscription?.plan || 'free',
+      limits: features,
+      requiresUpgrade: !hasAccess,
+      upgradeMessage: !hasAccess ? `Upgrade to access ${featureName.replace(/-/g, ' ')}` : null
+    }
+  }
+
+  // OAuth Sign In Methods
+  async signInWithGoogle() {
+    if (!this.supabase) {
+      return { success: false, error: 'Authentication not configured' }
+    }
+    
+    try {
+      const { data, error } = await this.supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo: `${window.location.origin}/auth/callback`,
+          scopes: 'email profile'
+        }
+      })
+      
+      if (error) throw error
+      return { success: true, data }
+    } catch (error) {
+      console.error('Google sign in error:', error)
+      return { success: false, error: error.message }
+    }
+  }
+
+  async signInWithGitHub() {
+    if (!this.supabase) {
+      return { success: false, error: 'Authentication not configured' }
+    }
+    
+    try {
+      const { data, error } = await this.supabase.auth.signInWithOAuth({
+        provider: 'github',
+        options: {
+          redirectTo: `${window.location.origin}/auth/callback`,
+          scopes: 'read:user user:email'
+        }
+      })
+      
+      if (error) throw error
+      return { success: true, data }
+    } catch (error) {
+      console.error('GitHub sign in error:', error)
+      return { success: false, error: error.message }
+    }
+  }
+
+  async signInWithLinkedIn() {
+    if (!this.supabase) {
+      return { success: false, error: 'Authentication not configured' }
+    }
+    
+    try {
+      const { data, error } = await this.supabase.auth.signInWithOAuth({
+        provider: 'linkedin',
+        options: {
+          redirectTo: `${window.location.origin}/auth/callback`,
+          scopes: 'r_emailaddress r_liteprofile'
+        }
+      })
+      
+      if (error) throw error
+      return { success: true, data }
+    } catch (error) {
+      console.error('LinkedIn sign in error:', error)
+      return { success: false, error: error.message }
+    }
+  }
+
+  // Email/Password Sign In
+  async signIn(email, password) {
+    if (!this.supabase) {
+      return { success: false, error: 'Authentication service not configured. Please check environment variables.' }
+    }
+    
+    try {
+      const { data, error } = await this.supabase.auth.signInWithPassword({
+        email,
+        password
+      })
+      
+      if (error) throw error
+      
+      this.session = data.session
+      this.user = data.user
+      await this.loadUserProfile(data.user.id)
+      
+      return { success: true, user: data.user }
+    } catch (error) {
+      console.error('Sign in error:', error)
+      return { success: false, error: error.message }
+    }
+  }
+
+  // Sign Up
+  async signUp(email, password, fullName) {
+    if (!this.supabase) {
+      return { success: false, error: 'Authentication service not configured. Please check environment variables.' }
+    }
+    
+    try {
+      const { data, error } = await this.supabase.auth.signUp({
+        email,
+        password,
+        options: {
+          data: {
+            full_name: fullName
+          }
+        }
+      })
+      
+      if (error) throw error
+      
+      // Create user profile with free plan
+      if (data.user) {
+        await this.supabase.from('users').insert({
+          id: data.user.id,
+          email: data.user.email,
+          full_name: fullName,
+          created_at: new Date().toISOString()
+        })
+      }
+      
+      return { success: true, user: data.user }
+    } catch (error) {
+      console.error('Sign up error:', error)
+      return { success: false, error: error.message }
+    }
+  }
+
+  // Sign Out
+  async signOut() {
+    if (!this.supabase) {
+      this.user = null
+      this.subscription = null
+      this.session = null
+      return { success: true }
+    }
+    
+    try {
+      const { error } = await this.supabase.auth.signOut()
+      if (error) throw error
+      
+      this.user = null
+      this.subscription = null
+      this.session = null
+      
+      return { success: true }
+    } catch (error) {
+      console.error('Sign out error:', error)
+      return { success: false, error: error.message }
+    }
   }
 
   // Get current user
@@ -31,17 +312,7 @@ class AuthManager {
     return this.user
   }
 
-  // Set user data
-  setUser(userData) {
-    this.user = userData
-  }
-
-  // Set subscription data
-  setSubscription(subscriptionData) {
-    this.subscription = subscriptionData
-  }
-
-  // Check if user is authenticated
+  // Check if authenticated
   isAuthenticated() {
     return !!this.user
   }
@@ -51,75 +322,32 @@ class AuthManager {
     return this.subscription?.plan || 'free'
   }
 
-  // Initialize auth (would typically load from localStorage/API)
-  async initialize() {
+  // Update user subscription (after payment)
+  async updateUserSubscription(userId, planType) {
+    if (!this.supabase) {
+      return { success: false, error: 'Authentication service not configured. Please check environment variables.' }
+    }
+    
     try {
-      // In production, you would load user data from localStorage/API
-      // For now, just set a default state
-      this.user = {
-        id: 'demo-user',
-        email: 'user@example.com',
-        name: 'Demo User'
-      }
+      const { data, error } = await this.supabase
+        .from('subscriptions')
+        .upsert({
+          user_id: userId,
+          plan: planType,
+          status: 'active',
+          started_at: new Date().toISOString(),
+          features: this.getDefaultFeatures(planType)
+        })
+        .select()
+        .single()
       
-      this.subscription = {
-        plan: 'premium', // Set to premium to allow all features
-        status: 'active'
-      }
+      if (error) throw error
+      
+      this.subscription = data
+      return { success: true, subscription: data }
     } catch (error) {
-      console.error('Auth initialization failed:', error)
-    }
-  }
-
-  // Sign in user
-  async signIn(email, password) {
-    try {
-      // For demo purposes, accept any valid email/password
-      if (!email || !password) {
-        return { success: false, error: 'Email and password are required' }
-      }
-
-      // In production, you would validate against a database
-      this.user = {
-        id: `user-${Date.now()}`,
-        email: email,
-        name: email.split('@')[0]
-      }
-
-      return { success: true, user: this.user }
-    } catch (error) {
-      console.error('Sign in error:', error)
-      return { success: false, error: 'Sign in failed' }
-    }
-  }
-
-  // Sign out user
-  async signOut() {
-    try {
-      this.user = null
-      this.subscription = null
-      return { success: true }
-    } catch (error) {
-      console.error('Sign out error:', error)
-      return { success: false, error: 'Sign out failed' }
-    }
-  }
-
-  // Update user premium status
-  async updateUserPremiumStatus(userId, isPremium) {
-    try {
-      if (this.user && this.user.id === userId) {
-        if (!this.subscription) {
-          this.subscription = {}
-        }
-        this.subscription.plan = isPremium ? 'premium' : 'free'
-        this.subscription.status = isPremium ? 'active' : 'inactive'
-        return { success: true }
-      }
-      return { success: false, error: 'User not found' }
-    } catch (error) {
-      console.error('Update premium status error:', error)
-      return { success: false, error: 'Failed to update premium status' }
+      console.error('Update subscription error:', error)
+      return { success: false, error: error.message }
     }
   }
 }
@@ -128,6 +356,8 @@ class AuthManager {
 export const authManager = new AuthManager()
 
 // Initialize immediately
-authManager.initialize()
+if (typeof window !== 'undefined') {
+  authManager.initialize()
+}
 
 export default authManager

@@ -855,5 +855,4 @@ export class EnhancementEngine {
   async agileMethodology(data) { return this.defaultHandler(data) }
 }
 
-export const enhancementEngine = new EnhancementEngine()
-export const enhancementLogger = new EnhancementLogger() 
+export const enhancementEngineInstance = new EnhancementEngine() 

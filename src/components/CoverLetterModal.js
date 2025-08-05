@@ -247,7 +247,7 @@ const CoverLetterModal = ({
         enhancedIntegration: true
       }
 
-      const response = await fetch('/api/cover-letter', {
+      const response = await fetch('/api/cover-letter-enhanced', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

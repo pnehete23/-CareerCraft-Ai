@@ -6,6 +6,8 @@ import {
   Download, Eye, RefreshCw, X, ChevronDown, ChevronUp, Copy, 
   Send, MessageSquare, Loader2, Award, Users, Building, Calendar
 } from 'lucide-react';
+import { useFeatureAccess, FEATURES } from '@/hooks/useFeatureAccess';
+import { authManager } from '@/lib/auth';
 
 // Note: For production, ensure 'pdfjs-dist' and its worker are properly installed and configured.
 // Install via npm: npm install pdfjs-dist
@@ -34,6 +36,9 @@ const ResumeUpskillModal = ({ isOpen, onClose, onResumeUploaded }) => {
   
   const fileInputRef = useRef(null);
   const textareaRef = useRef(null);
+  
+  // Feature access hook
+  const { checkFeatureAccess, PaywallModal } = useFeatureAccess();
 
   // Effect to reset error when step changes
   useEffect(() => {
@@ -469,7 +474,7 @@ const ResumeUpskillModal = ({ isOpen, onClose, onResumeUploaded }) => {
         const formData = new FormData();
         formData.append('resume', file);
         
-        const response = await fetch('/api/upskill', {
+        const response = await fetch('/api/upskill-enhanced', {
         method: 'POST',
         body: formData
         });
@@ -704,12 +709,12 @@ const ResumeUpskillModal = ({ isOpen, onClose, onResumeUploaded }) => {
       };
       
       console.log('📤 Sending API request:', {
-        url: '/api/upskill',
+        url: '/api/upskill-enhanced',
         bodySize: JSON.stringify(requestBody).length,
         hasResumeContent: !!resumeContent
       });
       
-      const response = await fetch("/api/upskill", {
+      const response = await fetch("/api/upskill-enhanced", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -788,7 +793,7 @@ const ResumeUpskillModal = ({ isOpen, onClose, onResumeUploaded }) => {
     setProcessingMessage('✨ FRIDAY enhancing resume with advanced AI...');
     
     try {
-      const response = await fetch("/api/upskill", {
+      const response = await fetch("/api/upskill-enhanced", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -1720,6 +1725,11 @@ Sample description\\\\
 
   // Handle resume enhancement
   const handleEnhancement = async () => {
+    // Check if user has access to AI enhancement feature
+    if (!checkFeatureAccess(FEATURES.AI_ENHANCEMENT, 'AI-powered resume enhancement creates tailored, ATS-optimized content that significantly increases your callback rate.')) {
+      return;
+    }
+
     if (!aiAnalysis || !extractedResumeData) {
       setError('Missing analysis or resume data');
       return;
@@ -1876,8 +1886,9 @@ Sample description\\\\
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 bg-black/95 backdrop-blur-md z-50 overflow-hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
-      <div className="bg-dark-900 border-t border-cyber-blue/30 shadow-2xl w-full h-full flex flex-col glass-morph">
+    <>
+      <div className="fixed inset-0 bg-black/95 backdrop-blur-md z-50 overflow-hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+        <div className="bg-dark-900 border-t border-cyber-blue/30 shadow-2xl w-full h-full flex flex-col glass-morph">
           {/* Header */}
         <div className="bg-gradient-to-r from-cyber-purple/20 to-cyber-blue/20 border-b border-cyber-blue/30 px-6 py-3">
           <div className="flex items-center justify-between">
@@ -2842,10 +2853,11 @@ Sample description\\\\
                 </button>
               </div>
             </div>
-              )}
-            </div>
+            )}
           </div>
-    </div>
+        </div>
+      </div>
+    </>
   );
 };
 

@@ -3,10 +3,10 @@
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { Plus, Trash2, Wand2, Loader2 } from 'lucide-react'
-import Button from '/components/ui/Button'
-import Input from '/components/ui/Input'
-import TextArea from '/components/ui/TextArea'
-import Select from '/components/ui/Select'
+import Button from '../ui/Button'
+import Input from '../ui/Input'
+import TextArea from '../ui/TextArea'
+import Select from '../ui/Select'
 import { toast } from 'react-hot-toast'
 
 const steps = [

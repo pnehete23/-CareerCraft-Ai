@@ -1,3 +1,5 @@
+'use client'
+
 import React, { forwardRef } from 'react'
 import { motion } from 'framer-motion'
 
@@ -14,92 +16,102 @@ const Button = forwardRef(({
   
   const baseClasses = `
     relative inline-flex items-center justify-center gap-2
-    font-medium text-sm font-display
+    font-medium text-sm font-sans
     transition-all duration-200 ease-out
-    focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-transparent
+    focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-white
     disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none
     select-none overflow-hidden
+    transform-gpu
   `
   
   const variants = {
     primary: `
-      bg-gradient-to-r from-blue-600 to-blue-700
-      border border-blue-600 text-white shadow-sm
-      hover:from-blue-700 hover:to-blue-800 hover:border-blue-700
-      hover:shadow-lg hover:shadow-blue-500/25
-      focus:ring-blue-500
-      active:from-blue-800 active:to-blue-900
+      bg-gradient-to-r from-primary-600 to-primary-700
+      border border-transparent text-white shadow-soft
+      hover:from-primary-700 hover:to-primary-800
+      hover:shadow-medium hover:shadow-primary-500/25
+      focus:ring-primary-500 focus:ring-offset-2
+      active:from-primary-800 active:to-primary-900
+      transition-all duration-200
     `,
     secondary: `
-      bg-gradient-to-r from-gray-100 to-gray-200
-      border border-gray-300 text-gray-900 shadow-sm
-      hover:from-gray-200 hover:to-gray-300 hover:border-gray-400
-      hover:shadow-md
-      focus:ring-gray-500
-      active:from-gray-300 active:to-gray-400
+      bg-gradient-to-r from-secondary-500 to-secondary-600
+      border border-transparent text-white shadow-soft
+      hover:from-secondary-600 hover:to-secondary-700
+      hover:shadow-medium hover:shadow-secondary-500/25
+      focus:ring-secondary-500 focus:ring-offset-2
+      active:from-secondary-700 active:to-secondary-800
+      transition-all duration-200
     `,
     accent: `
-      bg-gradient-to-r from-purple-600 to-purple-700
-      border border-purple-600 text-white shadow-sm
-      hover:from-purple-700 hover:to-purple-800 hover:border-purple-700
-      hover:shadow-lg hover:shadow-purple-500/25
-      focus:ring-purple-500
-      active:from-purple-800 active:to-purple-900
+      bg-gradient-to-r from-accent-500 to-accent-600
+      border border-transparent text-white shadow-soft
+      hover:from-accent-600 hover:to-accent-700
+      hover:shadow-medium hover:shadow-accent-500/25
+      focus:ring-accent-500 focus:ring-offset-2
+      active:from-accent-700 active:to-accent-800
+      transition-all duration-200
     `,
     gradient: `
-      bg-gradient-to-r from-blue-600 via-purple-600 to-blue-700
-      border border-transparent text-white shadow-sm
-      hover:from-blue-700 hover:via-purple-700 hover:to-blue-800
-      hover:shadow-lg hover:shadow-purple-500/25
-      focus:ring-purple-500
-      active:from-blue-800 active:via-purple-800 active:to-blue-900
+      bg-gradient-primary
+      border border-transparent text-white shadow-soft
+      hover:shadow-large hover:shadow-primary-500/30
+      hover:scale-[1.02]
+      focus:ring-primary-500 focus:ring-offset-2
+      active:scale-[0.98]
+      transition-all duration-200
     `,
     glass: `
-      bg-black/20 backdrop-blur-xl
-      border border-white/10 text-white shadow-sm
-      hover:bg-black/30 hover:border-white/20
-      hover:shadow-lg hover:shadow-white/5
-      focus:ring-white/50
-      active:bg-black/40
+      bg-white/10 backdrop-blur-xl backdrop-saturate-150
+      border border-white/20 text-white shadow-soft
+      hover:bg-white/20 hover:border-white/30
+      hover:shadow-medium hover:shadow-white/10
+      focus:ring-white/50 focus:ring-offset-2
+      active:bg-white/30
+      transition-all duration-200
     `,
     outline: `
       bg-transparent
-      border border-gray-300 text-gray-700 shadow-sm
+      border-2 border-gray-300 text-gray-700 shadow-none
       hover:bg-gray-50 hover:border-gray-400
-      hover:shadow-md
-      focus:ring-gray-500
+      hover:shadow-soft
+      focus:ring-gray-500 focus:ring-offset-2
       active:bg-gray-100
+      transition-all duration-200
     `,
     ghost: `
       bg-transparent border-transparent text-gray-600
-      hover:bg-gray-100 hover:text-gray-900
-      focus:ring-gray-500
-      active:bg-gray-200
+      hover:bg-gray-100/80 hover:text-gray-900
+      focus:ring-gray-500 focus:ring-offset-2
+      active:bg-gray-200/80
+      transition-all duration-200
     `,
     danger: `
-      bg-gradient-to-r from-red-600 to-red-700
-      border border-red-600 text-white shadow-sm
-      hover:from-red-700 hover:to-red-800 hover:border-red-700
-      hover:shadow-lg hover:shadow-red-500/25
-      focus:ring-red-500
-      active:from-red-800 active:to-red-900
+      bg-gradient-to-r from-danger-500 to-danger-600
+      border border-transparent text-white shadow-soft
+      hover:from-danger-600 hover:to-danger-700
+      hover:shadow-medium hover:shadow-danger-500/25
+      focus:ring-danger-500 focus:ring-offset-2
+      active:from-danger-700 active:to-danger-800
+      transition-all duration-200
     `,
     success: `
-      bg-gradient-to-r from-green-600 to-green-700
-      border border-green-600 text-white shadow-sm
-      hover:from-green-700 hover:to-green-800 hover:border-green-700
-      hover:shadow-lg hover:shadow-green-500/25
-      focus:ring-green-500
-      active:from-green-800 active:to-green-900
+      bg-gradient-to-r from-success-500 to-success-600
+      border border-transparent text-white shadow-soft
+      hover:from-success-600 hover:to-success-700
+      hover:shadow-medium hover:shadow-success-500/25
+      focus:ring-success-500 focus:ring-offset-2
+      active:from-success-700 active:to-success-800
+      transition-all duration-200
     `
   }
   
   const sizes = {
-    xs: 'px-2.5 py-1.5 text-xs rounded-md min-h-[28px]',
-    sm: 'px-3 py-2 text-sm rounded-md min-h-[32px]',
-    md: 'px-4 py-2.5 text-sm rounded-lg min-h-[40px]',
-    lg: 'px-6 py-3 text-base rounded-lg min-h-[44px]',
-    xl: 'px-8 py-4 text-lg rounded-xl min-h-[52px]'
+    xs: 'px-3 py-1.5 text-xs rounded-lg min-h-[28px] font-medium',
+    sm: 'px-4 py-2 text-sm rounded-lg min-h-[32px] font-medium',
+    md: 'px-5 py-2.5 text-sm rounded-xl min-h-[40px] font-medium',
+    lg: 'px-6 py-3 text-base rounded-xl min-h-[48px] font-semibold',
+    xl: 'px-8 py-4 text-lg rounded-2xl min-h-[56px] font-semibold'
   }
   
   const combinedClasses = `
@@ -146,12 +158,12 @@ const Button = forwardRef(({
       className={combinedClasses}
       disabled={disabled || loading}
       whileHover={!disabled && !loading ? { 
-        scale: 1.02,
-        transition: { duration: 0.15 }
+        scale: 1.01,
+        transition: { duration: 0.2, ease: [0.4, 0, 0.2, 1] }
       } : {}}
       whileTap={!disabled && !loading ? { 
-        scale: 0.98,
-        transition: { duration: 0.1 }
+        scale: 0.97,
+        transition: { duration: 0.1, ease: [0.4, 0, 0.2, 1] }
       } : {}}
       {...props}
     >

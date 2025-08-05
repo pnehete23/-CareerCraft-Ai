@@ -1,20 +1,22 @@
 import { Inter, Poppins } from 'next/font/google'
 import './globals.css'
-import { Toaster } from 'react-hot-toast'
+import ToasterProvider from '@/components/ToasterProvider'
 
-// Enhanced font loading for better MVP experience
+// Modern font stack for professional UI
 const inter = Inter({ 
   subsets: ['latin'],
   weight: ['300', '400', '500', '600', '700'],
   variable: '--font-inter',
-  display: 'swap'
+  display: 'swap',
+  fallback: ['system-ui', '-apple-system', 'BlinkMacSystemFont', 'sans-serif']
 })
 
 const poppins = Poppins({ 
   subsets: ['latin'],
   weight: ['300', '400', '500', '600', '700', '800'],
   variable: '--font-poppins',
-  display: 'swap'
+  display: 'swap',
+  fallback: ['system-ui', 'sans-serif']
 })
 
 export const metadata = {
@@ -63,34 +65,11 @@ export const metadata = {
 export default function RootLayout({ children }) {
   return (
     <html lang="en" className={`scroll-smooth ${inter.variable} ${poppins.variable}`}>
-      <body className={`${inter.className} antialiased bg-white text-gray-900 font-medium`}>
-        <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-orange-50">
+      <body className={`${inter.className} antialiased bg-white text-gray-900`}>
+                 <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-purple-50">
           {children}
         </div>
-        <Toaster 
-          position="top-right"
-          toastOptions={{
-            duration: 4000,
-            style: {
-              background: '#363636',
-              color: '#fff',
-            },
-            success: {
-              duration: 3000,
-              iconTheme: {
-                primary: '#4ade80',
-                secondary: '#fff',
-              },
-            },
-            error: {
-              duration: 5000,
-              iconTheme: {
-                primary: '#ef4444',
-                secondary: '#fff',
-              },
-            },
-          }}
-        />
+        <ToasterProvider />
         
         {/* Analytics */}
         {process.env.NEXT_PUBLIC_GA_ID && (

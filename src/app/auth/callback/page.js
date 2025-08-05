@@ -61,11 +61,10 @@ export default function AuthCallback() {
             }, 3000)
           }
         } else {
-          // Development mode - simulate success
-          setStatus('success')
+          setStatus('error')
           setTimeout(() => {
-            router.push('/dashboard')
-          }, 2000)
+            router.push('/auth?error=Authentication service not configured')
+          }, 3000)
         }
       } catch (error) {
         console.error('Auth callback error:', error)
