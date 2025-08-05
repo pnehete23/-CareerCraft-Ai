@@ -41,8 +41,11 @@ export default function APIStatusCheck() {
   if (!isVisible) return null
 
   return (
-    <div className="fixed bottom-4 right-4 bg-dark-800 border border-dark-700 rounded-lg p-4 z-50">
-      <div className="text-sm font-medium text-white mb-2">API Status</div>
+    <div className="fixed bottom-4 right-4 bg-gradient-to-br from-purple-900/90 to-pink-900/90 backdrop-blur-sm border border-pink-500/30 rounded-lg p-4 z-50 shadow-lg">
+      <div className="text-sm font-bold text-white mb-2 flex items-center gap-2">
+        <span className="w-2 h-2 bg-pink-400 rounded-full animate-pulse"></span>
+        API Status
+      </div>
       <div className="space-y-1">
         <div className="flex items-center space-x-2">
           {status.analyzeResume === 'checking' && <Loader className="w-4 h-4 animate-spin text-yellow-400" />}

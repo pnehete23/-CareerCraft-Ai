@@ -128,7 +128,7 @@ export default function Features() {
         >
           <h2 className="text-4xl font-bold text-gray-900 mb-4">
             Everything You Need to
-            <span className="text-primary-600"> Land Your Dream Job</span>
+            <span className="bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent"> Land Your Dream Job</span>
           </h2>
           <p className="text-xl text-gray-600 max-w-3xl mx-auto">
             Our AI-powered platform provides all the tools and features you need to create a winning resume
@@ -146,19 +146,19 @@ export default function Features() {
               className="relative group"
             >
               <div 
-                className={`bg-white border ${feature.highlight ? 'border-primary-500 ring-2 ring-primary-100' : 'border-gray-200'} rounded-xl p-6 hover:shadow-xl transition-all duration-300 h-full cursor-pointer`}
+                className={`bg-white border-2 ${feature.highlight ? 'border-pink-500 ring-2 ring-pink-100' : 'border-gray-200'} rounded-xl p-6 hover:shadow-xl hover:border-pink-300 transition-all duration-300 h-full cursor-pointer`}
                 onClick={() => feature.link && (window.location.href = feature.link)}
               >
                 {/* Highlight Badge */}
                 {feature.highlight && (
-                  <div className="absolute -top-3 -right-3 bg-gradient-to-r from-purple-600 to-blue-600 text-white text-xs px-3 py-1 rounded-full font-medium">
+                  <div className="absolute -top-3 -right-3 bg-gradient-to-r from-purple-600 to-pink-600 text-white text-xs px-3 py-1 rounded-full font-medium animate-pulse">
                     Most Popular
                   </div>
                 )}
 
                 {/* Icon */}
-                <div className={`w-12 h-12 ${feature.highlight ? 'bg-gradient-to-br from-purple-100 to-blue-100' : 'bg-primary-100'} rounded-lg flex items-center justify-center mb-4 group-hover:scale-110 transition-transform`}>
-                  <feature.icon className={`w-6 h-6 ${feature.highlight ? 'text-purple-600' : 'text-primary-600'}`} />
+                <div className={`w-12 h-12 ${feature.highlight ? 'bg-gradient-to-br from-purple-100 to-pink-100' : 'bg-pink-100'} rounded-lg flex items-center justify-center mb-4 group-hover:scale-110 transition-transform`}>
+                  <feature.icon className={`w-6 h-6 ${feature.highlight ? 'text-pink-600' : 'text-pink-600'}`} />
                 </div>
 
                 {/* Content */}
@@ -177,7 +177,7 @@ export default function Features() {
 
                 {/* Arrow for clickable items */}
                 {feature.link && (
-                  <ArrowRight className="w-4 h-4 text-gray-400 absolute bottom-6 right-6 group-hover:text-primary-600 transition-colors" />
+                  <ArrowRight className="w-4 h-4 text-gray-400 absolute bottom-6 right-6 group-hover:text-pink-600 transition-colors" />
                 )}
               </div>
             </motion.div>
@@ -201,11 +201,11 @@ export default function Features() {
                 initial={{ opacity: 0, scale: 0.9 }}
                 animate={{ opacity: isInView ? 1 : 0, scale: isInView ? 1 : 0.9 }}
                 transition={{ duration: 0.4, delay: 0.4 + index * 0.05 }}
-                className="bg-gray-50 rounded-lg p-6 hover:bg-gray-100 transition-colors"
+                className="bg-gradient-to-br from-pink-50 to-purple-50 rounded-lg p-6 hover:from-pink-100 hover:to-purple-100 transition-all border border-pink-200"
               >
                 <div className="flex items-start space-x-4">
-                  <div className="w-10 h-10 bg-white rounded-lg flex items-center justify-center flex-shrink-0">
-                    <feature.icon className="w-5 h-5 text-primary-600" />
+                  <div className="w-10 h-10 bg-white rounded-lg flex items-center justify-center flex-shrink-0 shadow-sm">
+                    <feature.icon className="w-5 h-5 text-pink-600" />
                   </div>
                   <div>
                     <h4 className="font-semibold text-gray-900 mb-1">
@@ -226,7 +226,7 @@ export default function Features() {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: isInView ? 1 : 0, y: isInView ? 0 : 20 }}
           transition={{ duration: 0.6, delay: 0.6 }}
-          className="mt-20 text-center bg-gradient-to-r from-primary-50 to-blue-50 rounded-2xl p-12"
+          className="mt-20 text-center bg-gradient-to-r from-pink-50 to-purple-50 rounded-2xl p-12 border-2 border-pink-200"
         >
           <h3 className="text-3xl font-bold text-gray-900 mb-4">
             Ready to Build Your Perfect Resume?
@@ -235,11 +235,11 @@ export default function Features() {
             Join thousands of professionals who've successfully landed their dream jobs with our AI-powered resume builder
           </p>
           <div className="flex justify-center gap-4">
-            <button className="bg-primary-600 hover:bg-primary-700 text-white px-8 py-3 rounded-lg font-medium transition-colors flex items-center space-x-2">
+            <button className="bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white px-8 py-3 rounded-lg font-bold transition-all transform hover:scale-105 shadow-lg flex items-center space-x-2">
               <span>Start Building Now</span>
               <ArrowRight className="w-4 h-4" />
             </button>
-            <button className="bg-white hover:bg-gray-50 text-gray-700 px-8 py-3 rounded-lg font-medium transition-colors border border-gray-300">
+            <button className="bg-white hover:bg-pink-50 text-gray-700 px-8 py-3 rounded-lg font-medium transition-all border-2 border-pink-300 hover:border-pink-400">
               View Examples
             </button>
           </div>

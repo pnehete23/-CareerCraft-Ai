@@ -45,7 +45,7 @@ const ResumeUpskillModal = ({ isOpen, onClose, onResumeUploaded }) => {
     modern: {
       name: "Modern Professional",
       description: "Clean, modern design optimized for ATS",
-      preview: "https://images.unsplash.com/photo-1586281380349-632531db7ed4?w=300&h=400&fit=crop",
+      preview: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='400' viewBox='0 0 300 400'%3E%3Crect width='300' height='400' fill='%23f8f9fa'/%3E%3Crect x='20' y='20' width='260' height='40' fill='%23e9ecef' rx='4'/%3E%3Ctext x='150' y='45' text-anchor='middle' font-family='Arial' font-size='16' font-weight='bold' fill='%23495057'%3EModern Professional%3C/text%3E%3Crect x='20' y='80' width='180' height='8' fill='%23dee2e6' rx='2'/%3E%3Crect x='20' y='95' width='220' height='8' fill='%23dee2e6' rx='2'/%3E%3Crect x='20' y='110' width='200' height='8' fill='%23dee2e6' rx='2'/%3E%3Crect x='20' y='140' width='260' height='2' fill='%23dee2e6'/%3E%3Ctext x='20' y='165' font-family='Arial' font-size='14' font-weight='bold' fill='%236c757d'%3EExperience%3C/text%3E%3Crect x='20' y='180' width='150' height='8' fill='%23e9ecef' rx='2'/%3E%3Crect x='20' y='195' width='260' height='6' fill='%23f1f3f5' rx='2'/%3E%3Crect x='20' y='205' width='240' height='6' fill='%23f1f3f5' rx='2'/%3E%3Ctext x='20' y='240' font-family='Arial' font-size='14' font-weight='bold' fill='%236c757d'%3ESkills%3C/text%3E%3Crect x='20' y='255' width='80' height='20' fill='%23e3f2fd' rx='10'/%3E%3Crect x='110' y='255' width='80' height='20' fill='%23e8f5e9' rx='10'/%3E%3Crect x='200' y='255' width='80' height='20' fill='%23fff3e0' rx='10'/%3E%3C/svg%3E",
       template: `
 \\documentclass[letterpaper,11pt]{article}
 \\usepackage[left=0.75in,top=0.6in,right=0.75in,bottom=0.6in]{geometry}
@@ -106,7 +106,7 @@ const ResumeUpskillModal = ({ isOpen, onClose, onResumeUploaded }) => {
     executive: {
       name: "Executive Level",
       description: "Premium design for senior positions",
-      preview: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=300&h=400&fit=crop",
+      preview: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='400' viewBox='0 0 300 400'%3E%3Crect width='300' height='400' fill='%23f5f5f5'/%3E%3Crect x='20' y='20' width='260' height='50' fill='%23263238' rx='4'/%3E%3Ctext x='150' y='50' text-anchor='middle' font-family='Georgia' font-size='18' font-weight='bold' fill='%23ffffff'%3EExecutive Level%3C/text%3E%3Crect x='20' y='90' width='260' height='1' fill='%23263238'/%3E%3Crect x='20' y='100' width='180' height='8' fill='%23cfd8dc' rx='2'/%3E%3Crect x='20' y='115' width='220' height='8' fill='%23cfd8dc' rx='2'/%3E%3Ctext x='20' y='145' font-family='Georgia' font-size='14' font-weight='bold' fill='%23263238'%3EPROFESSIONAL SUMMARY%3C/text%3E%3Crect x='20' y='155' width='260' height='6' fill='%23e0e0e0' rx='2'/%3E%3Crect x='20' y='165' width='240' height='6' fill='%23e0e0e0' rx='2'/%3E%3Ctext x='20' y='195' font-family='Georgia' font-size='14' font-weight='bold' fill='%23263238'%3ELEADERSHIP EXPERIENCE%3C/text%3E%3Crect x='20' y='210' width='150' height='8' fill='%23cfd8dc' rx='2'/%3E%3Crect x='180' y='210' width='100' height='8' fill='%23b0bec5' rx='2'/%3E%3Crect x='20' y='225' width='260' height='6' fill='%23eceff1' rx='2'/%3E%3Crect x='20' y='235' width='240' height='6' fill='%23eceff1' rx='2'/%3E%3C/svg%3E",
       template: `
 \\documentclass[letterpaper,11pt]{article}
 \\usepackage[left=0.8in,top=0.7in,right=0.8in,bottom=0.7in]{geometry}
@@ -167,7 +167,7 @@ const ResumeUpskillModal = ({ isOpen, onClose, onResumeUploaded }) => {
     creative: {
       name: "Creative Professional",
       description: "Distinctive design for creative roles",
-      preview: "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=300&h=400&fit=crop",
+      preview: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='400' viewBox='0 0 300 400'%3E%3Crect width='300' height='400' fill='%23fafafa'/%3E%3Ccircle cx='60' cy='60' r='30' fill='%23ff6b6b' opacity='0.2'/%3E%3Ccircle cx='240' cy='60' r='25' fill='%234ecdc4' opacity='0.2'/%3E%3Ctext x='150' y='50' text-anchor='middle' font-family='Arial' font-size='20' font-weight='bold' fill='%23333'%3ECreative Professional%3C/text%3E%3Crect x='20' y='100' width='100' height='3' fill='%23ff6b6b'/%3E%3Crect x='130' y='100' width='100' height='3' fill='%234ecdc4'/%3E%3Crect x='240' y='100' width='40' height='3' fill='%23ffe66d'/%3E%3Crect x='20' y='120' width='180' height='8' fill='%23e0e0e0' rx='2'/%3E%3Crect x='20' y='135' width='220' height='8' fill='%23e0e0e0' rx='2'/%3E%3Ctext x='20' y='165' font-family='Arial' font-size='14' font-weight='bold' fill='%23ff6b6b'%3ECreative Experience%3C/text%3E%3Crect x='20' y='180' width='120' height='25' fill='%23ff6b6b' opacity='0.1' rx='4'/%3E%3Crect x='150' y='180' width='120' height='25' fill='%234ecdc4' opacity='0.1' rx='4'/%3E%3Crect x='20' y='215' width='260' height='6' fill='%23f0f0f0' rx='2'/%3E%3Crect x='20' y='225' width='240' height='6' fill='%23f0f0f0' rx='2'/%3E%3C/svg%3E",
       template: `
 \\documentclass[letterpaper,11pt]{article}
 \\usepackage[left=0.7in,top=0.6in,right=0.7in,bottom=0.6in]{geometry}
@@ -226,6 +226,106 @@ const ResumeUpskillModal = ({ isOpen, onClose, onResumeUploaded }) => {
 % Recognition
 \\section{Awards \\& Recognition}
 {{CERTIFICATIONS}}
+
+\\end{document}`
+    },
+    minimalist: {
+      name: "Minimalist Clean",
+      description: "Simple and elegant design",
+      preview: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='400' viewBox='0 0 300 400'%3E%3Crect width='300' height='400' fill='%23ffffff'/%3E%3Ctext x='150' y='40' text-anchor='middle' font-family='Helvetica' font-size='18' font-weight='300' fill='%23000'%3EMINIMALIST%3C/text%3E%3Cline x1='50' y1='60' x2='250' y2='60' stroke='%23000' stroke-width='0.5'/%3E%3Crect x='50' y='80' width='200' height='6' fill='%23f0f0f0'/%3E%3Crect x='50' y='90' width='180' height='6' fill='%23f0f0f0'/%3E%3Ctext x='50' y='120' font-family='Helvetica' font-size='12' fill='%23666'%3EEXPERIENCE%3C/text%3E%3Cline x1='50' y1='125' x2='250' y2='125' stroke='%23ddd' stroke-width='0.5'/%3E%3Crect x='50' y='135' width='150' height='6' fill='%23f8f8f8'/%3E%3Crect x='50' y='145' width='200' height='4' fill='%23fafafa'/%3E%3C/svg%3E",
+      template: `
+\\documentclass[letterpaper,11pt]{article}
+\\usepackage[margin=1in]{geometry}
+\\usepackage{titlesec}
+\\pagestyle{empty}
+
+\\titleformat{\\section}{\\large\\scshape\\raggedright}{}{0em}{}[\\titlerule]
+
+\\begin{document}
+
+\\begin{center}
+    {\\huge {{NAME}}}\\\\[5pt]
+    {{CONTACT}}
+\\end{center}
+
+{{SUMMARY}}
+
+\\section{Experience}
+{{EXPERIENCE}}
+
+\\section{Education}
+{{EDUCATION}}
+
+\\section{Skills}
+{{SKILLS}}
+
+\\end{document}`
+    },
+    academic: {
+      name: "Academic CV",
+      description: "Perfect for research and academic positions",
+      preview: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='400' viewBox='0 0 300 400'%3E%3Crect width='300' height='400' fill='%23fefefe'/%3E%3Crect x='0' y='0' width='300' height='60' fill='%23003366'/%3E%3Ctext x='150' y='35' text-anchor='middle' font-family='Times' font-size='20' font-weight='bold' fill='%23fff'%3EACADEMIC CV%3C/text%3E%3Ctext x='20' y='85' font-family='Times' font-size='14' font-weight='bold' fill='%23003366'%3EEducation%3C/text%3E%3Crect x='20' y='95' width='260' height='6' fill='%23e6f2ff'/%3E%3Crect x='20' y='105' width='240' height='6' fill='%23e6f2ff'/%3E%3Ctext x='20' y='135' font-family='Times' font-size='14' font-weight='bold' fill='%23003366'%3EPublications%3C/text%3E%3Crect x='20' y='145' width='200' height='6' fill='%23e6f2ff'/%3E%3C/svg%3E",
+      template: `
+\\documentclass[letterpaper,11pt]{article}
+\\usepackage[margin=1in]{geometry}
+\\usepackage{titlesec}
+\\usepackage{enumitem}
+
+\\titleformat{\\section}{\\large\\bfseries}{}{0em}{}[\\hrule height 0.5pt]
+
+\\begin{document}
+
+\\begin{center}
+    {\\LARGE\\textbf{{NAME}}}\\\\[10pt]
+    {{CONTACT}}
+\\end{center}
+
+\\section{Education}
+{{EDUCATION}}
+
+\\section{Research Experience}
+{{EXPERIENCE}}
+
+\\section{Publications}
+{{PROJECTS}}
+
+\\section{Skills \\& Expertise}
+{{SKILLS}}
+
+\\end{document}`
+    },
+    technical: {
+      name: "Technical Pro",
+      description: "Optimized for tech roles",
+      preview: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='400' viewBox='0 0 300 400'%3E%3Crect width='300' height='400' fill='%23f5f5f5'/%3E%3Crect x='0' y='0' width='300' height='50' fill='%2300acc1'/%3E%3Ctext x='150' y='30' text-anchor='middle' font-family='Courier' font-size='18' font-weight='bold' fill='%23fff'%3E%7B Technical Pro %7D%3C/text%3E%3Crect x='20' y='70' width='60' height='20' fill='%2300acc1' opacity='0.2' rx='3'/%3E%3Crect x='90' y='70' width='60' height='20' fill='%234caf50' opacity='0.2' rx='3'/%3E%3Crect x='160' y='70' width='60' height='20' fill='%23ff9800' opacity='0.2' rx='3'/%3E%3Ctext x='20' y='115' font-family='Courier' font-size='12' fill='%23333'%3E// Experience%3C/text%3E%3Crect x='20' y='125' width='260' height='8' fill='%23e0e0e0'/%3E%3C/svg%3E",
+      template: `
+\\documentclass[letterpaper,11pt]{article}
+\\usepackage[margin=0.75in]{geometry}
+\\usepackage{titlesec}
+\\usepackage{enumitem}
+\\usepackage{xcolor}
+
+\\definecolor{techblue}{RGB}{0,172,193}
+\\titleformat{\\section}{\\large\\bfseries\\color{techblue}}{}{0em}{}[\\hrule]
+
+\\begin{document}
+
+\\begin{center}
+    {\\Huge\\textbf{{NAME}}}\\\\[10pt]
+    {{CONTACT}}
+\\end{center}
+
+\\section{Technical Skills}
+{{SKILLS}}
+
+\\section{Professional Experience}
+{{EXPERIENCE}}
+
+\\section{Projects}
+{{PROJECTS}}
+
+\\section{Education}
+{{EDUCATION}}
 
 \\end{document}`
     }
@@ -1776,36 +1876,36 @@ Sample description\\\\
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-50 p-4" role="dialog" aria-modal="true" aria-labelledby="modal-title">
-      <div className="bg-dark-900 border border-cyber-blue/30 rounded-2xl shadow-2xl w-full max-w-6xl max-h-[95vh] overflow-hidden glass-morph">
+    <div className="fixed inset-0 bg-black/95 backdrop-blur-md z-50 overflow-hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div className="bg-dark-900 border-t border-cyber-blue/30 shadow-2xl w-full h-full flex flex-col glass-morph">
           {/* Header */}
-        <div className="bg-gradient-to-r from-cyber-purple/20 to-cyber-blue/20 border-b border-cyber-blue/30 px-6 py-5">
+        <div className="bg-gradient-to-r from-cyber-purple/20 to-cyber-blue/20 border-b border-cyber-blue/30 px-6 py-3">
           <div className="flex items-center justify-between">
-            <div className="flex items-center space-x-4">
-              <div className="bg-cyber-purple/20 p-3 rounded-xl border border-cyber-purple/30">
-                <Brain className="w-8 h-8 text-cyber-purple" />
+            <div className="flex items-center space-x-3">
+              <div className="bg-cyber-purple/20 p-2 rounded-lg border border-cyber-purple/30">
+                <Brain className="w-6 h-6 text-cyber-purple" />
               </div>
               <div>
-                <h2 id="modal-title" className="text-2xl font-bold text-white font-cyber neon-text-purple">FRIDAY Resume Upskiller</h2>
-                <p className="text-gray-300 flex items-center space-x-2 font-tech">
-                  <Sparkles className="w-4 h-4 text-cyber-blue" />
+                <h2 id="modal-title" className="text-xl font-bold text-white font-cyber neon-text-purple">FRIDAY Resume Upskiller</h2>
+                <p className="text-sm text-gray-300 flex items-center space-x-1 font-tech">
+                  <Sparkles className="w-3 h-3 text-cyber-blue" />
                   <span>Transform your resume with AI-powered optimization</span>
                 </p>
               </div>
             </div>
             <button
               onClick={onClose}
-              className="text-gray-300 hover:text-white hover:bg-cyber-blue/20 p-2 rounded-lg transition-colors"
+              className="text-gray-300 hover:text-white hover:bg-red-600/20 p-2 rounded-lg transition-all hover:scale-110"
               aria-label="Close modal"
             >
               <X className="w-6 h-6" />
             </button>
           </div>
-          </div>
+        </div>
 
         {/* Progress Steps */}
-        <div className="px-6 py-5 border-b border-cyber-blue/20 bg-gradient-to-r from-dark-800/50 to-dark-700/50">
-          <div className="flex items-center justify-between max-w-4xl mx-auto">
+        <div className="px-6 py-3 border-b border-cyber-blue/20 bg-gradient-to-r from-dark-800/50 to-dark-700/50">
+          <div className="flex items-center justify-between max-w-5xl mx-auto">
             {[
               { number: 1, title: 'Upload Resume', icon: Upload, desc: 'PDF, Word, or Text' },
               { number: 2, title: 'Job Description', icon: FileText, desc: 'Target position details' },
@@ -1813,41 +1913,41 @@ Sample description\\\\
               { number: 4, title: 'Enhanced Resume', icon: Sparkles, desc: 'LaTeX template' }
             ].map(({ number, title, icon: Icon, desc }) => (
               <div key={number} className="flex flex-col items-center text-center relative" style={{ width: '25%' }}>
-                <div className={`flex items-center justify-center w-12 h-12 rounded-full transition-all duration-300 ${
+                <div className={`flex items-center justify-center w-10 h-10 rounded-full transition-all duration-300 ${
                   currentStep >= number 
                     ? 'bg-gradient-to-r from-cyber-purple to-cyber-blue text-white shadow-neon' 
                     : 'bg-dark-700 text-gray-400 border border-gray-600'
                 }`}>
                   {currentStep > number ? (
-                    <CheckCircle className="w-6 h-6" />
+                    <CheckCircle className="w-5 h-5" />
                   ) : (
-                    <Icon className="w-6 h-6" />
+                    <Icon className="w-5 h-5" />
                     )}
                   </div>
-                <div className="mt-2">
-                  <span className={`text-sm font-semibold font-tech ${
+                <div className="mt-1">
+                  <span className={`text-xs font-semibold font-tech ${
                     currentStep >= number ? 'text-cyber-purple' : 'text-gray-400'
                   }`}>
                     {title}
                   </span>
-                  <p className="text-xs text-gray-500 mt-1 font-tech">{desc}</p>
+                  <p className="text-xs text-gray-500 font-tech hidden md:block">{desc}</p>
                 </div>
                 {number < 4 && (
-                  <ArrowRight className="w-4 h-4 text-gray-300 absolute top-5 right-[-20px] md:right-[-30px]" />
+                  <ArrowRight className="w-3 h-3 text-gray-300 absolute top-5 right-[-15px] md:right-[-25px]" />
                 )}
               </div>
             ))}
           </div>
           
           {/* Progress Bar */}
-          <div className="mt-6">
-            <div className="w-full bg-dark-700 rounded-full h-2 border border-gray-600">
+          <div className="mt-3">
+            <div className="w-full bg-dark-700 rounded-full h-1.5 border border-gray-600">
               <div 
-                className="bg-gradient-to-r from-cyber-purple to-cyber-blue h-2 rounded-full transition-all duration-500 shadow-neon"
+                className="bg-gradient-to-r from-cyber-purple to-cyber-blue h-1.5 rounded-full transition-all duration-500 shadow-neon"
                 style={{ width: `${((currentStep - 1) / 3 * 100)}%` }} // Adjusted for 4 steps
               />
             </div>
-            <div className="flex justify-between text-xs text-gray-400 mt-2 font-tech">
+            <div className="flex justify-between text-xs text-gray-400 mt-1 font-tech">
               <span>Start</span>
               <span className="text-cyber-blue">{Math.round(((currentStep - 1) / 3) * 100)}% Complete</span>
               <span>Finish</span>
@@ -1866,22 +1966,27 @@ Sample description\\\\
           </div>
         )}
 
-        {/* Processing Status */}
+        {/* Processing Overlay - Full Screen */}
         {isProcessing && (
-          <div className="mx-6 mt-4 bg-cyber-blue/10 border border-cyber-blue/30 rounded-lg p-4 glass-morph">
-            <div className="flex items-center space-x-3">
-              <Loader2 className="w-5 h-5 text-cyber-blue animate-spin" />
-              <div>
-                <span className="text-cyber-blue font-medium font-tech">Processing...</span>
-                {processingMessage && (
-                  <p className="text-gray-300 text-sm mt-1 font-tech">{processingMessage}</p>
+          <div className="absolute inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center">
+            <div className="bg-dark-800 border border-cyber-blue/30 rounded-xl p-8 glass-morph shadow-2xl max-w-md mx-4">
+              <div className="flex flex-col items-center space-y-4">
+                <div className="relative">
+                  <Loader2 className="w-16 h-16 text-cyber-blue animate-spin" />
+                  <div className="absolute inset-0 blur-xl bg-cyber-blue/30 animate-pulse"></div>
+                </div>
+                <div className="text-center">
+                  <h3 className="text-xl font-bold text-white font-cyber mb-2">Processing...</h3>
+                  {processingMessage && (
+                    <p className="text-gray-300 text-sm font-tech animate-pulse">{processingMessage}</p>
                   )}
                 </div>
+              </div>
             </div>
           </div>
         )}
 
-        <div className="overflow-y-auto max-h-[calc(95vh-250px)] p-6 bg-dark-900"> {/* Adjusted height for header/progress */}
+        <div className="overflow-y-auto flex-1 p-4 md:p-6 bg-dark-900"> {/* Content container with flex-1 for proper scrolling */}
           {/* Step 1: Upload Resume */}
             {currentStep === 1 && (
             <div className="space-y-8">
@@ -2575,8 +2680,8 @@ Sample description\\\\
                         onClick={async () => {
                           try {
                             const latexContent = await generateLaTeXResume(enhancedResume, selectedTemplate, jobDescription);
-                            navigator.clipboard.writeText(latexContent);
-                            // Show toast notification
+                            await navigator.clipboard.writeText(latexContent);
+                            alert('LaTeX code copied to clipboard!');
                           } catch (error) {
                             console.error('Failed to copy LaTeX:', error);
                           }
@@ -2716,7 +2821,7 @@ Sample description\\\\
                   onClick={async () => {
                     try {
                       const latexContent = await generateLaTeXResume(enhancedResume, selectedTemplate, jobDescription);
-                      navigator.clipboard.writeText(latexContent);
+                      await navigator.clipboard.writeText(latexContent);
                       // Use toast or alert; here alert for simplicity
                       alert('LaTeX code copied to clipboard!');
                     } catch (err) {

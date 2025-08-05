@@ -22,80 +22,74 @@ import {
 import Button from '../ui/Button'
 
 const PRICING_PLANS = {
-  free: {
-    name: 'Free',
-    price: 0,
-    period: 'forever',
-    description: 'Perfect for getting started',
-    features: [
-      'Basic resume builder',
-      '5 AI enhancements per month',
-      '1 professional template',
-      '3 PDF downloads',
-      'Basic ATS optimization',
-      'Grammar checking',
-      'Email support'
-    ],
-    limitations: [
-      'Limited to 5 enhancements',
-      'Basic templates only',
-      'No LaTeX export',
-      'No advanced features'
-    ],
-    cta: 'Get Started Free',
-    popular: false
-  },
-  premium: {
-    name: 'Premium',
-    price: 50,
+  monthly: {
+    name: 'Monthly Flex 💫',
+    price: 15,
     period: 'per month',
-    description: 'Professional resume builder with advanced AI features',
+    description: 'Perfect for job hunting season',
     features: [
-      'All 50 AI enhancement types',
-      '100 enhancements per month',
-      '10 premium templates',
-      'Unlimited PDF downloads',
-      'Advanced ATS optimization',
-      'LaTeX export & customization',
-      'Priority support',
-      'Resume analytics dashboard',
-      'Job matching & targeting',
-      'Industry customization',
-      'Real-time collaboration',
-      'API access'
+      '✨ 50+ AI resume enhancements',
+      '🎯 Real ATS score analysis',
+      '📄 10 professional LaTeX templates',
+      '🚀 Instant PDF & LaTeX exports',
+      '💬 AI Interview Coach',
+      '📧 Cover Letter Generator',
+      '⚡ Fast processing',
+      '🔄 Unlimited downloads'
     ],
-    cta: 'Start Premium',
-    popular: true
+    emoji: '🌟',
+    gradient: 'from-purple-500 to-pink-500',
+    cta: 'Start Monthly',
+    popular: false,
+    savings: null
   },
-  enterprise: {
-    name: 'Enterprise',
-    price: 'Custom',
-    period: 'contact us',
-    description: 'For teams and organizations',
+  bimonthly: {
+    name: 'Smart Saver 🔥',
+    price: 20,
+    period: 'per 2 months',
+    description: 'Most popular choice for serious job seekers',
     features: [
-      'Everything in Premium',
-      'Unlimited enhancements',
-      'Custom templates',
-      'White-label options',
-      'Dedicated account manager',
-      'Custom integrations',
-      'Advanced security features',
-      'Team management dashboard',
-      'Bulk operations',
-      'Custom AI training',
-      'SLA guarantee',
-      '24/7 phone support'
+      '💎 Everything in Monthly Flex',
+      '💰 Save $10 (33% off)',
+      '🎁 Comprehensive Resume Enhancer',
+      '📊 Detailed ATS analysis report',
+      '🏆 Industry-specific keywords',
+      '📈 Resume performance tracking',
+      '🔒 Priority support',
+      '⭐ New features first'
     ],
-    cta: 'Contact Sales',
-    popular: false
+    emoji: '🚀',
+    gradient: 'from-pink-500 to-purple-500',
+    cta: 'Get 2 Months',
+    popular: true,
+    savings: 'Save $10'
+  },
+  sixmonths: {
+    name: 'Career Pro 👑',
+    price: 50,
+    period: 'per 6 months',
+    description: 'Best value for career transformation',
+    features: [
+      '🌟 Everything in Smart Saver',
+      '💸 Save $40 (44% off)',
+      '🎓 All premium templates',
+      '🤖 Advanced AI optimization',
+      '🌍 Multiple resume formats',
+      '📹 Interview preparation guide',
+      '🏅 Professional review',
+      '🎯 Guaranteed improvements'
+    ],
+    emoji: '👑',
+    gradient: 'from-purple-500 to-pink-500',
+    cta: 'Go Pro',
+    popular: false,
+    savings: 'Save $40'
   }
 }
 
 export default function Pricing() {
-  const [billingPeriod, setBillingPeriod] = useState('monthly')
-
   return (
-    <section className="py-20 bg-gray-50">
+    <section className="py-20 bg-gradient-to-br from-purple-50 via-pink-50 to-blue-50">
       <div className="max-w-7xl mx-auto px-6">
         {/* Header */}
         <motion.div
@@ -104,137 +98,110 @@ export default function Pricing() {
           transition={{ duration: 0.6 }}
           className="text-center mb-12"
         >
-          <h2 className="text-4xl font-bold text-gray-900 mb-4">
-            Simple, Transparent Pricing
+          <h2 className="text-5xl font-black bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent mb-4">
+            Level Up Your Career 🚀
           </h2>
-          <p className="text-xl text-gray-600 max-w-3xl mx-auto">
-            Choose the perfect plan for your needs. Always flexible to scale up or down.
+          <p className="text-xl text-gray-700 max-w-3xl mx-auto font-medium">
+            Join 500K+ job seekers who landed their dream jobs. No cap, just results.
           </p>
         </motion.div>
 
-        {/* Billing Toggle */}
+        {/* Trust Badges */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6, delay: 0.1 }}
-          className="flex justify-center mb-12"
+          className="flex justify-center items-center gap-8 mb-12 flex-wrap"
         >
-          <div className="bg-white rounded-lg p-1 shadow-sm border border-gray-200">
-            <button
-              onClick={() => setBillingPeriod('monthly')}
-              className={`px-6 py-2 rounded-md text-sm font-medium transition-all ${
-                billingPeriod === 'monthly'
-                  ? 'bg-primary-600 text-white'
-                  : 'text-gray-700 hover:text-gray-900'
-              }`}
-            >
-              Monthly
-            </button>
-            <button
-              onClick={() => setBillingPeriod('yearly')}
-              className={`px-6 py-2 rounded-md text-sm font-medium transition-all ${
-                billingPeriod === 'yearly'
-                  ? 'bg-primary-600 text-white'
-                  : 'text-gray-700 hover:text-gray-900'
-              }`}
-            >
-              Yearly
-              <span className="ml-2 text-xs bg-green-100 text-green-700 px-2 py-0.5 rounded-full">
-                Save 20%
-              </span>
-            </button>
+          <div className="flex items-center gap-2">
+            <Zap className="w-5 h-5 text-yellow-500" />
+            <span className="text-gray-700 font-medium">Instant Setup</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <Shield className="w-5 h-5 text-green-500" />
+            <span className="text-gray-700 font-medium">Cancel Anytime</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <Star className="w-5 h-5 text-purple-500" />
+            <span className="text-gray-700 font-medium">4.9/5 Rating</span>
           </div>
         </motion.div>
 
         {/* Pricing Cards */}
-        <div className="grid lg:grid-cols-3 gap-8">
+        <div className="grid lg:grid-cols-3 gap-8 max-w-6xl mx-auto">
           {Object.entries(PRICING_PLANS).map(([key, plan], index) => (
             <motion.div
               key={key}
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6, delay: 0.2 + index * 0.1 }}
-              className={`relative bg-white rounded-2xl shadow-lg overflow-hidden ${
-                plan.popular ? 'ring-2 ring-primary-600' : 'border border-gray-200'
+              whileHover={{ scale: 1.02, transition: { duration: 0.2 } }}
+              className={`relative bg-white rounded-3xl shadow-xl overflow-hidden ${
+                plan.popular ? 'ring-4 ring-purple-400 ring-opacity-50 transform scale-105' : ''
               }`}
             >
+              {/* Gradient Border */}
+              <div className={`absolute inset-0 bg-gradient-to-br ${plan.gradient} opacity-5`} />
+              
               {/* Popular Badge */}
               {plan.popular && (
-                <div className="absolute top-0 right-0 bg-primary-600 text-white px-4 py-1 text-sm font-medium rounded-bl-lg">
-                  Most Popular
+                <div className="absolute -top-5 -right-5 bg-gradient-to-br from-purple-500 to-pink-500 text-white px-8 py-6 transform rotate-12 shadow-lg">
+                  <span className="block text-xs font-bold">MOST POPULAR</span>
                 </div>
               )}
 
-              <div className="p-8">
+              {/* Savings Badge */}
+              {plan.savings && (
+                <div className="absolute top-4 left-4 bg-green-500 text-white px-3 py-1 rounded-full text-sm font-bold animate-pulse">
+                  {plan.savings}
+                </div>
+              )}
+
+              <div className="relative p-8">
+                {/* Plan Emoji */}
+                <div className="text-6xl mb-4">{plan.emoji}</div>
+                
                 {/* Plan Name */}
-                <h3 className="text-2xl font-bold text-gray-900 mb-2">
+                <h3 className="text-3xl font-black text-gray-900 mb-2">
                   {plan.name}
                 </h3>
-                <p className="text-gray-600 mb-6">
+                <p className="text-gray-600 mb-6 font-medium">
                   {plan.description}
                 </p>
 
                 {/* Price */}
-                <div className="mb-6">
-                  {typeof plan.price === 'number' ? (
-                    <div className="flex items-baseline">
-                      <span className="text-4xl font-bold text-gray-900">
-                        ${billingPeriod === 'yearly' && plan.price > 0 
-                          ? Math.floor(plan.price * 0.8) 
-                          : plan.price}
-                      </span>
-                      {plan.price > 0 && (
-                        <span className="ml-2 text-gray-600">
-                          /{billingPeriod === 'yearly' ? 'month' : plan.period}
-                        </span>
-                      )}
-                    </div>
-                  ) : (
-                    <div className="text-4xl font-bold text-gray-900">
-                      {plan.price}
-                    </div>
-                  )}
-                  {billingPeriod === 'yearly' && plan.price > 0 && (
-                    <p className="text-sm text-green-600 mt-1">
-                      Billed ${Math.floor(plan.price * 0.8 * 12)} annually
-                    </p>
-                  )}
+                <div className="mb-8">
+                  <div className="flex items-baseline gap-2">
+                    <span className="text-5xl font-black bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent">
+                      ${plan.price}
+                    </span>
+                    <span className="text-gray-600 font-medium">
+                      {plan.period}
+                    </span>
+                  </div>
                 </div>
 
                 {/* CTA Button */}
-                <Button
-                  variant={plan.popular ? 'primary' : 'outline'}
-                  size="lg"
-                  className="w-full mb-8"
+                <button
+                  className={`w-full py-4 px-6 rounded-2xl font-bold text-lg transition-all transform hover:scale-105 ${
+                    plan.popular 
+                      ? 'bg-gradient-to-r from-purple-500 to-pink-500 text-white shadow-lg hover:shadow-xl' 
+                      : 'bg-gray-100 text-gray-800 hover:bg-gray-200'
+                  }`}
                 >
-                  {plan.cta}
-                </Button>
+                  {plan.cta} →
+                </button>
 
                 {/* Features */}
-                <div className="space-y-3">
+                <div className="mt-8 space-y-3">
                   {plan.features.map((feature, featureIndex) => (
                     <div key={featureIndex} className="flex items-start">
-                      <Check className="w-5 h-5 text-green-500 mt-0.5 mr-3 flex-shrink-0" />
-                      <span className="text-gray-700 text-sm">
+                      <span className="text-gray-700 text-sm font-medium">
                         {feature}
                       </span>
                     </div>
                   ))}
                 </div>
-
-                {/* Limitations for Free Plan */}
-                {plan.limitations && (
-                  <div className="mt-6 pt-6 border-t border-gray-200 space-y-3">
-                    {plan.limitations.map((limitation, limitIndex) => (
-                      <div key={limitIndex} className="flex items-start">
-                        <X className="w-5 h-5 text-gray-400 mt-0.5 mr-3 flex-shrink-0" />
-                        <span className="text-gray-500 text-sm">
-                          {limitation}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                )}
               </div>
             </motion.div>
           ))}
@@ -247,32 +214,32 @@ export default function Pricing() {
           transition={{ duration: 0.6, delay: 0.6 }}
           className="mt-20 text-center"
         >
-          <h3 className="text-2xl font-bold text-gray-900 mb-4">
-            Frequently Asked Questions
+          <h3 className="text-3xl font-black text-gray-900 mb-8">
+            Got Questions? We Got You 💬
           </h3>
           <div className="max-w-3xl mx-auto grid gap-6">
-            <div className="bg-white rounded-lg p-6 text-left">
-              <h4 className="font-semibold text-gray-900 mb-2">
-                Can I change plans anytime?
+            <div className="bg-white rounded-2xl p-6 text-left shadow-lg hover:shadow-xl transition-shadow">
+              <h4 className="font-bold text-gray-900 mb-2 text-lg">
+                Can I switch plans whenever? 🔄
               </h4>
               <p className="text-gray-600">
-                Yes, you can upgrade or downgrade your plan at any time. Changes take effect immediately.
+                Absolutely! Upgrade, downgrade, or cancel anytime. No questions asked, no drama. Your plan changes instantly.
               </p>
             </div>
-            <div className="bg-white rounded-lg p-6 text-left">
-              <h4 className="font-semibold text-gray-900 mb-2">
-                What payment methods do you accept?
+            <div className="bg-white rounded-2xl p-6 text-left shadow-lg hover:shadow-xl transition-shadow">
+              <h4 className="font-bold text-gray-900 mb-2 text-lg">
+                How do I pay? 💳
               </h4>
               <p className="text-gray-600">
-                We accept all major credit cards, debit cards, and PayPal. Enterprise customers can pay via invoice.
+                We accept all cards, PayPal, Apple Pay, Google Pay - basically everything except crypto (for now 😉).
               </p>
             </div>
-            <div className="bg-white rounded-lg p-6 text-left">
-              <h4 className="font-semibold text-gray-900 mb-2">
-                Is there a free trial?
+            <div className="bg-white rounded-2xl p-6 text-left shadow-lg hover:shadow-xl transition-shadow">
+              <h4 className="font-bold text-gray-900 mb-2 text-lg">
+                What if I'm not satisfied? 💯
               </h4>
               <p className="text-gray-600">
-                Yes! You can start with our free plan and upgrade anytime. Premium plans also come with a 7-day money-back guarantee.
+                We're so confident you'll love it, we offer a 30-day money-back guarantee. If you're not landing interviews, we'll refund you. Simple as that.
               </p>
             </div>
           </div>
@@ -283,16 +250,20 @@ export default function Pricing() {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ duration: 0.6, delay: 0.8 }}
-          className="mt-16 flex justify-center items-center space-x-8 text-gray-400"
+          className="mt-16 flex flex-wrap justify-center items-center gap-8 text-gray-600"
         >
-          <Shield className="w-8 h-8" />
-          <span className="text-sm">256-bit SSL Encryption</span>
-          <span className="text-gray-300">•</span>
-          <Globe className="w-8 h-8" />
-          <span className="text-sm">GDPR Compliant</span>
-          <span className="text-gray-300">•</span>
-          <Award className="w-8 h-8" />
-          <span className="text-sm">SOC 2 Certified</span>
+          <div className="flex items-center gap-2">
+            <Shield className="w-6 h-6 text-green-500" />
+            <span className="font-medium">Bank-Level Security</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <Globe className="w-6 h-6 text-blue-500" />
+            <span className="font-medium">Used in 150+ Countries</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <Award className="w-6 h-6 text-yellow-500" />
+            <span className="font-medium">#1 Resume Builder 2024</span>
+          </div>
         </motion.div>
       </div>
     </section>

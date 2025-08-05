@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useRef, useEffect } from 'react'
+import { useState, useRef, useEffect, memo } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { 
   Zap, 
@@ -27,12 +27,10 @@ import {
 import Link from 'next/link'
 import dynamic from 'next/dynamic'
 import Button from '../ui/Button'
-import ResumeUploader from './ResumeUploader'
+import EnhancedResumeUploader from './EnhancedResumeUploader'
 import ResumeUpskillModal from './ResumeUpskillModal'
-import CoverLetterModal from './CoverLetterModal'
-import UserDashboard from './UserDashboard'
 
-// Lazy load LaTeX component only when needed
+// Lazy load components for better performance
 const LaTeXResumeGenerator = dynamic(() => import('./LaTeXResumeGenerator'), {
   ssr: false,
   loading: () => (
@@ -47,7 +45,35 @@ const LaTeXResumeGenerator = dynamic(() => import('./LaTeXResumeGenerator'), {
   )
 })
 
-export default function Hero() {
+const CoverLetterModal = dynamic(() => import('./CoverLetterModal'), {
+  ssr: false,
+  loading: () => (
+    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center">
+      <div className="bg-white rounded-xl p-8 shadow-xl">
+        <div className="flex items-center space-x-3">
+          <div className="animate-spin w-6 h-6 border-2 border-pink-600 border-t-transparent rounded-full"></div>
+          <span className="text-gray-700 font-medium">Loading Cover Letter Generator...</span>
+        </div>
+      </div>
+    </div>
+  )
+})
+
+const UserDashboard = dynamic(() => import('./UserDashboard'), {
+  ssr: false,
+  loading: () => (
+    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center">
+      <div className="bg-white rounded-xl p-8 shadow-xl">
+        <div className="flex items-center space-x-3">
+          <div className="animate-spin w-6 h-6 border-2 border-pink-600 border-t-transparent rounded-full"></div>
+          <span className="text-gray-700 font-medium">Loading Dashboard...</span>
+        </div>
+      </div>
+    </div>
+  )
+})
+
+const Hero = memo(function Hero() {
   const [isInView, setIsInView] = useState(false)
   const [isUpskillModalOpen, setIsUpskillModalOpen] = useState(false)
   const [isCoverLetterModalOpen, setIsCoverLetterModalOpen] = useState(false)
@@ -112,14 +138,14 @@ export default function Hero() {
   ]
 
   const stats = [
-    { number: '500K+', label: 'Resumes Created' },
-    { number: '95%', label: 'Success Rate' },
-    { number: '50+', label: 'Templates' },
-    { number: '24/7', label: 'AI Support' }
+    { number: '500K+', label: 'Happy Users 🎉' },
+    { number: '95%', label: 'Get Interviews 💼' },
+    { number: '2M+', label: 'Jobs Landed 🚀' },
+    { number: '60s', label: 'To Build ⚡' }
   ]
 
   return (
-    <section ref={heroRef} className="relative min-h-screen flex items-center pt-20 pb-20 overflow-hidden bg-gradient-to-b from-gray-50 to-white">
+    <section ref={heroRef} className="relative min-h-screen flex items-center pt-24 pb-20 overflow-hidden bg-gradient-to-br from-purple-50 via-white to-pink-50">
       {/* Background Pattern */}
       <div className="absolute inset-0 opacity-5">
         <div className="absolute inset-0" style={{
@@ -128,8 +154,8 @@ export default function Hero() {
         }} />
       </div>
 
-      <div className="relative z-10 max-w-7xl mx-auto px-6 w-full">
-        <div className="grid lg:grid-cols-2 gap-12 items-center">
+      <div className="relative z-10 max-w-4xl mx-auto px-6 w-full">
+        <div className="text-center">
           {/* Left Content */}
           <motion.div
             initial={{ opacity: 0, y: 20 }}
@@ -141,40 +167,40 @@ export default function Hero() {
               initial={{ opacity: 0, scale: 0.9 }}
               animate={{ opacity: 1, scale: 1 }}
               transition={{ delay: 0.1 }}
-              className="inline-flex items-center space-x-2 bg-primary-50 border border-primary-200 rounded-full px-4 py-2 mb-6"
+              className="inline-flex items-center space-x-2 bg-gradient-to-r from-purple-100 to-pink-100 border border-purple-300 rounded-full px-6 py-3 mb-8 mx-auto"
             >
-              <Sparkles className="w-4 h-4 text-primary-600" />
-              <span className="text-sm font-medium text-primary-700">AI-Powered Resume Builder</span>
+              <Sparkles className="w-5 h-5 text-purple-600" />
+              <span className="text-base font-bold text-purple-700">500K+ Got Their Dream Jobs 🎯</span>
             </motion.div>
 
             {/* Heading */}
-            <h1 className="text-5xl lg:text-6xl font-bold text-gray-900 mb-6 leading-tight">
-              Build Your Perfect
-              <span className="block text-primary-600">Resume in Minutes</span>
+            <h1 className="text-4xl sm:text-5xl lg:text-6xl xl:text-7xl font-black mb-6 leading-tight">
+              <span className="bg-gradient-to-r from-purple-600 via-pink-600 to-blue-600 bg-clip-text text-transparent">Level Up Your</span>
+              <span className="block text-gray-900">Career Game 🚀</span>
             </h1>
 
             {/* Description */}
-            <p className="text-xl text-gray-600 mb-8 leading-relaxed">
-              Create professional, ATS-optimized resumes with our AI-powered builder. 
-              Stand out from the competition and land your dream job faster.
+            <p className="text-lg sm:text-xl lg:text-2xl text-gray-700 mb-10 leading-relaxed font-medium max-w-2xl mx-auto px-4">
+              Stop getting ghosted by recruiters. Our AI builds resumes that actually get interviews. 
+              <span className="text-purple-600 font-bold">No cap.</span>
             </p>
 
             {/* Features */}
-            <div className="flex flex-wrap gap-6 mb-8">
+            <div className="flex flex-wrap justify-center gap-8 mb-10">
               {features.map((feature, index) => (
                 <motion.div
                   key={index}
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: 0.2 + index * 0.1 }}
-                  className="flex items-center space-x-2"
+                  className="flex items-center space-x-3"
                 >
-                  <div className="w-10 h-10 bg-primary-100 rounded-lg flex items-center justify-center">
-                    <feature.icon className="w-5 h-5 text-primary-600" />
+                  <div className="w-12 h-12 bg-gradient-to-br from-purple-100 to-pink-100 rounded-xl flex items-center justify-center">
+                    <feature.icon className="w-6 h-6 text-purple-600" />
                   </div>
                   <div>
-                    <h3 className="font-semibold text-gray-900 text-sm">{feature.title}</h3>
-                    <p className="text-xs text-gray-500">{feature.description}</p>
+                    <h3 className="font-bold text-gray-900 text-base">{feature.title}</h3>
+                    <p className="text-sm text-gray-600">{feature.description}</p>
                   </div>
                 </motion.div>
               ))}
@@ -185,61 +211,58 @@ export default function Hero() {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.4 }}
-              className="space-y-4"
+              className="space-y-6"
             >
-              {/* Primary CTAs */}
-              <div className="flex flex-wrap gap-4">
-                            <button
-              onClick={() => window.location.href = '/interview-coach'}
-              className="bg-primary-600 hover:bg-primary-700 text-white px-6 py-3 rounded-lg font-medium transition-all transform hover:scale-105 flex items-center space-x-2 shadow-lg"
-            >
-              <Brain className="w-5 h-5" />
-              <span>AI Interview Coach</span>
-              <ArrowRight className="w-4 h-4" />
-            </button>
-
+              {/* Primary CTA */}
+              <div className="flex justify-center">
                 <button
-                  onClick={() => setIsUpskillModalOpen(true)}
-                  className="bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 text-white px-6 py-3 rounded-lg font-medium transition-all transform hover:scale-105 flex items-center space-x-2 shadow-lg"
+                  onClick={() => {
+                    console.log('AI Resume Enhancer button clicked')
+                    console.log('Current state:', { isUpskillModalOpen })
+                    setIsUpskillModalOpen(true)
+                    console.log('State updated to true')
+                  }}
+                  className="bg-gradient-to-r from-purple-600 via-pink-600 to-blue-600 hover:from-purple-700 hover:via-pink-700 hover:to-blue-700 text-white px-6 sm:px-8 lg:px-10 py-4 lg:py-5 rounded-2xl font-bold text-base sm:text-lg lg:text-xl transition-all transform hover:scale-105 flex items-center space-x-2 lg:space-x-3 shadow-2xl"
                 >
-                  <Brain className="w-5 h-5" />
-                  <span>AI Resume Enhancer</span>
-                  <Sparkles className="w-4 h-4" />
+                  <Sparkles className="w-5 h-5 lg:w-6 lg:h-6" />
+                  <span className="hidden sm:inline">Start Building Your Resume</span>
+                  <span className="sm:hidden">Get Started</span>
+                  <ArrowRight className="w-4 h-4 lg:w-5 lg:h-5" />
                 </button>
               </div>
 
-              {/* Secondary CTAs */}
-              <div className="flex flex-wrap gap-4">
+              {/* Secondary CTAs Grid */}
+              <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4 max-w-3xl mx-auto px-4">
+                <button
+                  onClick={() => window.location.href = '/interview-coach'}
+                  className="bg-white hover:bg-purple-50 text-gray-800 px-4 py-3 rounded-xl font-semibold transition-all border-2 border-purple-200 hover:border-purple-400 flex flex-col items-center space-y-2 group"
+                >
+                  <Brain className="w-6 h-6 sm:w-8 sm:h-8 text-purple-600 group-hover:scale-110 transition-transform" />
+                  <span className="text-xs sm:text-sm">Interview Coach</span>
+                </button>
+
                 <button
                   onClick={() => setIsLatexModalOpen(true)}
-                  className="bg-white hover:bg-gray-50 text-gray-700 px-6 py-3 rounded-lg font-medium transition-all border border-gray-300 flex items-center space-x-2"
+                  className="bg-white hover:bg-blue-50 text-gray-800 px-4 py-3 rounded-xl font-semibold transition-all border-2 border-blue-200 hover:border-blue-400 flex flex-col items-center space-y-2 group"
                 >
-                  <FileText className="w-5 h-5" />
-                  <span>Resume Builder</span>
+                  <FileText className="w-6 h-6 sm:w-8 sm:h-8 text-blue-600 group-hover:scale-110 transition-transform" />
+                  <span className="text-xs sm:text-sm">Resume Builder</span>
                 </button>
 
                 <button
                   onClick={() => setIsCoverLetterModalOpen(true)}
-                  className="bg-white hover:bg-gray-50 text-gray-700 px-6 py-3 rounded-lg font-medium transition-all border border-gray-300 flex items-center space-x-2"
+                  className="bg-white hover:bg-green-50 text-gray-800 px-4 py-3 rounded-xl font-semibold transition-all border-2 border-green-200 hover:border-green-400 flex flex-col items-center space-y-2 group"
                 >
-                  <Mail className="w-5 h-5" />
-                  <span>Cover Letter Generator</span>
-                </button>
-
-                <button
-                  onClick={() => window.location.href = '/comprehensive-enhancer'}
-                  className="bg-white hover:bg-gray-50 text-gray-700 px-6 py-3 rounded-lg font-medium transition-all border border-gray-300 flex items-center space-x-2"
-                >
-                  <Rocket className="w-5 h-5" />
-                  <span>Comprehensive Enhancer</span>
+                  <Mail className="w-6 h-6 sm:w-8 sm:h-8 text-green-600 group-hover:scale-110 transition-transform" />
+                  <span className="text-xs sm:text-sm">Cover Letters</span>
                 </button>
 
                 <button
                   onClick={() => setShowUploader(true)}
-                  className="bg-white hover:bg-gray-50 text-gray-700 px-6 py-3 rounded-lg font-medium transition-all border border-gray-300 flex items-center space-x-2"
+                  className="bg-white hover:bg-orange-50 text-gray-800 px-4 py-3 rounded-xl font-semibold transition-all border-2 border-orange-200 hover:border-orange-400 flex flex-col items-center space-y-2 group"
                 >
-                  <Upload className="w-5 h-5" />
-                  <span>Upload Resume</span>
+                  <Upload className="w-6 h-6 sm:w-8 sm:h-8 text-orange-600 group-hover:scale-110 transition-transform" />
+                  <span className="text-xs sm:text-sm">Upload Resume</span>
                 </button>
               </div>
             </motion.div>
@@ -249,77 +272,24 @@ export default function Hero() {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ delay: 0.6 }}
-              className="mt-8 flex items-center space-x-6 text-sm text-gray-500"
+              className="mt-10 flex flex-wrap justify-center items-center gap-6 text-base"
             >
-              <div className="flex items-center space-x-1">
-                <Check className="w-4 h-4 text-green-500" />
-                <span>No credit card required</span>
+              <div className="flex items-center space-x-2">
+                <Check className="w-5 h-5 text-green-500" />
+                <span className="text-gray-700 font-medium">Free Trial Available</span>
               </div>
-              <div className="flex items-center space-x-1">
-                <Check className="w-4 h-4 text-green-500" />
-                <span>Free forever plan</span>
+              <div className="flex items-center space-x-2">
+                <Star className="w-5 h-5 text-yellow-500" />
+                <span className="text-gray-700 font-medium">4.9/5 from 10K+ Reviews</span>
+              </div>
+              <div className="flex items-center space-x-2">
+                <Zap className="w-5 h-5 text-purple-500" />
+                <span className="text-gray-700 font-medium">Results in 60 Seconds</span>
               </div>
             </motion.div>
           </motion.div>
 
-          {/* Right Content - Visual */}
-          <motion.div
-            initial={{ opacity: 0, scale: 0.9 }}
-            animate={{ opacity: isInView ? 1 : 0, scale: isInView ? 1 : 0.9 }}
-            transition={{ duration: 0.8, delay: 0.2 }}
-            className="relative"
-          >
-            <div className="relative">
-              {/* Resume Preview Card */}
-              <div className="bg-white rounded-lg shadow-2xl p-8 border border-gray-200">
-                <div className="space-y-4">
-                  <div className="flex items-center space-x-4">
-                    <div className="w-20 h-20 bg-gray-200 rounded-full animate-pulse"></div>
-                    <div className="flex-1">
-                      <div className="h-6 bg-gray-200 rounded w-3/4 animate-pulse mb-2"></div>
-                      <div className="h-4 bg-gray-100 rounded w-1/2 animate-pulse"></div>
-                    </div>
-                  </div>
-                  <div className="space-y-2">
-                    <div className="h-3 bg-gray-100 rounded animate-pulse"></div>
-                    <div className="h-3 bg-gray-100 rounded animate-pulse w-5/6"></div>
-                    <div className="h-3 bg-gray-100 rounded animate-pulse w-4/6"></div>
-                  </div>
-                  <div className="grid grid-cols-2 gap-4 pt-4">
-                    <div className="space-y-2">
-                      <div className="h-4 bg-primary-100 rounded w-3/4 animate-pulse"></div>
-                      <div className="h-3 bg-gray-100 rounded animate-pulse"></div>
-                      <div className="h-3 bg-gray-100 rounded animate-pulse w-5/6"></div>
-                    </div>
-                    <div className="space-y-2">
-                      <div className="h-4 bg-primary-100 rounded w-3/4 animate-pulse"></div>
-                      <div className="h-3 bg-gray-100 rounded animate-pulse"></div>
-                      <div className="h-3 bg-gray-100 rounded animate-pulse w-5/6"></div>
-                    </div>
-                  </div>
-                </div>
-              </div>
 
-              {/* Floating Elements */}
-              <motion.div
-                animate={{ y: [0, -10, 0] }}
-                transition={{ duration: 3, repeat: Infinity, ease: "easeInOut" }}
-                className="absolute -top-4 -right-4 bg-green-500 text-white px-4 py-2 rounded-lg shadow-lg text-sm font-medium"
-              >
-                <Check className="w-4 h-4 inline mr-1" />
-                ATS Optimized
-              </motion.div>
-
-              <motion.div
-                animate={{ y: [0, 10, 0] }}
-                transition={{ duration: 3, repeat: Infinity, ease: "easeInOut", delay: 1 }}
-                className="absolute -bottom-4 -left-4 bg-primary-600 text-white px-4 py-2 rounded-lg shadow-lg text-sm font-medium"
-              >
-                <Brain className="w-4 h-4 inline mr-1" />
-                AI Enhanced
-              </motion.div>
-            </div>
-          </motion.div>
         </div>
 
         {/* Stats Section */}
@@ -327,55 +297,77 @@ export default function Hero() {
           initial={{ opacity: 0, y: 40 }}
           animate={{ opacity: isInView ? 1 : 0, y: isInView ? 0 : 40 }}
           transition={{ duration: 0.6, delay: 0.8 }}
-          className="mt-20 grid grid-cols-2 md:grid-cols-4 gap-8"
+          className="mt-16 sm:mt-20 lg:mt-24 grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6 lg:gap-8 max-w-3xl mx-auto px-4"
         >
           {stats.map((stat, index) => (
-            <div key={index} className="text-center">
-              <div className="text-3xl font-bold text-gray-900">{stat.number}</div>
-              <div className="text-sm text-gray-500 mt-1">{stat.label}</div>
-            </div>
+            <motion.div 
+              key={index} 
+              className="text-center p-4 sm:p-6 bg-white rounded-2xl shadow-lg hover:shadow-xl transition-shadow"
+              whileHover={{ scale: 1.05 }}
+            >
+              <div className="text-2xl sm:text-3xl lg:text-4xl font-black bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent">{stat.number}</div>
+              <div className="text-sm sm:text-base font-medium text-gray-700 mt-1 sm:mt-2">{stat.label}</div>
+            </motion.div>
           ))}
         </motion.div>
 
-        {/* Trusted By Section */}
+        {/* Social Proof Section */}
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: isInView ? 1 : 0 }}
           transition={{ duration: 0.6, delay: 1 }}
-          className="mt-16 text-center"
+          className="mt-20 text-center"
         >
-          <p className="text-sm text-gray-500 mb-4">Trusted by professionals at</p>
-          <div className="flex justify-center items-center space-x-8 opacity-50">
-            <Building2 className="w-8 h-8 text-gray-400" />
-            <Globe className="w-8 h-8 text-gray-400" />
-            <Users className="w-8 h-8 text-gray-400" />
-            <Award className="w-8 h-8 text-gray-400" />
+          <p className="text-lg font-bold text-gray-800 mb-6">Join the Squad 🔥</p>
+          <div className="flex flex-wrap justify-center items-center gap-8">
+            <div className="flex items-center gap-2">
+              <Building2 className="w-6 h-6 text-purple-500" />
+              <span className="text-gray-700 font-medium">Google</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <Globe className="w-6 h-6 text-blue-500" />
+              <span className="text-gray-700 font-medium">Meta</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <Users className="w-6 h-6 text-green-500" />
+              <span className="text-gray-700 font-medium">Amazon</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <Award className="w-6 h-6 text-orange-500" />
+              <span className="text-gray-700 font-medium">Microsoft</span>
+            </div>
           </div>
+          <p className="text-sm text-gray-600 mt-4 font-medium">
+            Where our users landed their dream jobs 🎯
+          </p>
         </motion.div>
       </div>
 
       {/* Modals */}
       <AnimatePresence>
         {showUploader && (
-          <ResumeUploader
+          <EnhancedResumeUploader
             onClose={() => setShowUploader(false)}
-            onResumeUploaded={handleResumeUploaded}
+            onUploadSuccess={handleResumeUploaded}
+            showPreview={true}
+            requireJobDescription={true}
           />
         )}
       </AnimatePresence>
 
-      <AnimatePresence>
-        {isUpskillModalOpen && (
-          <ResumeUpskillModal
-            isOpen={isUpskillModalOpen}
-            onClose={() => setIsUpskillModalOpen(false)}
-            onResumeUploaded={(data) => {
-              setResumeData(data)
-              localStorage.setItem('resumeData', JSON.stringify(data))
-            }}
-          />
-        )}
-      </AnimatePresence>
+      {isUpskillModalOpen && (
+        <ResumeUpskillModal
+          isOpen={isUpskillModalOpen}
+          onClose={() => {
+            console.log('Closing ResumeUpskillModal')
+            setIsUpskillModalOpen(false)
+          }}
+          onResumeUploaded={(data) => {
+            setResumeData(data)
+            localStorage.setItem('resumeData', JSON.stringify(data))
+          }}
+        />
+      )}
 
       <AnimatePresence>
         {isCoverLetterModalOpen && (
@@ -408,4 +400,6 @@ export default function Hero() {
       </AnimatePresence>
     </section>
   )
-}
+})
+
+export default Hero

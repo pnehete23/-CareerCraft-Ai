@@ -181,8 +181,8 @@ const Header = () => {
     <motion.header 
       className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
         isScrolled 
-          ? 'bg-white/95 backdrop-blur-sm border-b border-gray-200 shadow-sm' 
-          : 'bg-white'
+          ? 'bg-white/95 backdrop-blur-md shadow-lg' 
+          : 'bg-white/80 backdrop-blur-sm'
       }`}
       initial={{ y: -100 }}
       animate={{ y: 0 }}
@@ -191,10 +191,21 @@ const Header = () => {
       <div className="max-w-7xl mx-auto px-6">
         <div className="flex items-center justify-between h-16">
           {/* Logo */}
-          <Link href="/" className="flex items-center">
-            <div className="text-2xl font-semibold text-gray-900">
-              Resume<span className="text-primary-600">Builder</span>
+          <Link href="/" className="flex items-center space-x-2 group">
+            <div className="relative">
+              <div className="absolute inset-0 bg-gradient-to-r from-purple-600 to-pink-600 rounded-lg blur-sm opacity-75 group-hover:opacity-100 transition-opacity"></div>
+              <div className="relative bg-gradient-to-r from-purple-600 to-pink-600 text-white px-3 py-1 rounded-lg font-black text-xl">
+                RB
+              </div>
+              {/* Blinking dot indicator */}
+              <div className="absolute -top-1 -right-1 flex h-3 w-3">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-pink-400 opacity-75"></span>
+                <span className="relative inline-flex rounded-full h-3 w-3 bg-pink-500"></span>
+              </div>
             </div>
+            <span className="text-xl font-black">
+              Resume<span className="bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent">Builder</span>
+            </span>
           </Link>
 
           {/* Desktop Navigation */}
@@ -236,8 +247,8 @@ const Header = () => {
               </button>
             </Link>
             <Link href="/builder">
-              <button className="bg-primary-600 hover:bg-primary-700 text-white px-4 py-2 text-sm font-medium rounded-lg transition-colors">
-                Get Started
+              <button className="bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white px-6 py-2.5 text-sm font-bold rounded-xl transition-all transform hover:scale-105 shadow-lg hover:shadow-xl">
+                Get Started →
               </button>
             </Link>
           </div>
