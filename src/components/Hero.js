@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect, memo } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
+import { useRouter } from 'next/navigation'
 import { 
   Zap, 
   Star, 
@@ -74,6 +75,7 @@ const UserDashboard = dynamic(() => import('./UserDashboard'), {
 })
 
 const Hero = memo(function Hero() {
+  const router = useRouter()
   const [isInView, setIsInView] = useState(false)
   const [isUpskillModalOpen, setIsUpskillModalOpen] = useState(false)
   const [isCoverLetterModalOpen, setIsCoverLetterModalOpen] = useState(false)
@@ -216,17 +218,30 @@ const Hero = memo(function Hero() {
               {/* Primary CTA */}
               <div className="flex justify-center">
                 <button
-                  onClick={() => {
-                    console.log('AI Resume Enhancer button clicked')
-                    console.log('Current state:', { isUpskillModalOpen })
-                    setIsUpskillModalOpen(true)
-                    console.log('State updated to true')
+                  onClick={(e) => {
+                    try {
+                      e.preventDefault()
+                      console.log('AI Resume Enhancer button clicked')
+                      console.log('Current state:', { isUpskillModalOpen })
+                      
+                      if (!isUpskillModalOpen) {
+                        setIsUpskillModalOpen(true)
+                        console.log('Modal state updated to true')
+                      } else {
+                        console.log('Modal already open, preventing duplicate')
+                      }
+                    } catch (error) {
+                      console.error('Button click error:', error)
+                      // Fallback: Force state update
+                      setIsUpskillModalOpen(true)
+                    }
                   }}
-                  className="bg-gradient-to-r from-purple-600 via-pink-600 to-blue-600 hover:from-purple-700 hover:via-pink-700 hover:to-blue-700 text-white px-6 sm:px-8 lg:px-10 py-4 lg:py-5 rounded-2xl font-bold text-base sm:text-lg lg:text-xl transition-all transform hover:scale-105 flex items-center space-x-2 lg:space-x-3 shadow-2xl"
+                  disabled={isUpskillModalOpen}
+                  className={`bg-gradient-to-r from-purple-600 via-pink-600 to-blue-600 hover:from-purple-700 hover:via-pink-700 hover:to-blue-700 text-white px-6 sm:px-8 lg:px-10 py-4 lg:py-5 rounded-2xl font-bold text-base sm:text-lg lg:text-xl transition-all transform hover:scale-105 flex items-center space-x-2 lg:space-x-3 shadow-2xl ${isUpskillModalOpen ? 'opacity-75 cursor-not-allowed' : ''}`}
                 >
                   <Sparkles className="w-5 h-5 lg:w-6 lg:h-6" />
-                  <span className="hidden sm:inline">Start Building Your Resume</span>
-                  <span className="sm:hidden">Get Started</span>
+                  <span className="hidden sm:inline">{isUpskillModalOpen ? 'Opening...' : 'Start Building Your Resume'}</span>
+                  <span className="sm:hidden">{isUpskillModalOpen ? 'Opening...' : 'Get Started'}</span>
                   <ArrowRight className="w-4 h-4 lg:w-5 lg:h-5" />
                 </button>
               </div>
@@ -234,7 +249,7 @@ const Hero = memo(function Hero() {
               {/* Secondary CTAs Grid */}
               <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4 max-w-3xl mx-auto px-4">
                 <button
-                  onClick={() => window.location.href = '/interview-coach'}
+                  onClick={() => router.push('/interview-coach')}
                   className="bg-white hover:bg-purple-50 text-gray-800 px-4 py-3 rounded-xl font-semibold transition-all border-2 border-purple-200 hover:border-purple-400 flex flex-col items-center space-y-2 group"
                 >
                   <Brain className="w-6 h-6 sm:w-8 sm:h-8 text-purple-600 group-hover:scale-110 transition-transform" />
@@ -398,6 +413,20 @@ const Hero = memo(function Hero() {
             onOpenCoverLetter={() => {
               setIsDashboardOpen(false)
               setIsCoverLetterModalOpen(true)
+            }}
+          />
+        )}
+      </AnimatePresence>
+
+      {/* ResumeUpskillModal - THE MISSING COMPONENT! */}
+      <AnimatePresence>
+        {isUpskillModalOpen && (
+          <ResumeUpskillModal
+            isOpen={isUpskillModalOpen}
+            onClose={() => setIsUpskillModalOpen(false)}
+            onResumeUploaded={(data) => {
+              setResumeData(data)
+              localStorage.setItem('resumeData', JSON.stringify(data))
             }}
           />
         )}

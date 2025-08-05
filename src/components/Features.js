@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect } from 'react'
 import { motion } from 'framer-motion'
+import { useRouter } from 'next/navigation'
 import dynamic from 'next/dynamic'
 import { 
   Brain, 
@@ -32,6 +33,7 @@ const CoverLetterModal = dynamic(() => import('./CoverLetterModal'), {
 })
 
 export default function Features() {
+  const router = useRouter()
   const [isInView, setIsInView] = useState(false)
   const [isCoverLetterModalOpen, setIsCoverLetterModalOpen] = useState(false)
   const featuresRef = useRef(null)
@@ -153,7 +155,7 @@ export default function Features() {
                   if (feature.isModal) {
                     setIsCoverLetterModalOpen(true)
                   } else if (feature.link) {
-                    window.location.href = feature.link
+                    router.push(feature.link)
                   }
                 }}
                 role="button"
@@ -163,7 +165,7 @@ export default function Features() {
                     if (feature.isModal) {
                       setIsCoverLetterModalOpen(true)
                     } else if (feature.link) {
-                      window.location.href = feature.link
+                      router.push(feature.link)
                     }
                   }
                 }}
@@ -257,7 +259,11 @@ export default function Features() {
             <button 
               className="bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white px-8 py-3 rounded-lg font-bold transition-all transform hover:scale-105 shadow-lg flex items-center space-x-2"
               suppressHydrationWarning
-              onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+              onClick={() => {
+              if (typeof window !== 'undefined') {
+                window.scrollTo({ top: 0, behavior: 'smooth' })
+              }
+            }}
             >
               <span>Start Building Now</span>
               <ArrowRight className="w-4 h-4" />
@@ -265,7 +271,7 @@ export default function Features() {
             <button 
               className="bg-white hover:bg-pink-50 text-gray-700 px-8 py-3 rounded-lg font-medium transition-all border-2 border-pink-300 hover:border-pink-400"
               suppressHydrationWarning
-              onClick={() => window.location.href = '/builder'}
+              onClick={() => router.push('/builder')}
             >
               View Examples
             </button>

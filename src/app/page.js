@@ -11,11 +11,11 @@ export default function Home() {
     <main className="min-h-screen">
       <ClientOnly>
         <Header />
+        <Hero />
+        <Features />
+        <Pricing />
+        <Footer />
       </ClientOnly>
-      <Hero />
-      <Features />
-      <Pricing />
-      <Footer />
     </main>
   );
 }
