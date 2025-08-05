@@ -76,9 +76,10 @@ const Header = () => {
         {
           title: 'Cover Letter Generator',
           description: 'Personalized cover letters',
-          href: '/cover-letter',
+          href: '#',
           icon: MessageCircle,
-          badge: 'New'
+          badge: 'New',
+          isModal: 'coverLetter'
         },
         {
           title: 'Comprehensive Enhancer',

@@ -86,6 +86,11 @@ Thumbs.db
 /dir
 /resume-builder-india/
 
+# Supabase
+.supabase/
+supabase/.env
+supabase/config.toml
+
 # Claude AI files
 .claude/
 temp/

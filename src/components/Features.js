@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect } from 'react'
 import { motion } from 'framer-motion'
+import dynamic from 'next/dynamic'
 import { 
   Brain, 
   Shield, 
@@ -24,8 +25,15 @@ import {
   Layout
 } from 'lucide-react'
 
+// Dynamically import CoverLetterModal to avoid SSR issues
+const CoverLetterModal = dynamic(() => import('./CoverLetterModal'), {
+  ssr: false,
+  loading: () => null
+})
+
 export default function Features() {
   const [isInView, setIsInView] = useState(false)
+  const [isCoverLetterModalOpen, setIsCoverLetterModalOpen] = useState(false)
   const featuresRef = useRef(null)
 
   useEffect(() => {
@@ -61,17 +69,11 @@ export default function Features() {
       link: '/builder'
     },
     {
-      icon: Brain,
-      title: 'AI Resume Enhancer',
-      description: 'Upload your resume and get AI-powered enhancements with 50+ improvement types',
-      stats: '50+ Enhancements'
-    },
-    {
       icon: Sparkles,
       title: 'Cover Letter Generator',
       description: 'AI-generated cover letters tailored to specific job descriptions',
       stats: 'Personalized',
-      link: '/cover-letter'
+      isModal: true // Flag to indicate this opens a modal
     },
     {
       icon: Rocket,
@@ -147,7 +149,24 @@ export default function Features() {
             >
               <div 
                 className={`bg-white border-2 ${feature.highlight ? 'border-pink-500 ring-2 ring-pink-100' : 'border-gray-200'} rounded-xl p-6 hover:shadow-xl hover:border-pink-300 transition-all duration-300 h-full cursor-pointer`}
-                onClick={() => feature.link && (window.location.href = feature.link)}
+                onClick={() => {
+                  if (feature.isModal) {
+                    setIsCoverLetterModalOpen(true)
+                  } else if (feature.link) {
+                    window.location.href = feature.link
+                  }
+                }}
+                role="button"
+                tabIndex={0}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    if (feature.isModal) {
+                      setIsCoverLetterModalOpen(true)
+                    } else if (feature.link) {
+                      window.location.href = feature.link
+                    }
+                  }
+                }}
               >
                 {/* Highlight Badge */}
                 {feature.highlight && (
@@ -176,7 +195,7 @@ export default function Features() {
                 </div>
 
                 {/* Arrow for clickable items */}
-                {feature.link && (
+                {(feature.link || feature.isModal) && (
                   <ArrowRight className="w-4 h-4 text-gray-400 absolute bottom-6 right-6 group-hover:text-pink-600 transition-colors" />
                 )}
               </div>
@@ -235,16 +254,32 @@ export default function Features() {
             Join thousands of professionals who've successfully landed their dream jobs with our AI-powered resume builder
           </p>
           <div className="flex justify-center gap-4">
-            <button className="bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white px-8 py-3 rounded-lg font-bold transition-all transform hover:scale-105 shadow-lg flex items-center space-x-2">
+            <button 
+              className="bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white px-8 py-3 rounded-lg font-bold transition-all transform hover:scale-105 shadow-lg flex items-center space-x-2"
+              suppressHydrationWarning
+              onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+            >
               <span>Start Building Now</span>
               <ArrowRight className="w-4 h-4" />
             </button>
-            <button className="bg-white hover:bg-pink-50 text-gray-700 px-8 py-3 rounded-lg font-medium transition-all border-2 border-pink-300 hover:border-pink-400">
+            <button 
+              className="bg-white hover:bg-pink-50 text-gray-700 px-8 py-3 rounded-lg font-medium transition-all border-2 border-pink-300 hover:border-pink-400"
+              suppressHydrationWarning
+              onClick={() => window.location.href = '/builder'}
+            >
               View Examples
             </button>
           </div>
         </motion.div>
       </div>
+
+      {/* Cover Letter Modal */}
+      {isCoverLetterModalOpen && (
+        <CoverLetterModal
+          isOpen={isCoverLetterModalOpen}
+          onClose={() => setIsCoverLetterModalOpen(false)}
+        />
+      )}
     </section>
   )
 }

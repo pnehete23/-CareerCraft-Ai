@@ -10,7 +10,20 @@ export async function POST(request) {
   try {
     console.log('🎯 INTERVIEW COACH: Starting session...')
     
-    const { resumeContent, jobDescription, action, questionType, userAnswer, questionId } = await request.json()
+    const { 
+      resumeContent, 
+      jobDescription, 
+      action, 
+      questionType, 
+      userAnswer, 
+      questionId,
+      difficulty = 'medium',
+      mode = 'practice',
+      recordingTime,
+      questionContext,
+      currentQuestion,
+      interviewMode
+    } = await request.json()
     
     if (!resumeContent || resumeContent.length < 50) {
       return NextResponse.json({ 
@@ -37,16 +50,16 @@ export async function POST(request) {
 
     switch (action) {
       case 'generate-questions':
-        return await generateInterviewQuestions(claude, resumeContent, jobDescription, questionType)
+        return await generateInterviewQuestions(claude, resumeContent, jobDescription, questionType, difficulty, mode)
       
       case 'evaluate-answer':
-        return await evaluateAnswer(claude, resumeContent, jobDescription, userAnswer, questionId)
+        return await evaluateAnswer(claude, resumeContent, jobDescription, userAnswer, questionId, recordingTime, mode)
       
       case 'generate-sample-answer':
-        return await generateSampleAnswer(claude, resumeContent, jobDescription, questionId)
+        return await generateSampleAnswer(claude, resumeContent, jobDescription, questionId, questionContext)
       
       case 'generate-tips':
-        return await generateInterviewTips(claude, resumeContent, jobDescription)
+        return await generateInterviewTips(claude, resumeContent, jobDescription, currentQuestion, interviewMode)
       
       default:
         return NextResponse.json({ 
@@ -67,7 +80,7 @@ export async function POST(request) {
   }
 }
 
-async function generateInterviewQuestions(claude, resumeContent, jobDescription, questionType = 'all') {
+async function generateInterviewQuestions(claude, resumeContent, jobDescription, questionType = 'all', difficulty = 'medium', mode = 'practice') {
   console.log('🎤 Generating interview questions...')
   
   const prompt = `You are an expert technical interviewer and career coach. Based on the candidate's resume and the job description, generate relevant interview questions.
@@ -79,6 +92,8 @@ JOB DESCRIPTION:
 ${jobDescription}
 
 QUESTION TYPE: ${questionType}
+DIFFICULTY LEVEL: ${difficulty}
+INTERVIEW MODE: ${mode}
 
 Generate interview questions in the following categories:
 1. Technical Questions (based on skills and experience)
@@ -124,13 +139,15 @@ Return ONLY valid JSON in this format:
   })
 }
 
-async function evaluateAnswer(claude, resumeContent, jobDescription, userAnswer, questionId) {
+async function evaluateAnswer(claude, resumeContent, jobDescription, userAnswer, questionId, recordingTime = 0, mode = 'practice') {
   console.log('📊 Evaluating answer...')
   
   const prompt = `You are an expert interviewer evaluating a candidate's answer. Provide constructive feedback.
 
 QUESTION ID: ${questionId}
 USER ANSWER: ${userAnswer}
+ANSWER DURATION: ${recordingTime} seconds
+INTERVIEW MODE: ${mode}
 
 CONTEXT:
 - Resume: ${resumeContent.substring(0, 1000)}...
@@ -162,12 +179,14 @@ Evaluate the answer and return ONLY valid JSON:
   })
 }
 
-async function generateSampleAnswer(claude, resumeContent, jobDescription, questionId) {
+async function generateSampleAnswer(claude, resumeContent, jobDescription, questionId, questionContext = {}) {
   console.log('💡 Generating sample answer...')
   
   const prompt = `You are helping a candidate prepare for an interview. Generate an excellent answer to the interview question.
 
 QUESTION ID: ${questionId}
+QUESTION CATEGORY: ${questionContext.category || 'General'}
+DIFFICULTY: ${questionContext.difficulty || 'Medium'}
 
 Use the STAR method (Situation, Task, Action, Result) where applicable.
 Base the answer on their actual experience from their resume:
@@ -206,10 +225,16 @@ Return ONLY valid JSON:
   })
 }
 
-async function generateInterviewTips(claude, resumeContent, jobDescription) {
+async function generateInterviewTips(claude, resumeContent, jobDescription, currentQuestion = null, interviewMode = 'practice') {
   console.log('🎓 Generating interview tips...')
   
   const prompt = `You are a career coach preparing a candidate for their interview. Provide personalized tips.
+
+${currentQuestion ? `CURRENT QUESTION: ${currentQuestion.question}
+QUESTION CATEGORY: ${currentQuestion.category}
+QUESTION DIFFICULTY: ${currentQuestion.difficulty}` : ''}
+
+INTERVIEW MODE: ${interviewMode}
 
 RESUME:
 ${resumeContent}

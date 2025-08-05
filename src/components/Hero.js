@@ -395,6 +395,10 @@ const Hero = memo(function Hero() {
             isOpen={isDashboardOpen}
             onClose={() => setIsDashboardOpen(false)}
             resumeData={resumeData}
+            onOpenCoverLetter={() => {
+              setIsDashboardOpen(false)
+              setIsCoverLetterModalOpen(true)
+            }}
           />
         )}
       </AnimatePresence>

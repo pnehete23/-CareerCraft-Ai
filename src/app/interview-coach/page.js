@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import InterviewCoach from '@/components/InterviewCoach'
+import InterviewCoachEnhanced from '@/components/InterviewCoachEnhanced'
 import { Upload, FileText, Loader2, ChevronRight, Brain, Sparkles, Target } from 'lucide-react'
 import { toast, Toaster } from 'react-hot-toast'
 
@@ -111,7 +111,7 @@ export default function InterviewCoachPage() {
     return (
       <>
         <Toaster position="top-right" />
-        <InterviewCoach 
+        <InterviewCoachEnhanced 
           resumeContent={resumeContent}
           jobDescription={jobDescription}
           onClose={() => setShowCoach(false)}

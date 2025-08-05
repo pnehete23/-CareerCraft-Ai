@@ -18,6 +18,7 @@ import {
 export default function Testimonials() {
   const [currentIndex, setCurrentIndex] = useState(0)
   const [isAutoPlaying, setIsAutoPlaying] = useState(true)
+  const [particles, setParticles] = useState([])
 
   const testimonials = [
     {
@@ -95,6 +96,18 @@ export default function Testimonials() {
   ]
 
   useEffect(() => {
+    // Generate particles on client side only
+    const newParticles = Array.from({ length: 20 }, (_, i) => ({
+      id: i,
+      left: Math.random() * 100,
+      top: Math.random() * 100,
+      animationDelay: Math.random() * 8,
+      animationDuration: 8 + Math.random() * 4
+    }))
+    setParticles(newParticles)
+  }, [])
+
+  useEffect(() => {
     if (!isAutoPlaying) return
 
     const interval = setInterval(() => {
@@ -122,15 +135,15 @@ export default function Testimonials() {
       <div className="absolute inset-0 cyber-grid opacity-10" />
       
       {/* Floating particles */}
-      {[...Array(20)].map((_, i) => (
+      {particles.map((particle) => (
         <div
-          key={i}
+          key={particle.id}
           className="floating-particle absolute"
           style={{
-            left: `${Math.random() * 100}%`,
-            top: `${Math.random() * 100}%`,
-            animationDelay: `${Math.random() * 8}s`,
-            animationDuration: `${8 + Math.random() * 4}s`
+            left: `${particle.left}%`,
+            top: `${particle.top}%`,
+            animationDelay: `${particle.animationDelay}s`,
+            animationDuration: `${particle.animationDuration}s`
           }}
         />
       ))}

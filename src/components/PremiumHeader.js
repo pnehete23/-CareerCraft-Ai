@@ -35,7 +35,7 @@ export default function PremiumHeader({ user }) {
     },
     {
       label: 'Cover Letter',
-      href: '/cover-letter',
+      href: '#',
       icon: Brain,
       badge: 'AI'
     },

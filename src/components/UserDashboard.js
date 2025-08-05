@@ -25,7 +25,7 @@ import {
 } from 'lucide-react'
 import Button from '../ui/Button'
 
-export default function UserDashboard({ isOpen, onClose }) {
+export default function UserDashboard({ isOpen, onClose, onOpenCoverLetter }) {
   const [activeTab, setActiveTab] = useState('overview')
   const [user, setUser] = useState(null)
   const [resumes, setResumes] = useState([])
@@ -130,8 +130,10 @@ export default function UserDashboard({ isOpen, onClose }) {
         console.log('Opening LaTeX Generator...')
         break
       case 'cover-letter':
-        // Trigger cover letter modal
-        console.log('Opening Cover Letter Generator...')
+        // Open cover letter modal
+        if (onOpenCoverLetter) {
+          onOpenCoverLetter()
+        }
         break
       case 'ats-optimizer':
         console.log('Opening ATS Optimizer...')
