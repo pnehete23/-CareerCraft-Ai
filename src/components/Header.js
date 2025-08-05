@@ -9,6 +9,7 @@ import {
   ChevronDown,
   FileText,
   Brain,
+  Mic,
   Briefcase,
   Award,
   Star,
@@ -27,7 +28,8 @@ import {
   MessageCircle,
   Settings,
   User,
-  LogOut
+  LogOut,
+  Rocket
 } from 'lucide-react'
 
 const Header = () => {
@@ -49,19 +51,41 @@ const Header = () => {
       href: '#',
       icon: Briefcase,
       dropdown: [
+              {
+        title: 'Resume Builder',
+        description: 'LaTeX-powered resume creation',
+        href: '/builder',
+        icon: FileText,
+        badge: 'Popular'
+      },
+      {
+        title: 'AI Interview Coach',
+        description: 'Practice with AI-powered questions',
+        href: '/interview-coach',
+        icon: Brain,
+        badge: 'New'
+      },
         {
-          title: 'Resume Builder',
-          description: 'AI-powered resume creation with 50 enhancement features',
-          href: '/builder',
-          icon: FileText,
-          badge: 'Popular'
+          title: 'AI Resume Enhancer',
+          description: '50+ AI enhancement types',
+          href: '#',
+          icon: Brain,
+          badge: 'AI',
+          isModal: 'upskill'
         },
         {
           title: 'Cover Letter Generator',
-          description: 'Personalized cover letters that get interviews',
+          description: 'Personalized cover letters',
           href: '/cover-letter',
           icon: MessageCircle,
           badge: 'New'
+        },
+        {
+          title: 'Comprehensive Enhancer',
+          description: 'Full resume transformation',
+          href: '/comprehensive-enhancer',
+          icon: Rocket,
+          badge: 'Pro'
         }
       ]
     },
@@ -72,21 +96,21 @@ const Header = () => {
       dropdown: [
         {
           title: 'ATS Optimizer',
-          description: 'Beat Applicant Tracking Systems with 98% success rate',
+          description: 'Beat Applicant Tracking Systems',
           href: '/builder',
           icon: Shield,
           badge: 'Premium'
         },
         {
-          title: '50 Enhancement Types',
-          description: 'Comprehensive AI-powered resume improvements',
+          title: 'Resume Enhancement',
+          description: 'AI-powered improvements',
           href: '/builder',
           icon: Brain,
           badge: 'New'
         },
         {
           title: 'LaTeX Export',
-          description: 'Professional PDF generation with LaTeX formatting',
+          description: 'Professional PDF generation',
           href: '/builder',
           icon: FileText,
           badge: 'Pro'
@@ -108,41 +132,42 @@ const Header = () => {
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -10 }}
           transition={{ duration: 0.2 }}
-          className="absolute top-full left-0 mt-2 w-80 bg-dark-800/95 backdrop-blur-xl border border-cyber-blue/20 rounded-xl shadow-2xl glass-morph z-50"
+          className="absolute top-full left-0 mt-2 w-72 bg-white border border-gray-200 rounded-lg shadow-lg z-50"
         >
-          <div className="p-6">
+          <div className="py-2">
             {items.map((item, index) => (
               <Link
                 key={index}
                 href={item.href}
-                className="block p-4 rounded-lg hover:bg-cyber-blue/10 transition-colors group"
+                className="block px-4 py-3 hover:bg-gray-50 transition-colors group"
               >
-                <div className="flex items-start space-x-4">
-                  <div className="w-10 h-10 bg-gradient-to-r from-cyber-blue/20 to-cyber-purple/20 rounded-lg flex items-center justify-center border border-cyber-blue/30 group-hover:shadow-neon transition-all">
-                    <item.icon className="w-5 h-5 text-cyber-blue" />
+                <div className="flex items-start space-x-3">
+                  <div className="w-8 h-8 bg-gray-100 rounded-lg flex items-center justify-center group-hover:bg-primary-100 transition-colors">
+                    <item.icon className="w-4 h-4 text-gray-600 group-hover:text-primary-600" />
                   </div>
                   <div className="flex-1">
                     <div className="flex items-center space-x-2 mb-1">
-                      <h3 className="font-semibold text-white font-tech group-hover:text-cyber-blue transition-colors">
+                      <h3 className="font-medium text-gray-900 text-sm">
                         {item.title}
                       </h3>
                       {item.badge && (
-                        <span className={`px-2 py-1 text-xs rounded-full font-tech ${
-                          item.badge === 'Popular' ? 'bg-cyber-green/20 text-cyber-green border border-cyber-green/30' :
-                          item.badge === 'New' ? 'bg-cyber-purple/20 text-cyber-purple border border-cyber-purple/30' :
-                          item.badge === 'Premium' ? 'bg-cyber-orange/20 text-cyber-orange border border-cyber-orange/30' :
-                          item.badge === 'Pro' ? 'bg-cyber-cyan/20 text-cyber-cyan border border-cyber-cyan/30' :
-                          'bg-gray-600/20 text-gray-400 border border-gray-600/30'
+                        <span className={`px-2 py-0.5 text-xs rounded-full font-medium ${
+                          item.badge === 'Popular' ? 'bg-green-100 text-green-700' :
+                          item.badge === 'New' ? 'bg-blue-100 text-blue-700' :
+                          item.badge === 'Premium' ? 'bg-purple-100 text-purple-700' :
+                          item.badge === 'Pro' ? 'bg-orange-100 text-orange-700' :
+                          item.badge === 'AI' ? 'bg-gradient-to-r from-purple-100 to-blue-100 text-purple-700' :
+                          'bg-gray-100 text-gray-700'
                         }`}>
                           {item.badge}
                         </span>
                       )}
                     </div>
-                    <p className="text-sm text-gray-400 font-tech leading-relaxed">
+                    <p className="text-xs text-gray-500">
                       {item.description}
                     </p>
                   </div>
-                  <ArrowRight className="w-4 h-4 text-gray-600 group-hover:text-cyber-blue transition-colors opacity-0 group-hover:opacity-100" />
+                  <ArrowRight className="w-3 h-3 text-gray-400 opacity-0 group-hover:opacity-100 transition-opacity mt-1" />
                 </div>
               </Link>
             ))}
@@ -156,19 +181,19 @@ const Header = () => {
     <motion.header 
       className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
         isScrolled 
-          ? 'bg-dark-900/95 backdrop-blur-xl border-b border-cyber-blue/20 shadow-2xl' 
-          : 'bg-transparent'
+          ? 'bg-white/95 backdrop-blur-sm border-b border-gray-200 shadow-sm' 
+          : 'bg-white'
       }`}
       initial={{ y: -100 }}
       animate={{ y: 0 }}
       transition={{ duration: 0.6 }}
     >
       <div className="max-w-7xl mx-auto px-6">
-        <div className="flex items-center justify-between h-20">
+        <div className="flex items-center justify-between h-16">
           {/* Logo */}
-          <Link href="/" className="flex items-center group">
-            <div className="text-3xl font-bold font-cyber text-cyber-blue group-hover:text-cyber-purple transition-colors">
-              ResumeCraft
+          <Link href="/" className="flex items-center">
+            <div className="text-2xl font-semibold text-gray-900">
+              Resume<span className="text-primary-600">Builder</span>
             </div>
           </Link>
 
@@ -178,18 +203,14 @@ const Header = () => {
               <div key={index} className="relative">
                 {item.dropdown ? (
                   <div
-                    className="flex items-center space-x-2 cursor-pointer group"
+                    className="flex items-center space-x-1 cursor-pointer group py-2"
                     onMouseEnter={() => setActiveDropdown(index)}
-                    onMouseLeave={() => {
-                      // Add delay before closing dropdown for better UX
-                      setTimeout(() => setActiveDropdown(null), 200)
-                    }}
+                    onMouseLeave={() => setActiveDropdown(null)}
                   >
-                    <item.icon className="w-4 h-4 text-gray-400 group-hover:text-cyber-blue transition-colors" />
-                    <span className="text-gray-300 group-hover:text-cyber-blue transition-colors font-tech">
+                    <span className="text-gray-700 group-hover:text-primary-600 transition-colors text-sm font-medium">
                       {item.label}
                     </span>
-                    <ChevronDown className="w-4 h-4 text-gray-400 group-hover:text-cyber-blue transition-colors" />
+                    <ChevronDown className="w-4 h-4 text-gray-400 group-hover:text-primary-600 transition-colors" />
                     <DropdownMenu 
                       items={item.dropdown} 
                       isOpen={activeDropdown === index} 
@@ -198,12 +219,9 @@ const Header = () => {
                 ) : (
                   <Link 
                     href={item.href}
-                    className="flex items-center space-x-2 group"
+                    className="text-gray-700 hover:text-primary-600 transition-colors text-sm font-medium"
                   >
-                    <item.icon className="w-4 h-4 text-gray-400 group-hover:text-cyber-blue transition-colors" />
-                    <span className="text-gray-300 group-hover:text-cyber-blue transition-colors font-tech">
-                      {item.label}
-                    </span>
+                    {item.label}
                   </Link>
                 )}
               </div>
@@ -213,14 +231,12 @@ const Header = () => {
           {/* CTA Buttons */}
           <div className="hidden lg:flex items-center space-x-4">
             <Link href="/auth">
-              <button className="cyber-button px-4 py-2 text-sm font-bold rounded-lg relative group">
-                <User className="w-4 h-4 inline mr-2 group-hover:rotate-12 transition-transform" />
+              <button className="text-gray-700 hover:text-gray-900 text-sm font-medium transition-colors">
                 Sign In
               </button>
             </Link>
             <Link href="/builder">
-              <button className="cyber-button px-6 py-2 text-sm font-bold rounded-lg relative group bg-cyber-blue/20 border-cyber-blue text-cyber-blue">
-                <Zap className="w-4 h-4 inline mr-2 group-hover:rotate-12 transition-transform" />
+              <button className="bg-primary-600 hover:bg-primary-700 text-white px-4 py-2 text-sm font-medium rounded-lg transition-colors">
                 Get Started
               </button>
             </Link>
@@ -229,12 +245,12 @@ const Header = () => {
           {/* Mobile Menu Button */}
           <button
             onClick={() => setIsMenuOpen(!isMenuOpen)}
-            className="lg:hidden p-2 rounded-lg border border-cyber-blue/30 hover:bg-cyber-blue/10 transition-colors"
+            className="lg:hidden p-2 rounded-lg hover:bg-gray-100 transition-colors"
           >
             {isMenuOpen ? (
-              <X className="w-6 h-6 text-cyber-blue" />
+              <X className="w-5 h-5 text-gray-700" />
             ) : (
-              <Menu className="w-6 h-6 text-cyber-blue" />
+              <Menu className="w-5 h-5 text-gray-700" />
             )}
           </button>
         </div>
@@ -247,23 +263,23 @@ const Header = () => {
               animate={{ opacity: 1, height: 'auto' }}
               exit={{ opacity: 0, height: 0 }}
               transition={{ duration: 0.3 }}
-              className="lg:hidden border-t border-cyber-blue/20 bg-dark-900/95 backdrop-blur-xl"
+              className="lg:hidden border-t border-gray-200 bg-white"
             >
-              <div className="py-6 space-y-4">
+              <div className="py-4 space-y-1">
                 {navItems.map((item, index) => (
                   <div key={index}>
                     {item.dropdown ? (
                       <div>
-                        <div className="flex items-center justify-between px-4 py-2 text-gray-300 font-tech">
+                        <div className="flex items-center justify-between px-4 py-2 text-gray-700 font-medium text-sm">
                           <span>{item.label}</span>
                           <ChevronDown className="w-4 h-4" />
                         </div>
-                        <div className="pl-4 space-y-2">
+                        <div className="bg-gray-50">
                           {item.dropdown.map((dropdownItem, dropdownIndex) => (
                             <Link
                               key={dropdownIndex}
                               href={dropdownItem.href}
-                              className="block px-4 py-2 text-sm text-gray-400 hover:text-cyber-blue transition-colors"
+                              className="block px-8 py-2 text-sm text-gray-600 hover:text-primary-600 transition-colors"
                               onClick={() => setIsMenuOpen(false)}
                             >
                               {dropdownItem.title}
@@ -274,7 +290,7 @@ const Header = () => {
                     ) : (
                       <Link
                         href={item.href}
-                        className="block px-4 py-2 text-gray-300 hover:text-cyber-blue transition-colors font-tech"
+                        className="block px-4 py-2 text-gray-700 hover:text-primary-600 transition-colors font-medium text-sm"
                         onClick={() => setIsMenuOpen(false)}
                       >
                         {item.label}
@@ -283,16 +299,14 @@ const Header = () => {
                   </div>
                 ))}
                 
-                <div className="pt-4 border-t border-cyber-blue/20 space-y-2">
-                  <Link href="/auth">
-                    <button className="w-full cyber-button px-4 py-2 text-sm font-bold rounded-lg relative group">
-                      <User className="w-4 h-4 inline mr-2" />
+                <div className="pt-4 px-4 space-y-2">
+                  <Link href="/auth" className="block">
+                    <button className="w-full py-2 text-gray-700 hover:text-gray-900 text-sm font-medium transition-colors">
                       Sign In
                     </button>
                   </Link>
-                  <Link href="/builder">
-                    <button className="w-full cyber-button px-4 py-2 text-sm font-bold rounded-lg relative group bg-cyber-blue/20 border-cyber-blue text-cyber-blue">
-                      <Zap className="w-4 h-4 inline mr-2" />
+                  <Link href="/builder" className="block">
+                    <button className="w-full bg-primary-600 hover:bg-primary-700 text-white px-4 py-2 text-sm font-medium rounded-lg transition-colors">
                       Get Started
                     </button>
                   </Link>

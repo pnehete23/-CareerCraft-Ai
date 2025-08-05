@@ -217,6 +217,201 @@ export default function ComprehensiveResumeEnhancer() {
     }
   }, [])
 
+  // MARIANA TRENCH: Production-grade PDF extraction using multiple strategies
+  const extractPDFContent = async (file) => {
+    console.log('🔬 MARIANA TRENCH: Starting bulletproof PDF extraction...');
+    
+    try {
+      // MARIANA TRENCH: Try backend extraction first for better reliability
+      console.log('📤 MARIANA TRENCH: Attempting backend PDF extraction...');
+      
+      try {
+        const formData = new FormData();
+        formData.append('resume', file);
+        formData.append('action', 'extract');
+        
+        const response = await fetch('/api/upskill', {
+          method: 'POST',
+          body: formData
+        });
+        
+        if (response.ok) {
+          const data = await response.json();
+          if (data.extractedContent && data.extractedContent.length > 100) {
+            console.log('✅ MARIANA TRENCH: Backend PDF extraction successful:', { 
+              length: data.extractedContent.length, 
+              preview: data.extractedContent.substring(0, 200) 
+            });
+            return data.extractedContent;
+          }
+        }
+      } catch (backendError) {
+        console.warn('⚠️ MARIANA TRENCH: Backend extraction failed, falling back to client-side:', backendError);
+      }
+      
+      // MARIANA TRENCH: Enhanced client-side extraction as fallback
+      const arrayBuffer = await file.arrayBuffer();
+      
+      // Strategy 1: Enhanced PDF.js for modern PDFs
+      try {
+        const pdfjs = await import('pdfjs-dist');
+        const pdfjsLib = pdfjs.default || pdfjs;
+        pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs';
+        
+        console.log('📄 MARIANA TRENCH: Extracting text with advanced PDF parser...');
+        
+        const pdf = await pdfjsLib.getDocument(arrayBuffer).promise;
+        let fullText = '';
+        
+        for (let i = 1; i <= Math.min(pdf.numPages, 10); i++) {
+          const page = await pdf.getPage(i);
+          const textContent = await page.getTextContent();
+          const pageText = textContent.items
+            .map(item => item.str)
+            .join(' ')
+            .replace(/\s+/g, ' ')
+            .trim();
+          fullText += pageText + '\n\n';
+        }
+        
+        if (fullText.length > 100) {
+          console.log('✅ MARIANA TRENCH: PDF.js extraction successful:', { 
+            length: fullText.length, 
+            preview: fullText.substring(0, 200),
+            wordCount: fullText.split(' ').length
+          });
+          return fullText.trim();
+        } else {
+          console.warn('⚠️ MARIANA TRENCH: PDF.js extracted content too short:', { length: fullText.length });
+        }
+      } catch (pdfError) {
+        console.error('❌ MARIANA TRENCH: PDF.js extraction failed:', pdfError);
+      }
+      
+      // Strategy 2: Enhanced binary text extraction with better encoding detection
+      console.log('🔄 MARIANA TRENCH: Using enhanced fallback text extraction...');
+      const uint8Array = new Uint8Array(arrayBuffer);
+      
+      // Try multiple encodings for better text extraction
+      const encodings = ['utf-8', 'latin1', 'ascii'];
+      let bestText = '';
+      
+      for (const encoding of encodings) {
+        try {
+          const decoder = new TextDecoder(encoding, { fatal: false, ignoreBOM: true });
+          const rawText = decoder.decode(uint8Array);
+          
+          // Enhanced pattern matching for readable text
+          const textPatterns = rawText.match(/[\w\s.,;:!?'"()-]{15,}/g) || [];
+          const extractedText = textPatterns
+            .filter(text => {
+              const trimmed = text.trim();
+              return trimmed.length > 15 && 
+                     !/^\d+$/.test(trimmed) && 
+                     /[a-zA-Z]/.test(trimmed) &&
+                     !trimmed.includes('stream') &&
+                     !trimmed.includes('endstream') &&
+                     !trimmed.includes('obj') &&
+                     !trimmed.includes('endobj')
+            })
+            .join(' ')
+            .replace(/\s+/g, ' ')
+            .trim();
+          
+          if (extractedText.length > bestText.length) {
+            bestText = extractedText;
+          }
+        } catch (encodingError) {
+          console.warn(`⚠️ Encoding ${encoding} failed:`, encodingError);
+        }
+      }
+      
+      if (bestText.length > 200) {
+        console.log('✅ MARIANA TRENCH: Enhanced fallback extraction successful:', { 
+          length: bestText.length, 
+          preview: bestText.substring(0, 200),
+          wordCount: bestText.split(' ').length
+        });
+        return bestText;
+      }
+      
+      // Strategy 3: Deep binary analysis for complex PDFs
+      console.log('🔬 MARIANA TRENCH: Deep PDF analysis...');
+      const pdfHeader = uint8Array.slice(0, 1024);
+      const decoder3 = new TextDecoder('utf-8', { fatal: false, ignoreBOM: true });
+      const pdfHeaderText = decoder3.decode(pdfHeader);
+      
+      if (pdfHeaderText.includes('%PDF')) {
+        // This is definitely a PDF, try more aggressive extraction
+        const allText = decoder3.decode(uint8Array);
+        const words = allText.match(/[A-Za-z]{3,}/g) || [];
+        const meaningfulText = words
+          .filter(word => word.length > 2 && !/^\d+$/.test(word))
+          .slice(0, 800)
+          .join(' ');
+        
+        if (meaningfulText.length > 150) {
+          console.log('✅ MARIANA TRENCH: Deep binary analysis successful:', { 
+            length: meaningfulText.length, 
+            preview: meaningfulText.substring(0, 200),
+            wordCount: meaningfulText.split(' ').length
+          });
+          return meaningfulText;
+        }
+      }
+      
+      // Strategy 4: Final aggressive extraction with better filtering
+      console.log('⚡ MARIANA TRENCH: Final aggressive extraction...');
+      const decoder4 = new TextDecoder('utf-8', { fatal: false, ignoreBOM: true });
+      const allText = decoder4.decode(uint8Array);
+      const finalWords = allText.match(/[A-Za-z]{2,}/g) || [];
+      const finalText = finalWords
+        .filter(word => {
+          return word.length > 1 && 
+                 !/^\d+$/.test(word) &&
+                 !/^[A-Z]{1,2}$/.test(word) && // Filter out single/two letter acronyms
+                 !/^(obj|endobj|stream|endstream|xref|trailer|startxref)$/i.test(word) // Filter PDF keywords
+        })
+        .slice(0, 1000)
+        .join(' ');
+      
+      if (finalText.length > 100) {
+        console.log('✅ MARIANA TRENCH: Final aggressive extraction successful:', { 
+          length: finalText.length, 
+          preview: finalText.substring(0, 200),
+          wordCount: finalText.split(' ').length
+        });
+        return finalText;
+      }
+      
+      // Strategy 5: Last resort - extract any readable content
+      console.log('🆘 MARIANA TRENCH: Last resort extraction...');
+      const decoder5 = new TextDecoder('utf-8', { fatal: false, ignoreBOM: true });
+      const allText5 = decoder5.decode(uint8Array);
+      const lastResortText = allText5
+        .replace(/[^\x20-\x7E\n\r\t]/g, ' ') // Remove non-printable characters
+        .replace(/\s+/g, ' ')
+        .match(/[A-Za-z\s]{20,}/g) // Find sequences of letters and spaces
+        ?.join(' ')
+        .trim();
+      
+      if (lastResortText && lastResortText.length > 50) {
+        console.log('✅ MARIANA TRENCH: Last resort extraction successful:', { 
+          length: lastResortText.length, 
+          preview: lastResortText.substring(0, 200)
+        });
+        return lastResortText;
+      }
+      
+      // If all strategies fail, throw detailed error
+      throw new Error(`MARIANA TRENCH: All PDF extraction strategies failed. File may be corrupted, password-protected, image-based, or contain no extractable text.`);
+
+    } catch (error) {
+      console.error('❌ MARIANA TRENCH: PDF extraction error:', error);
+      throw new Error(`MARIANA TRENCH: PDF extraction failed: ${error.message}`);
+    }
+  };
+
   const handleAnalyzeResume = async () => {
     if (!file) {
       setError('Please upload a resume file')
@@ -232,13 +427,28 @@ export default function ComprehensiveResumeEnhancer() {
     setError('')
 
     try {
-      const formData = new FormData()
-      formData.append('resume', file)
-      formData.append('jobDescription', jobDescription.trim())
+      // First extract PDF content client-side
+      let resumeContent = '';
+      try {
+        resumeContent = await extractPDFContent(file);
+        console.log('✅ PDF content extracted successfully:', { length: resumeContent.length });
+      } catch (extractError) {
+        console.error('❌ PDF extraction failed:', extractError);
+        toast.error('Failed to extract PDF content. Please ensure your PDF is not password-protected.');
+        throw extractError;
+      }
 
-      const analysisResponse = await fetch('/api/analyze-resume', {
+      // Now send the extracted content as JSON to the API
+      const analysisResponse = await fetch('/api/upskill', {
         method: 'POST',
-        body: formData
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          resumeContent,
+          jobDescription: jobDescription.trim(),
+          action: 'analyze'
+        })
       })
 
       if (!analysisResponse.ok) {
@@ -248,7 +458,7 @@ export default function ComprehensiveResumeEnhancer() {
       }
 
       const analysisData = await analysisResponse.json()
-      setAnalysis(analysisData)
+      setAnalysis(analysisData.analysis || analysisData)
       
       // Generate smart enhancement recommendations
       const recommendations = generateSmartRecommendations(analysisData)
@@ -364,14 +574,29 @@ export default function ComprehensiveResumeEnhancer() {
     setError('')
 
     try {
-      const formData = new FormData()
-      formData.append('resume', file)
-      formData.append('jobDescription', jobDescription.trim())
-      formData.append('enhancements', JSON.stringify(selectedEnhancements))
+      // First extract PDF content client-side
+      let resumeContent = '';
+      try {
+        resumeContent = await extractPDFContent(file);
+        console.log('✅ PDF content extracted successfully for enhancement:', { length: resumeContent.length });
+      } catch (extractError) {
+        console.error('❌ PDF extraction failed:', extractError);
+        toast.error('Failed to extract PDF content. Please ensure your PDF is not password-protected.');
+        throw extractError;
+      }
 
-      const response = await fetch('/api/comprehensive-enhance', {
+      // Send the extracted content as JSON to the API
+      const response = await fetch('/api/upskill', {
         method: 'POST',
-        body: formData
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          resumeContent,
+          jobDescription: jobDescription.trim(),
+          analysis: analysis,
+          action: 'enhance'
+        })
       })
 
       if (!response.ok) {
@@ -380,8 +605,30 @@ export default function ComprehensiveResumeEnhancer() {
 
       const result = await response.json()
       
-      setEnhancedResume(result.enhancedData)
-      setLatexCode(result.latexCode)
+      setEnhancedResume(result.enhancedResume || result.enhancedData)
+      
+      // Generate LaTeX code
+      const latexResponse = await fetch('/api/generate-latex', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          resumeData: result.enhancedResume || result.enhancedData,
+          jobDescription: jobDescription.trim(),
+          template: 'modern',
+          enhancementLevel: 'professional',
+          fontSize: 'adjustable',
+          pageFit: 'single-page',
+          optimization: 'ats-friendly'
+        })
+      })
+
+      if (latexResponse.ok) {
+        const latexResult = await latexResponse.json()
+        setLatexCode(latexResult.latexCode || '')
+      }
+
       setBeforeAfterData(result.beforeAfterData || {
         before: { atsScore: analysis?.atsScore || 70, keywordMatch: 3, contentQuality: 65 },
         after: { atsScore: 90, keywordMatch: 8, contentQuality: 85 }

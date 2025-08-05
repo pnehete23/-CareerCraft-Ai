@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useRef, useEffect } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
+import { motion } from 'framer-motion'
 import { 
   Brain, 
   Shield, 
@@ -18,29 +18,15 @@ import {
   Users,
   TrendingUp,
   Globe,
-  Clock
+  Clock,
+  Download,
+  Edit3,
+  Layout
 } from 'lucide-react'
 
 export default function Features() {
   const [isInView, setIsInView] = useState(false)
-  const [isClient, setIsClient] = useState(false)
-  const [particles, setParticles] = useState([])
   const featuresRef = useRef(null)
-
-  // Set client-side flag after hydration
-  useEffect(() => {
-    setIsClient(true)
-    
-    // Generate particles only on client
-    const newParticles = [...Array(15)].map((_, i) => ({
-      id: i,
-      left: Math.random() * 100,
-      top: Math.random() * 100,
-      delay: Math.random() * 6,
-      duration: 6 + Math.random() * 3
-    }))
-    setParticles(newParticles)
-  }, [])
 
   useEffect(() => {
     const observer = new IntersectionObserver(
@@ -57,233 +43,178 @@ export default function Features() {
     return () => observer.disconnect()
   }, [])
 
-  // Core features for MVP
+  // Core MVP features
   const mainFeatures = [
     {
       icon: Brain,
-      title: 'AI-Powered Resume Creation',
-      description: 'Claude AI generates professional resumes tailored for Indian job market with 95% ATS compatibility',
-      color: 'cyber-blue',
-      delay: 0.2,
-      stats: '95% ATS Pass Rate'
+      title: 'AI Interview Coach',
+      description: 'Practice with AI-powered questions and get instant feedback on your answers',
+      stats: 'Interview Ready',
+      link: '/interview-coach',
+      highlight: true
     },
     {
-      icon: Shield,
-      title: 'ATS-Optimized Templates',
-      description: 'Beat applicant tracking systems with our professionally designed templates used by Fortune 500 companies',
-      color: 'cyber-cyan',
-      delay: 0.4,
-      stats: '15+ Premium Templates'
+      icon: FileText,
+      title: 'Resume Builder',
+      description: 'Professional LaTeX resume builder with multiple templates and real-time preview',
+      stats: 'LaTeX Quality',
+      link: '/builder'
+    },
+    {
+      icon: Brain,
+      title: 'AI Resume Enhancer',
+      description: 'Upload your resume and get AI-powered enhancements with 50+ improvement types',
+      stats: '50+ Enhancements'
+    },
+    {
+      icon: Sparkles,
+      title: 'Cover Letter Generator',
+      description: 'AI-generated cover letters tailored to specific job descriptions',
+      stats: 'Personalized',
+      link: '/cover-letter'
     },
     {
       icon: Rocket,
-      title: 'LaTeX Professional Output',
-      description: 'Generate publication-quality PDFs using advanced LaTeX formatting - same quality as Overleaf',
-      color: 'cyber-purple',
-      delay: 0.6,
-      stats: 'Overleaf Quality'
+      title: 'Comprehensive Enhancer',
+      description: 'Advanced AI analysis and enhancement for complete resume transformation',
+      stats: 'Full Analysis',
+      link: '/comprehensive-enhancer'
     }
   ]
 
-  // Additional premium features
-  const additionalFeatures = [
+  // Feature grid items
+  const featureGrid = [
     {
       icon: FileText,
-      title: 'Smart Cover Letters',
-      description: 'AI-generated cover letters that match job requirements perfectly',
-      color: 'cyber-green'
+      title: 'Multiple Formats',
+      description: 'Export to PDF, DOCX, or LaTeX'
     },
     {
-      icon: TrendingUp,
-      title: 'Resume Analysis',
-      description: 'Get detailed feedback and suggestions to improve your resume',
-      color: 'cyber-orange'
+      icon: Layout,
+      title: 'Professional Templates',
+      description: '50+ industry-specific designs'
     },
     {
-      icon: Users,
-      title: 'Industry Expertise',
-      description: 'Specialized templates for IT, Finance, Healthcare, and more',
-      color: 'cyber-pink'
+      icon: Edit3,
+      title: 'Easy Editing',
+      description: 'Intuitive drag-and-drop editor'
+    },
+    {
+      icon: Download,
+      title: 'Unlimited Downloads',
+      description: 'Download and revise anytime'
     },
     {
       icon: Globe,
-      title: 'Indian Job Market',
-      description: 'Optimized for TCS, Infosys, Wipro, and top Indian companies',
-      color: 'cyber-yellow'
+      title: 'Multi-Language',
+      description: 'Support for 10+ languages'
     },
     {
-      icon: Clock,
-      title: 'Instant Generation',
-      description: 'Create professional resumes in under 2 minutes',
-      color: 'cyber-red'
-    },
-    {
-      icon: Award,
-      title: 'Premium Quality',
-      description: 'Executive-level formatting that impresses hiring managers',
-      color: 'cyber-violet'
+      icon: Users,
+      title: 'Team Collaboration',
+      description: 'Share and get feedback'
     }
   ]
 
   return (
-    <section ref={featuresRef} className="relative py-24 bg-dark-900 overflow-hidden">
-      {/* Animated Background Particles - Client Only */}
-      {isClient && (
-        <div className="absolute inset-0 overflow-hidden">
-          {particles.map((particle) => (
-            <div
-              key={particle.id}
-              className="floating-particle"
-              style={{
-                left: `${particle.left}%`,
-                top: `${particle.top}%`,
-                animationDelay: `${particle.delay}s`,
-                animationDuration: `${particle.duration}s`
-              }}
-            />
-          ))}
-        </div>
-      )}
-
-      {/* Cyber Grid Background */}
-      <div className="absolute inset-0 cyber-grid opacity-20" />
-      
-      {/* Scanning Lines */}
-      <div className="absolute inset-0 scan-lines pointer-events-none opacity-10" />
-
-      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        
+    <section ref={featuresRef} className="py-20 bg-white">
+      <div className="max-w-7xl mx-auto px-6">
         {/* Section Header */}
         <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          animate={isInView ? { opacity: 1, y: 0 } : {}}
-          transition={{ duration: 0.8 }}
-          className="text-center mb-20"
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: isInView ? 1 : 0, y: isInView ? 0 : 20 }}
+          transition={{ duration: 0.6 }}
+          className="text-center mb-16"
         >
-          <motion.div
-            initial={{ opacity: 0, scale: 0.9 }}
-            animate={isInView ? { opacity: 1, scale: 1 } : {}}
-            transition={{ duration: 0.6, delay: 0.2 }}
-            className="inline-flex items-center px-6 py-3 rounded-full glass-morph glow-border mb-8"
-          >
-            <Sparkles className="w-5 h-5 text-cyber-blue mr-3 animate-pulse" />
-            <span className="text-sm font-cyber text-cyber-blue uppercase tracking-wider">
-              Premium AI Features
-            </span>
-          </motion.div>
-
-          <h2 className="text-5xl md:text-6xl lg:text-7xl font-bold font-cyber mb-6">
-            <span className="neon-text-cyan block">CORE FEATURES</span>
+          <h2 className="text-4xl font-bold text-gray-900 mb-4">
+            Everything You Need to
+            <span className="text-primary-600"> Land Your Dream Job</span>
           </h2>
-          
-          <p className="text-xl md:text-2xl text-gray-300 font-display max-w-4xl mx-auto leading-relaxed">
-            Powered by <span className="text-cyber-purple font-bold">Claude AI</span> and designed for the 
-            <span className="text-cyber-cyan font-bold"> Indian job market</span>. 
-            Create resumes that don't just apply—they <span className="text-cyber-green font-bold">win interviews</span>.
+          <p className="text-xl text-gray-600 max-w-3xl mx-auto">
+            Our AI-powered platform provides all the tools and features you need to create a winning resume
           </p>
         </motion.div>
 
-        {/* Main Features Grid */}
-        <div className="grid lg:grid-cols-3 gap-8 mb-20">
+        {/* Main Features */}
+        <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6 mb-20">
           {mainFeatures.map((feature, index) => (
             <motion.div
               key={index}
-              initial={{ opacity: 0, y: 50 }}
-              animate={isInView ? { opacity: 1, y: 0 } : {}}
-              transition={{ duration: 0.8, delay: feature.delay }}
-              className="group relative"
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: isInView ? 1 : 0, y: isInView ? 0 : 20 }}
+              transition={{ duration: 0.6, delay: index * 0.1 }}
+              className="relative group"
             >
-              <div className="glass-morph border border-cyber-blue/30 p-6 rounded-xl hover:shadow-neon transition-all duration-300 h-full">
-                {/* Feature Icon */}
-                <div className={`inline-flex p-4 rounded-xl border border-${feature.color}/50 bg-dark-800/60 backdrop-blur-sm mb-6 group-hover:scale-110 transition-transform duration-300`}>
-                  <feature.icon className={`w-8 h-8 text-${feature.color}`} />
-                </div>
-
-                {/* Feature Content */}
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between">
-                    <h3 className={`text-2xl font-bold font-cyber text-${feature.color}`}>
-                      {feature.title}
-                    </h3>
-                    <span className={`px-3 py-1 bg-${feature.color}/20 border border-${feature.color}/30 rounded-full text-xs font-tech text-${feature.color}`}>
-                      {feature.stats}
-                    </span>
+              <div 
+                className={`bg-white border ${feature.highlight ? 'border-primary-500 ring-2 ring-primary-100' : 'border-gray-200'} rounded-xl p-6 hover:shadow-xl transition-all duration-300 h-full cursor-pointer`}
+                onClick={() => feature.link && (window.location.href = feature.link)}
+              >
+                {/* Highlight Badge */}
+                {feature.highlight && (
+                  <div className="absolute -top-3 -right-3 bg-gradient-to-r from-purple-600 to-blue-600 text-white text-xs px-3 py-1 rounded-full font-medium">
+                    Most Popular
                   </div>
-                  
-                  <p className="text-gray-300 font-display leading-relaxed text-lg">
-                    {feature.description}
-                  </p>
+                )}
 
-                  <div className={`w-full h-1 bg-gradient-to-r from-${feature.color}/50 to-transparent rounded-full`} />
+                {/* Icon */}
+                <div className={`w-12 h-12 ${feature.highlight ? 'bg-gradient-to-br from-purple-100 to-blue-100' : 'bg-primary-100'} rounded-lg flex items-center justify-center mb-4 group-hover:scale-110 transition-transform`}>
+                  <feature.icon className={`w-6 h-6 ${feature.highlight ? 'text-purple-600' : 'text-primary-600'}`} />
                 </div>
 
-                {/* Holographic overlay */}
-                <div className="absolute inset-0 holographic opacity-0 group-hover:opacity-100 transition-opacity duration-500 rounded-2xl" />
+                {/* Content */}
+                <h3 className="text-lg font-semibold text-gray-900 mb-2">
+                  {feature.title}
+                </h3>
+                <p className="text-sm text-gray-600 mb-3">
+                  {feature.description}
+                </p>
+
+                {/* Stats Badge */}
+                <div className="inline-flex items-center space-x-2 text-sm">
+                  <CheckCircle className="w-4 h-4 text-green-500" />
+                  <span className="font-medium text-gray-700">{feature.stats}</span>
+                </div>
+
+                {/* Arrow for clickable items */}
+                {feature.link && (
+                  <ArrowRight className="w-4 h-4 text-gray-400 absolute bottom-6 right-6 group-hover:text-primary-600 transition-colors" />
+                )}
               </div>
             </motion.div>
           ))}
         </div>
 
-        {/* Additional Features Grid */}
+        {/* Feature Grid */}
         <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          animate={isInView ? { opacity: 1, y: 0 } : {}}
-          transition={{ duration: 0.8, delay: 0.8 }}
-          className="grid md:grid-cols-2 lg:grid-cols-3 gap-6"
+          initial={{ opacity: 0, y: 40 }}
+          animate={{ opacity: isInView ? 1 : 0, y: isInView ? 0 : 40 }}
+          transition={{ duration: 0.6, delay: 0.3 }}
         >
-          {additionalFeatures.map((feature, index) => (
-            <motion.div
-              key={index}
-              initial={{ opacity: 0, scale: 0.9 }}
-              animate={isInView ? { opacity: 1, scale: 1 } : {}}
-              transition={{ duration: 0.5, delay: 1 + index * 0.1 }}
-              className="group"
-            >
-              <div className="glass-morph rounded-xl p-6 border border-gray-700/30 hover:border-cyber-blue/50 group-hover:scale-105 transition-all duration-300">
+          <h3 className="text-2xl font-bold text-gray-900 text-center mb-12">
+            More Powerful Features
+          </h3>
+          
+          <div className="grid md:grid-cols-3 gap-6">
+            {featureGrid.map((feature, index) => (
+              <motion.div
+                key={index}
+                initial={{ opacity: 0, scale: 0.9 }}
+                animate={{ opacity: isInView ? 1 : 0, scale: isInView ? 1 : 0.9 }}
+                transition={{ duration: 0.4, delay: 0.4 + index * 0.05 }}
+                className="bg-gray-50 rounded-lg p-6 hover:bg-gray-100 transition-colors"
+              >
                 <div className="flex items-start space-x-4">
-                  <div className={`p-2 rounded-lg bg-${feature.color}/20 border border-${feature.color}/30 group-hover:scale-110 transition-transform`}>
-                    <feature.icon className={`w-5 h-5 text-${feature.color}`} />
+                  <div className="w-10 h-10 bg-white rounded-lg flex items-center justify-center flex-shrink-0">
+                    <feature.icon className="w-5 h-5 text-primary-600" />
                   </div>
-                  <div className="flex-1">
-                    <h4 className={`font-bold font-cyber text-${feature.color} mb-2`}>
+                  <div>
+                    <h4 className="font-semibold text-gray-900 mb-1">
                       {feature.title}
                     </h4>
-                    <p className="text-gray-400 font-tech text-sm leading-relaxed">
+                    <p className="text-sm text-gray-600">
                       {feature.description}
                     </p>
                   </div>
-                </div>
-              </div>
-            </motion.div>
-          ))}
-        </motion.div>
-
-        {/* Stats Section */}
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          animate={isInView ? { opacity: 1, y: 0 } : {}}
-          transition={{ duration: 0.8, delay: 1.2 }}
-          className="mt-20 text-center"
-        >
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
-            {[
-              { label: 'Success Rate', value: '95%', color: 'cyber-green' },
-              { label: 'ATS Compatible', value: '100%', color: 'cyber-blue' },
-              { label: 'Templates', value: '15+', color: 'cyber-purple' },
-              { label: 'Companies', value: '500+', color: 'cyber-cyan' }
-            ].map((stat, index) => (
-              <motion.div
-                key={index}
-                initial={{ opacity: 0, scale: 0.8 }}
-                animate={isInView ? { opacity: 1, scale: 1 } : {}}
-                transition={{ duration: 0.5, delay: 1.4 + index * 0.1 }}
-                className="glass-morph rounded-xl p-6 glow-border"
-              >
-                <div className={`text-3xl md:text-4xl font-bold font-cyber text-${stat.color} mb-2`}>
-                  {stat.value}
-                </div>
-                <div className="text-gray-400 font-tech text-sm uppercase tracking-wider">
-                  {stat.label}
                 </div>
               </motion.div>
             ))}
@@ -292,28 +223,25 @@ export default function Features() {
 
         {/* CTA Section */}
         <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          animate={isInView ? { opacity: 1, y: 0 } : {}}
-          transition={{ duration: 0.8, delay: 1.6 }}
-          className="mt-20 text-center"
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: isInView ? 1 : 0, y: isInView ? 0 : 20 }}
+          transition={{ duration: 0.6, delay: 0.6 }}
+          className="mt-20 text-center bg-gradient-to-r from-primary-50 to-blue-50 rounded-2xl p-12"
         >
-          <div className="glass-morph rounded-2xl p-8 glow-border max-w-2xl mx-auto">
-            <h3 className="text-3xl font-bold font-cyber neon-text-purple mb-4">
-              Ready to Build Your Future?
-            </h3>
-            <p className="text-gray-300 font-display mb-6">
-              Join thousands of professionals who've landed their dream jobs
-            </p>
-            <motion.button
-              whileHover={{ scale: 1.05, y: -2 }}
-              whileTap={{ scale: 0.95 }}
-              className="cyber-button px-8 py-4 text-lg font-bold rounded-lg"
-              suppressHydrationWarning
-            >
-              <Zap className="w-5 h-5 inline mr-2" />
-              Start Building Now
-              <ArrowRight className="w-5 h-5 inline ml-2" />
-            </motion.button>
+          <h3 className="text-3xl font-bold text-gray-900 mb-4">
+            Ready to Build Your Perfect Resume?
+          </h3>
+          <p className="text-lg text-gray-600 mb-8 max-w-2xl mx-auto">
+            Join thousands of professionals who've successfully landed their dream jobs with our AI-powered resume builder
+          </p>
+          <div className="flex justify-center gap-4">
+            <button className="bg-primary-600 hover:bg-primary-700 text-white px-8 py-3 rounded-lg font-medium transition-colors flex items-center space-x-2">
+              <span>Start Building Now</span>
+              <ArrowRight className="w-4 h-4" />
+            </button>
+            <button className="bg-white hover:bg-gray-50 text-gray-700 px-8 py-3 rounded-lg font-medium transition-colors border border-gray-300">
+              View Examples
+            </button>
           </div>
         </motion.div>
       </div>

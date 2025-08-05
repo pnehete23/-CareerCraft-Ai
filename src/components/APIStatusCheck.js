@@ -22,9 +22,7 @@ export default function APIStatusCheck() {
     // Check analyze-resume endpoint
     try {
       const response = await fetch('/api/analyze-resume', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ test: true })
+        method: 'GET'
       })
       setStatus(prev => ({ ...prev, analyzeResume: response.ok ? 'ok' : 'error' }))
     } catch (error) {
