@@ -4,6 +4,10 @@ import Anthropic from '@anthropic-ai/sdk'
 const CLAUDE_API_KEY = process.env.CLAUDE_API_KEY
 const MODEL_PRIMARY = 'claude-3-5-sonnet-20241022'
 
+// 🚀 PERFORMANCE: Simple cache (no Redis needed)
+const API_CACHE = new Map()
+const CACHE_TTL = 30 * 60 * 1000 // 30 minutes
+
 // MARIANA TRENCH: Import PDF.js for robust PDF extraction (NODE.JS COMPATIBLE - UPDATED FOR v4.10.38)
 let pdfjs = null
 
@@ -112,6 +116,31 @@ function parseAndFormatDate(dateString, endDateString = null) {
   }
   
   return dateString // Return original if no pattern matches
+}
+
+// 🚀 PERFORMANCE: Cache utilities
+function generateCacheKey(resumeContent, jobDescription, action) {
+  const contentHash = resumeContent.substring(0, 100) + resumeContent.length
+  const jobHash = jobDescription.substring(0, 50) + jobDescription.length
+  return `${action}_${contentHash}_${jobHash}`.replace(/[^\w]/g, '_')
+}
+
+function getCachedResult(cacheKey) {
+  const cached = API_CACHE.get(cacheKey)
+  if (cached && (Date.now() - cached.timestamp) < CACHE_TTL) {
+    console.log('🚀 CACHE HIT: Using cached result')
+    return cached.data
+  }
+  if (cached) API_CACHE.delete(cacheKey) // Remove expired
+  return null
+}
+
+function setCachedResult(cacheKey, data) {
+  if (API_CACHE.size > 50) { // Prevent memory leak
+    const firstKey = API_CACHE.keys().next().value
+    API_CACHE.delete(firstKey)
+  }
+  API_CACHE.set(cacheKey, { data, timestamp: Date.now() })
 }
 
 function validateAndFormatDates(experience) {
@@ -384,6 +413,20 @@ export async function POST(request) {
       hasFile: !!file
     })
 
+    // 🚀 PERFORMANCE: Check cache first
+    const cacheKey = generateCacheKey(resumeContent, jobDescription, action)
+    const cachedResult = getCachedResult(cacheKey)
+    
+    if (cachedResult) {
+      const duration = Date.now() - startTime
+      console.log(`🚀 CACHE HIT: Returning cached result in ${duration}ms`)
+      return NextResponse.json({
+        ...cachedResult,
+        processingTime: duration,
+        cached: true
+      })
+    }
+
     let result = {}
 
     if (action === 'analyze') {
@@ -398,23 +441,15 @@ export async function POST(request) {
         message: 'Resume analysis completed successfully!'
       }
     } else if (action === 'enhance') {
-      // Step 1: Analyze first
-      const analysis = await analyzeResumeForUpskill(resumeContent, jobDescription)
-      console.log('✅ MARIANA TRENCH: STEP 1: Resume analysis completed')
-
-      // Step 2: Generate enhanced resume
-      const enhancedResume = await generateEnhancedResumeForUpskill(
-        resumeContent, 
-        jobDescription, 
-        analysis
-      )
-      console.log('✅ MARIANA TRENCH: STEP 2: Enhanced resume generated')
+      // 🚀 PERFORMANCE: Single optimized call for analyze + enhance
+      const combinedResult = await analyzeAndEnhanceOptimized(resumeContent, jobDescription)
+      console.log('✅ MARIANA TRENCH: Combined analysis + enhancement completed')
 
       result = {
         success: true,
-        analysis,
-        enhancedResume,
-        extractedContent: resumeContent, // Return extracted content for client
+        analysis: combinedResult.analysis,
+        enhancedResume: combinedResult.enhancedResume,
+        extractedContent: resumeContent,
         message: 'Resume enhancement completed successfully!'
       }
     } else {
@@ -423,6 +458,9 @@ export async function POST(request) {
         error: 'Invalid action. Use "analyze" or "enhance"' 
       }, { status: 400 })
     }
+
+    // 🚀 PERFORMANCE: Cache the result
+    setCachedResult(cacheKey, result)
 
     const duration = Date.now() - startTime
     console.log(`🎯 MARIANA TRENCH: Total processing time: ${duration}ms`)
@@ -900,6 +938,64 @@ function createFallbackEnhancedResume(resumeContent, analysis) {
       ],
       keywordIntegration: analysis.missingKeywords?.slice(0, 5) || ["React", "Node.js", "AWS", "MongoDB", "Agile"]
     }
+  }
+}
+
+// 🚀 PERFORMANCE: Single Claude call for analyze + enhance (saves 50% tokens)
+async function analyzeAndEnhanceOptimized(resumeContent, jobDescription) {
+  const claude = new Anthropic({ apiKey: CLAUDE_API_KEY })
+  
+  // Shortened, optimized prompt (saves tokens)
+  const prompt = `Analyze resume and generate enhanced version in single response.
+
+RESUME: ${resumeContent.substring(0, 1500)}
+JOB: ${jobDescription.substring(0, 800)}
+
+Return JSON: {
+  "analysis": {
+    "atsScore": number,
+    "overallScore": number, 
+    "strengths": ["str1", "str2"],
+    "weaknesses": ["weak1", "weak2"],
+    "skillGaps": ["gap1", "gap2"],
+    "keywordMatch": ["match1", "match2"],
+    "missingKeywords": ["miss1", "miss2"]
+  },
+  "enhancedResume": {
+    "personalInfo": {"name": "", "email": "", "phone": "", "location": "", "linkedin": ""},
+    "professionalSummary": "enhanced summary",
+    "experience": [{"position": "", "company": "", "duration": "", "achievements": []}],
+    "education": [{"degree": "", "institution": "", "year": ""}],
+    "skills": {"technical": [], "frameworks": [], "tools": []}
+  }
+}`
+
+  try {
+    console.log('🚀 PERFORMANCE: Making single optimized Claude call')
+    const response = await claude.messages.create({
+      model: MODEL_PRIMARY,
+      max_tokens: 1500, // Reduced from 2000
+      temperature: 0.3,
+      messages: [{ role: 'user', content: prompt }]
+    })
+
+    const result = JSON.parse(response.content[0].text)
+    
+    // Apply existing date validation
+    if (result.enhancedResume?.experience) {
+      result.enhancedResume.experience = validateAndFormatDates(result.enhancedResume.experience)
+    }
+    if (result.enhancedResume?.education) {
+      result.enhancedResume.education = validateAndFormatEducationDates(result.enhancedResume.education)
+    }
+    
+    return result
+  } catch (error) {
+    console.error('❌ PERFORMANCE: Optimized call failed, using fallback:', error)
+    // Fallback to separate calls if needed
+    const analysis = await analyzeResumeForUpskill(resumeContent, jobDescription)
+    const enhancedResume = await generateEnhancedResumeForUpskill(resumeContent, jobDescription, analysis)
+    return { analysis, enhancedResume }
   }
 }
 
