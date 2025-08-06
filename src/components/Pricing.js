@@ -89,22 +89,21 @@ const PRICING_PLANS = {
 
 export default function Pricing() {
   return (
-    <section className="relative py-20 overflow-hidden">
+    <section id="pricing" className="relative py-20 overflow-hidden">
       {/* Aurora Background */}
-      <div className="absolute inset-0 bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900"></div>
+              <div className="absolute inset-0 bg-black"></div>
       <div className="absolute inset-0">
-        <div className="absolute top-0 left-1/4 w-96 h-96 bg-purple-500/30 rounded-full blur-3xl aurora-animate-1"></div>
+        <div className="absolute top-0 left-1/4 w-96 h-96 bg-pink-500/20 rounded-full blur-3xl aurora-animate-1"></div>
         <div className="absolute top-1/3 right-1/4 w-80 h-80 bg-pink-500/20 rounded-full blur-3xl aurora-animate-2 delay-700"></div>
         <div className="absolute bottom-1/4 left-1/3 w-72 h-72 bg-blue-500/25 rounded-full blur-3xl aurora-float delay-1000"></div>
         <div className="absolute bottom-0 right-1/3 w-64 h-64 bg-cyan-500/20 rounded-full blur-3xl aurora-animate-1 delay-500"></div>
         
         {/* Additional floating orbs */}
-        <div className="absolute top-1/2 left-1/6 w-32 h-32 bg-indigo-400/15 rounded-full blur-2xl aurora-float delay-300"></div>
-        <div className="absolute top-3/4 right-1/6 w-40 h-40 bg-violet-400/20 rounded-full blur-2xl aurora-animate-2 delay-1200"></div>
+        <div className="absolute top-1/2 left-1/6 w-32 h-32 bg-pink-400/15 rounded-full blur-2xl aurora-float delay-300"></div>
+        <div className="absolute top-3/4 right-1/6 w-40 h-40 bg-pink-400/20 rounded-full blur-2xl aurora-animate-2 delay-1200"></div>
       </div>
       
-      {/* Glass overlay */}
-      <div className="absolute inset-0 bg-white/[0.02] backdrop-blur-3xl"></div>
+      {/* Remove glass overlay for pure black background */}
       <div className="relative max-w-7xl mx-auto px-6 z-10">
         {/* Header */}
         <motion.div
@@ -113,10 +112,34 @@ export default function Pricing() {
           transition={{ duration: 0.6 }}
           className="text-center mb-12"
         >
-          <h2 className="text-5xl font-black bg-gradient-to-r from-purple-300 via-pink-300 to-cyan-300 bg-clip-text text-transparent mb-4">
-            Level Up Your Career 🚀
+          <h2 className="text-5xl font-black text-pink-200 mb-4">
+            <span 
+              className="neon-logo inline-block cursor-default mr-2" 
+              data-text="Level"
+            >
+              Level
+            </span>
+            <span 
+              className="neon-logo inline-block cursor-default mr-2" 
+              data-text="Up"
+            >
+              Up
+            </span>
+            <span 
+              className="neon-logo inline-block cursor-default mr-2" 
+              data-text="Your"
+            >
+              Your
+            </span>
+            <span 
+              className="neon-logo inline-block cursor-default mr-2" 
+              data-text="Career"
+            >
+              Career
+            </span>
+            ⚡
           </h2>
-          <p className="text-xl text-white/80 max-w-3xl mx-auto font-medium">
+          <p className="text-xl text-pink-100 max-w-3xl mx-auto font-medium">
             Join 500K+ job seekers who landed their dream jobs. No cap, just results.
           </p>
         </motion.div>
@@ -169,10 +192,10 @@ export default function Pricing() {
               <div className="absolute inset-0 bg-gradient-to-br from-white/10 via-transparent to-white/5" />
               
               {/* Rotating aurora rim */}
-              <div className="absolute inset-0 rounded-3xl bg-gradient-to-r from-purple-400/30 via-pink-400/30 to-cyan-400/30 opacity-0 group-hover:opacity-100 transition-opacity duration-700 animate-pulse"></div>
+                              <div className="absolute inset-0 rounded-3xl bg-gradient-to-r from-pink-400/20 via-pink-300/20 to-pink-400/20 opacity-0 group-hover:opacity-100 transition-opacity duration-700"></div>
               
               {/* Floating orbs */}
-              <div className="absolute top-4 right-4 w-2 h-2 bg-purple-400/60 rounded-full animate-ping delay-300"></div>
+              <div className="absolute top-4 right-4 w-2 h-2 bg-pink-400/60 rounded-full animate-ping delay-300"></div>
               <div className="absolute bottom-6 left-6 w-1 h-1 bg-pink-400/60 rounded-full animate-ping delay-700"></div>
               
               {/* Popular Badge */}
@@ -222,7 +245,18 @@ export default function Pricing() {
                   }`}
                 >
                   <div className="absolute inset-0 bg-gradient-to-r from-purple-400/20 via-pink-400/20 to-blue-400/20 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
-                  <span className="relative">{plan.cta} →</span>
+                  <span className="relative">
+                    {plan.cta.split(' ').map((word, wordIndex) => (
+                      <span
+                        key={wordIndex}
+                        className="neon-logo inline-block cursor-default mr-2"
+                        data-text={word}
+                      >
+                        {word}
+                      </span>
+                    ))}
+                    <span className="text-white">→</span>
+                  </span>
                 </button>
 
                 {/* Features */}

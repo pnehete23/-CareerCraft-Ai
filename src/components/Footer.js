@@ -87,7 +87,7 @@ export default function Footer() {
   ]
 
   return (
-    <footer className="relative bg-gradient-to-br from-pink-100 via-pink-50 to-rose-100 border-t border-pink-300/50 overflow-hidden">
+    <footer className="relative bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 border-t border-white/20 overflow-hidden">
       {/* Subtle pattern background */}
       <div className="absolute inset-0 opacity-10">
         <div className="absolute inset-0" style={{
@@ -132,23 +132,29 @@ export default function Footer() {
               </div>
               
               <div>
-                <h3 className="text-2xl font-black text-strong-black">
-                  <span>CareerCraftAI</span>
-                </h3>
-                <p className="text-sm text-black/70 font-semibold">INDIA</p>
+                                 <h3 className="text-2xl font-black text-white">
+                   <span>CareerCraftAI</span>
+                 </h3>
+                 <p className="text-sm text-white/70 font-semibold">INDIA</p>
               </div>
             </div>
 
             {/* Description */}
-            <p className="text-black/80 font-medium leading-relaxed max-w-md">
+            <p className="text-white/80 font-medium leading-relaxed max-w-md">
               Create stunning, ATS-optimized resumes with the power of Claude AI. 
-              <span className="text-strong-black"> Designed specifically for the Indian job market.</span>
+              <span className="text-white"> Designed specifically for the Indian job market.</span>
             </p>
 
             {/* Features Showcase */}
             <div className="space-y-4">
-              <h4 className="text-lg font-bold text-strong-black uppercase tracking-wider">
-                Core Features
+              <h4 className="text-lg font-bold text-white uppercase tracking-wider">
+                <span 
+                  className="neon-logo inline-block cursor-default mr-2" 
+                  data-text="Core"
+                >
+                  Core
+                </span>
+                Features
               </h4>
               <div className="space-y-3">
                 {features.map((feature, index) => (
@@ -181,8 +187,14 @@ export default function Footer() {
             transition={{ duration: 0.6, delay: 0.2 }}
             className="space-y-6"
           >
-            <h3 className="text-xl font-bold text-strong-black uppercase tracking-wider">
-              Quick Links
+            <h3 className="text-xl font-bold text-white uppercase tracking-wider">
+              <span 
+                className="neon-logo inline-block cursor-default mr-2" 
+                data-text="Quick"
+              >
+                Quick
+              </span>
+              Links
             </h3>
             
             <div className="grid grid-cols-2 gap-4">
@@ -239,8 +251,13 @@ export default function Footer() {
             transition={{ duration: 0.6, delay: 0.4 }}
             className="space-y-6"
           >
-            <h3 className="text-xl font-bold text-strong-black uppercase tracking-wider">
-              Connect
+            <h3 className="text-xl font-bold text-white uppercase tracking-wider">
+              <span 
+                className="neon-logo inline-block cursor-default" 
+                data-text="Connect"
+              >
+                Connect
+              </span>
             </h3>
 
             {/* Social Links */}

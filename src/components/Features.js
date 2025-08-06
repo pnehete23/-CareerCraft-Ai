@@ -121,7 +121,7 @@ export default function Features() {
   ]
 
   return (
-    <section ref={featuresRef} className="py-20 bg-white">
+    <section ref={featuresRef} className="py-20 bg-black">
       <div className="max-w-7xl mx-auto px-6">
         {/* Section Header */}
         <motion.div
@@ -130,11 +130,29 @@ export default function Features() {
           transition={{ duration: 0.6 }}
           className="text-center mb-16"
         >
-          <h2 className="text-4xl font-bold text-gray-900 mb-4">
-            Everything You Need to
-            <span className="bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent"> Land Your Dream Job</span>
+          <h2 className="text-4xl font-bold text-pink-200 mb-4">
+            <span 
+              className="neon-logo inline-block cursor-default mr-2" 
+              data-text="Everything"
+            >
+              Everything
+            </span>
+            <span 
+              className="neon-logo inline-block cursor-default mr-2" 
+              data-text="You"
+            >
+              You
+            </span>
+            <span 
+              className="neon-logo inline-block cursor-default mr-2" 
+              data-text="Need"
+            >
+              Need
+            </span>
+            to
+            <span className="bg-gradient-to-r from-pink-400 to-pink-600 bg-clip-text text-transparent"> Land Your Dream Job</span>
           </h2>
-          <p className="text-xl text-gray-600 max-w-3xl mx-auto">
+          <p className="text-xl text-pink-100 max-w-3xl mx-auto">
             Our AI-powered platform provides all the tools and features you need to create a winning resume
           </p>
         </motion.div>
@@ -157,8 +175,8 @@ export default function Features() {
               <div 
                 className={`relative overflow-hidden h-full cursor-pointer rounded-2xl p-6 transition-all duration-500 ${
                   feature.highlight 
-                    ? 'bg-gradient-to-br from-purple-50 via-pink-50 to-blue-50 border-2 border-purple-200 shadow-lg hover:shadow-2xl hover:shadow-purple-500/20' 
-                    : 'bg-gradient-to-br from-white to-gray-50 border-2 border-gray-200 shadow-md hover:shadow-xl hover:shadow-pink-500/10'
+                    ? 'bg-gradient-to-br from-black to-gray-900 border-2 border-pink-500/50 shadow-lg shadow-pink-500/20 hover:shadow-xl hover:shadow-pink-500/30' 
+                    : 'bg-gradient-to-br from-black to-gray-900 border-2 border-pink-400/30 shadow-md shadow-pink-400/10 hover:shadow-lg hover:shadow-pink-400/20'
                 }`}
                 onClick={() => {
                   if (feature.isModal) {
@@ -179,19 +197,12 @@ export default function Features() {
                   }
                 }}
               >
-                {/* Floating orbs background effect */}
-                <div className="absolute inset-0 overflow-hidden">
-                  <div className={`absolute top-2 right-2 w-16 h-16 rounded-full blur-xl opacity-30 ${
-                    feature.highlight ? 'bg-purple-300' : 'bg-pink-200'
-                  } group-hover:opacity-50 transition-opacity`}></div>
-                  <div className={`absolute bottom-2 left-2 w-12 h-12 rounded-full blur-lg opacity-20 ${
-                    feature.highlight ? 'bg-blue-300' : 'bg-purple-200'
-                  } group-hover:opacity-40 transition-opacity`}></div>
-                </div>
+                {/* Clean gradient background */}
+                <div className="absolute inset-0 bg-gradient-to-br from-pink-500/5 to-pink-600/10 opacity-50"></div>
 
                 {/* Highlight Badge */}
                 {feature.highlight && (
-                  <div className="absolute -top-3 -right-3 bg-gradient-to-r from-purple-600 to-pink-600 text-white text-xs px-3 py-1 rounded-full font-medium shadow-lg">
+                  <div className="absolute -top-3 -right-3 bg-gradient-to-r from-pink-600 to-pink-500 text-white text-xs px-3 py-1 rounded-full font-medium shadow-lg">
                     <span className="relative inline-flex">
                       Most Popular
                       <span className="absolute top-0 right-0 -mt-1 -mr-1 flex h-2 w-2">
@@ -202,30 +213,25 @@ export default function Features() {
                   </div>
                 )}
 
-                {/* Icon */}
-                <div className={`relative w-14 h-14 rounded-2xl flex items-center justify-center mb-4 group-hover:scale-110 transition-all duration-300 ${
+                {/* Modern Icon Container */}
+                <div className={`relative w-16 h-16 rounded-xl flex items-center justify-center mb-6 transition-all duration-300 ${
                   feature.highlight 
-                    ? 'bg-gradient-to-br from-purple-200 via-pink-200 to-blue-200 shadow-lg' 
-                    : 'bg-gradient-to-br from-pink-100 to-purple-100 shadow-md'
-                }`}>
-                  <feature.icon className={`w-7 h-7 ${
-                    feature.highlight ? 'text-purple-600' : 'text-pink-600'
-                  } group-hover:rotate-12 transition-transform duration-300`} />
-                  
-                  {/* Icon glow effect */}
-                  <div className={`absolute inset-0 rounded-2xl opacity-0 group-hover:opacity-20 transition-opacity ${
-                    feature.highlight ? 'bg-gradient-to-br from-purple-400 to-pink-400' : 'bg-gradient-to-br from-pink-400 to-purple-400'
-                  }`}></div>
+                    ? 'bg-gradient-to-br from-pink-600/20 to-pink-500/20 border border-pink-400/40' 
+                    : 'bg-gradient-to-br from-pink-500/15 to-pink-400/15 border border-pink-300/30'
+                } group-hover:scale-105`}>
+                  <feature.icon className={`w-8 h-8 ${
+                    feature.highlight ? 'text-pink-300' : 'text-pink-400'
+                  } transition-transform duration-300`} />
                 </div>
 
                 {/* Content */}
-                <h3 className={`text-lg font-bold mb-2 ${
-                  feature.highlight ? 'text-purple-900' : 'text-gray-900'
+                <h3 className={`text-lg font-bold mb-3 ${
+                  feature.highlight ? 'text-pink-100' : 'text-pink-200'
                 }`}>
                   {feature.title}
                 </h3>
                 <p className={`text-sm mb-4 leading-relaxed ${
-                  feature.highlight ? 'text-purple-700' : 'text-gray-600'
+                  feature.highlight ? 'text-pink-200/80' : 'text-pink-300/80'
                 }`}>
                   {feature.description}
                 </p>
@@ -233,8 +239,8 @@ export default function Features() {
                 {/* Stats Badge */}
                 <div className={`inline-flex items-center space-x-2 text-sm px-3 py-1 rounded-full ${
                   feature.highlight 
-                    ? 'bg-purple-100 text-purple-700 border border-purple-200' 
-                    : 'bg-green-50 text-green-700 border border-green-200'
+                    ? 'bg-pink-500/20 text-pink-200 border border-pink-400/30' 
+                    : 'bg-pink-400/20 text-pink-300 border border-pink-300/30'
                 }`}>
                   <CheckCircle className="w-4 h-4" />
                   <span className="font-medium">{feature.stats}</span>

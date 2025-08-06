@@ -2,15 +2,7 @@
 // Falls back to in-memory cache if Redis is not available
 
 import { enhancedCaches } from './enhanced-cache.js'
-
-// Optional Redis import - falls back to memory cache if Redis is not available
-let redis
-try {
-  redis = require('redis')
-} catch (error) {
-  console.warn('Redis not available, falling back to in-memory cache')
-  redis = null
-}
+import { getOptionalRedis, createMockRedisClient } from './redis-optional.js'
 
 class RedisCache {
   constructor(options = {}) {
@@ -39,19 +31,22 @@ class RedisCache {
   
   async initialize() {
     // Only initialize in production or if Redis URL is provided
-    if (!this.config.url || process.env.NODE_ENV === 'development' || !redis) {
+    if (!this.config.url || process.env.NODE_ENV === 'development') {
       console.log('📦 Redis cache disabled (using in-memory fallback)')
+      this.client = createMockRedisClient()
       return
     }
     
     try {
-      // Use the optionally imported redis
-      if (!redis || !redis.createClient) {
+      // Use optional Redis import helper
+      const redisModule = await getOptionalRedis()
+      if (!redisModule || !redisModule.createClient) {
         console.log('📦 Redis client not available, using in-memory cache')
+        this.client = createMockRedisClient()
         return
       }
       
-      this.client = redis.createClient({
+      this.client = redisModule.createClient({
         url: this.config.url,
         socket: {
           reconnectStrategy: (retries) => {
@@ -85,7 +80,7 @@ class RedisCache {
       
     } catch (error) {
       console.warn('⚠️ Redis initialization failed, using in-memory fallback:', error.message)
-      this.client = null
+      this.client = createMockRedisClient()
       this.connected = false
     }
   }
@@ -253,29 +248,29 @@ class RedisCache {
   }
 }
 
-// Create cache instances with Redis backing
+// Create cache instances with Redis backing and optimized TTLs
 export const redisCaches = {
   ai: new RedisCache({
     keyPrefix: 'ai:',
-    ttl: 300, // 5 minutes
+    ttl: 1800, // 30 minutes - Match enhanced cache TTL
     enableCompression: true
   }),
   
   pdf: new RedisCache({
     keyPrefix: 'pdf:',
-    ttl: 600, // 10 minutes
+    ttl: 7200, // 2 hours - PDF extraction results last longer
     enableCompression: true
   }),
   
   analysis: new RedisCache({
     keyPrefix: 'analysis:',
-    ttl: 480, // 8 minutes
+    ttl: 3600, // 1 hour - Analysis results are valuable
     enableCompression: true
   }),
   
   latex: new RedisCache({
     keyPrefix: 'latex:',
-    ttl: 720, // 12 minutes
+    ttl: 21600, // 6 hours - LaTeX generation is expensive
     enableCompression: true
   })
 }

@@ -178,22 +178,22 @@ const Hero = memo(function Hero() {
             {/* Heading */}
             <h1 className="text-4xl sm:text-5xl lg:text-6xl xl:text-7xl mb-6 leading-tight">
               <span className="block mb-2 cursor-default">
-                <span className="text-pink-500 font-black">Land Your Dream Job w/ Adv ATS Enhancer</span>
-                <span className="block text-black font-black tracking-tight">
-                  <span className="text-black">#1</span> Best <span 
+                <span className="text-pink-200 font-black">Land Your Dream Job w/ Adv ATS Enhancer</span>
+                <span className="block text-pink-200 font-black tracking-tight">
+                  <span className="text-pink-200">#1</span> Best <span 
                     className="neon-logo inline-block cursor-default" 
                     data-text="AI"
                   >
                     AI
-                  </span>Powered Resumes <span className="text-black">🚀</span>
+                  </span>Powered Resumes <span className="text-pink-200">⚡</span>
                 </span>
               </span>
             </h1>
 
             {/* Description */}
-            <p className="text-lg sm:text-xl lg:text-2xl text-gray-700 mb-10 leading-relaxed font-medium max-w-2xl mx-auto px-4">
+            <p className="text-lg sm:text-xl lg:text-2xl text-pink-100 mb-10 leading-relaxed font-medium max-w-2xl mx-auto px-4">
               Stop getting ghosted by recruiters. Our AI builds resumes that actually get interviews. 
-              <span className="text-purple-600 font-bold">No cap.</span>
+              <span className="text-pink-300 font-bold">No cap.</span>
             </p>
 
             {/* Features */}
@@ -209,13 +209,13 @@ const Hero = memo(function Hero() {
                   transition={{ delay: 0.2 + index * 0.1 }}
                   className="flex items-center space-x-3 relative z-10"
                 >
-                  <div className="w-12 h-12 bg-gradient-to-br from-purple-100 to-pink-100 rounded-xl flex items-center justify-center relative overflow-hidden group">
-                    <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/30 to-transparent translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-700 transform -skew-x-12"></div>
-                    <feature.icon className="w-6 h-6 text-purple-600 relative z-10" />
+                  <div className="w-12 h-12 bg-gradient-to-br from-pink-600/30 to-pink-400/30 rounded-xl flex items-center justify-center relative overflow-hidden group border border-pink-300/30">
+                    <div className="absolute inset-0 bg-gradient-to-r from-transparent via-pink-300/30 to-transparent translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-700 transform -skew-x-12"></div>
+                    <feature.icon className="w-6 h-6 text-pink-200 relative z-10" />
                   </div>
                   <div>
-                    <h3 className="font-bold text-gray-900 text-base">{feature.title}</h3>
-                    <p className="text-sm text-gray-600">{feature.description}</p>
+                    <h3 className="font-bold text-pink-200 text-base">{feature.title}</h3>
+                    <p className="text-sm text-pink-100/80">{feature.description}</p>
                   </div>
                 </motion.div>
               ))}
@@ -269,38 +269,46 @@ const Hero = memo(function Hero() {
                 </Link>
               </div>
 
-              {/* Secondary CTAs Grid */}
-              <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4 max-w-3xl mx-auto px-4">
+              {/* Secondary CTAs Grid - Sleek Design */}
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2 sm:gap-3 max-w-5xl mx-auto px-4">
                 <button
                   onClick={() => router.push('/interview-coach')}
-                  className="bg-white hover:bg-purple-50 text-gray-800 px-4 py-3 rounded-xl transition-all border-2 border-purple-200 hover:border-purple-400 flex flex-col items-center space-y-2 group white-glow-button"
+                  className="bg-gradient-to-br from-pink-500/10 to-pink-600/10 backdrop-blur-sm hover:from-pink-500/20 hover:to-pink-600/20 text-pink-200 px-3 py-4 rounded-lg transition-all border border-pink-300/30 hover:border-pink-300/50 flex flex-col items-center space-y-1.5 group"
                 >
-                  <Brain className="w-6 h-6 sm:w-8 sm:h-8 text-purple-600 group-hover:scale-110 transition-transform" />
-                  <span className="text-xs sm:text-sm">Interview Coach</span>
+                  <Brain className="w-5 h-5 text-pink-300 group-hover:scale-105 transition-transform" />
+                  <span className="text-xs font-medium">Interview Coach</span>
+                </button>
+
+                <button
+                  onClick={() => router.push('/builder')}
+                  className="bg-gradient-to-br from-pink-500/10 to-pink-600/10 backdrop-blur-sm hover:from-pink-500/20 hover:to-pink-600/20 text-pink-200 px-3 py-4 rounded-lg transition-all border border-pink-300/30 hover:border-pink-300/50 flex flex-col items-center space-y-1.5 group"
+                >
+                  <FileText className="w-5 h-5 text-pink-300 group-hover:scale-105 transition-transform" />
+                  <span className="text-xs font-medium">Resume Builder</span>
                 </button>
 
                 <button
                   onClick={() => setIsLatexModalOpen(true)}
-                  className="bg-white hover:bg-blue-50 text-gray-800 px-4 py-3 rounded-xl transition-all border-2 border-blue-200 hover:border-blue-400 flex flex-col items-center space-y-2 group white-glow-button"
+                  className="bg-gradient-to-br from-pink-500/10 to-pink-600/10 backdrop-blur-sm hover:from-pink-500/20 hover:to-pink-600/20 text-pink-200 px-3 py-4 rounded-lg transition-all border border-pink-300/30 hover:border-pink-300/50 flex flex-col items-center space-y-1.5 group"
                 >
-                  <FileText className="w-6 h-6 sm:w-8 sm:h-8 text-blue-600 group-hover:scale-110 transition-transform" />
-                  <span className="text-xs sm:text-sm">Resume Builder</span>
+                  <Code className="w-5 h-5 text-pink-300 group-hover:scale-105 transition-transform" />
+                  <span className="text-xs font-medium">LaTeX Generator</span>
                 </button>
 
                 <button
                   onClick={() => setIsCoverLetterModalOpen(true)}
-                  className="bg-white hover:bg-green-50 text-gray-800 px-4 py-3 rounded-xl transition-all border-2 border-green-200 hover:border-green-400 flex flex-col items-center space-y-2 group white-glow-button"
+                  className="bg-gradient-to-br from-pink-500/10 to-pink-600/10 backdrop-blur-sm hover:from-pink-500/20 hover:to-pink-600/20 text-pink-200 px-3 py-4 rounded-lg transition-all border border-pink-300/30 hover:border-pink-300/50 flex flex-col items-center space-y-1.5 group"
                 >
-                  <Mail className="w-6 h-6 sm:w-8 sm:h-8 text-green-600 group-hover:scale-110 transition-transform" />
-                  <span className="text-xs sm:text-sm">Cover Letters</span>
+                  <Mail className="w-5 h-5 text-pink-300 group-hover:scale-105 transition-transform" />
+                  <span className="text-xs font-medium">Cover Letters</span>
                 </button>
 
                 <button
                   onClick={() => setShowUploader(true)}
-                  className="bg-white hover:bg-orange-50 text-gray-800 px-4 py-3 rounded-xl transition-all border-2 border-orange-200 hover:border-orange-400 flex flex-col items-center space-y-2 group white-glow-button"
+                  className="bg-gradient-to-br from-pink-500/10 to-pink-600/10 backdrop-blur-sm hover:from-pink-500/20 hover:to-pink-600/20 text-pink-200 px-3 py-4 rounded-lg transition-all border border-pink-300/30 hover:border-pink-300/50 flex flex-col items-center space-y-1.5 group"
                 >
-                  <Upload className="w-6 h-6 sm:w-8 sm:h-8 text-orange-600 group-hover:scale-110 transition-transform" />
-                  <span className="text-xs sm:text-sm">Upload Resume</span>
+                  <Upload className="w-5 h-5 text-pink-300 group-hover:scale-105 transition-transform" />
+                  <span className="text-xs font-medium">Upload Resume</span>
                 </button>
               </div>
             </motion.div>
@@ -343,7 +351,7 @@ const Hero = memo(function Hero() {
               className="text-center p-4 sm:p-6 bg-white rounded-2xl shadow-lg hover:shadow-xl transition-shadow"
               whileHover={{ scale: 1.05 }}
             >
-              <div className="text-2xl sm:text-3xl lg:text-4xl font-black bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent">{stat.number}</div>
+              <div className="text-2xl sm:text-3xl lg:text-4xl font-black text-pink-300">{stat.number}</div>
               <div className="text-sm sm:text-base font-medium text-gray-700 mt-1 sm:mt-2">{stat.label}</div>
             </motion.div>
           ))}
@@ -356,27 +364,47 @@ const Hero = memo(function Hero() {
           transition={{ duration: 0.6, delay: 1 }}
           className="mt-20 text-center"
         >
-          <p className="text-lg font-bold text-gray-800 mb-6">Join the Squad 🔥</p>
+          <p className="text-lg font-bold mb-6">
+            <span 
+              className="neon-logo inline-block cursor-default mr-2" 
+              data-text="Join"
+            >
+              Join
+            </span>
+            <span 
+              className="neon-logo inline-block cursor-default mr-2" 
+              data-text="the"
+            >
+              the
+            </span>
+            <span 
+              className="neon-logo inline-block cursor-default mr-2" 
+              data-text="Squad"
+            >
+              Squad
+            </span>
+            <span className="text-2xl">✨</span>
+          </p>
           <div className="flex flex-wrap justify-center items-center gap-8">
             <div className="flex items-center gap-2">
-              <Building2 className="w-6 h-6 text-purple-500" />
-              <span className="text-gray-700 font-medium">Google</span>
+              <Building2 className="w-6 h-6 text-pink-300" />
+              <span className="text-pink-200 font-medium">Google</span>
             </div>
             <div className="flex items-center gap-2">
-              <Globe className="w-6 h-6 text-blue-500" />
-              <span className="text-gray-700 font-medium">Meta</span>
+              <Globe className="w-6 h-6 text-pink-300" />
+              <span className="text-pink-200 font-medium">Meta</span>
             </div>
             <div className="flex items-center gap-2">
-              <Users className="w-6 h-6 text-green-500" />
-              <span className="text-gray-700 font-medium">Amazon</span>
+              <Users className="w-6 h-6 text-pink-300" />
+              <span className="text-pink-200 font-medium">Amazon</span>
             </div>
             <div className="flex items-center gap-2">
-              <Award className="w-6 h-6 text-orange-500" />
-              <span className="text-gray-700 font-medium">Microsoft</span>
+              <Award className="w-6 h-6 text-pink-300" />
+              <span className="text-pink-200 font-medium">Microsoft</span>
             </div>
           </div>
-          <p className="text-sm text-gray-600 mt-4 font-medium">
-            Where our users landed their dream jobs 🎯
+          <p className="text-sm text-pink-100 mt-4 font-medium">
+            Where our users landed their dream jobs 💼
           </p>
         </motion.div>
       </div>

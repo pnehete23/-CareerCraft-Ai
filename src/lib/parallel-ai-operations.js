@@ -7,10 +7,10 @@ import { cacheWithFallback } from './cache/enhanced-cache.js'
 class ParallelAIOperations {
   constructor(options = {}) {
     this.config = {
-      maxConcurrency: options.maxConcurrency || 5,
-      batchSize: options.batchSize || 10,
-      timeout: options.timeout || 30000,
-      retryAttempts: options.retryAttempts || 2,
+      maxConcurrency: options.maxConcurrency || 8, // Increased for better throughput
+      batchSize: options.batchSize || 12, // Slightly larger batches
+      timeout: options.timeout || 45000, // More generous timeout
+      retryAttempts: options.retryAttempts || 3, // More retries for reliability
       retryDelay: options.retryDelay || 1000
     }
     
@@ -246,10 +246,10 @@ let instance = null
 export function getParallelAI() {
   if (!instance) {
     instance = new ParallelAIOperations({
-      maxConcurrency: 5,
-      batchSize: 10,
-      timeout: 30000,
-      retryAttempts: 2
+      maxConcurrency: 8,  // Enhanced for better performance
+      batchSize: 12,      // Optimized batch size
+      timeout: 45000,     // More generous timeout
+      retryAttempts: 3    // Better reliability
     })
   }
   return instance

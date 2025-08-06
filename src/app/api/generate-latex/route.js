@@ -4,7 +4,7 @@ import Anthropic from '@anthropic-ai/sdk'
 // PRODUCTION-GRADE LATEX GENERATION API - COMPLETELY BULLETPROOF
 // Uses ONLY Claude AI - NO OpenAI dependencies whatsoever
 
-const CLAUDE_API_KEY = process.env.CLAUDE_API_KEY
+const CLAUDE_API_KEY = process.env.CLAUDE_API_KEY || process.env.ANTHROPIC_API_KEY
 const MODEL_PRIMARY = 'claude-3-5-sonnet-20241022'
 const MODEL_FALLBACK = 'claude-3-haiku-20240307'
 
@@ -20,8 +20,9 @@ export async function POST(request) {
       console.error('❌ FRIDAY: Claude API key not configured')
       return NextResponse.json({
         success: false,
-        error: 'Claude API key not configured. Please add CLAUDE_API_KEY to environment variables.',
-        code: 'CLAUDE_NOT_CONFIGURED'
+        error: 'Claude API key not configured. Please add CLAUDE_API_KEY or ANTHROPIC_API_KEY to environment variables.',
+        code: 'CLAUDE_NOT_CONFIGURED',
+        details: 'The Claude AI service requires an API key to generate LaTeX resumes. Please check your environment configuration.'
       }, { status: 503 })
     }
 

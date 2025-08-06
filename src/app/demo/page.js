@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { motion } from 'framer-motion'
+import { motion, AnimatePresence } from 'framer-motion'
 import { 
   Sparkles, 
   ArrowRight, 
@@ -36,29 +36,29 @@ export default function DemoPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 via-white to-blue-50">
+    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900">
       {/* Header */}
-      <div className="relative overflow-hidden bg-gradient-to-r from-blue-600 via-purple-600 to-indigo-600">
-        <div className="absolute inset-0 bg-black/10"></div>
+      <div className="relative overflow-hidden bg-gradient-to-r from-slate-900 via-purple-900 to-slate-900">
+        <div className="absolute inset-0 bg-black/20"></div>
         <div className="relative container mx-auto px-6 py-16">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            className="text-center text-white space-y-6"
+            className="text-center space-y-6"
           >
             <div className="flex items-center justify-center space-x-2 mb-4">
-              <Sparkles className="w-8 h-8 text-yellow-400" />
-              <span className="px-4 py-2 bg-white/20 rounded-full text-sm font-medium backdrop-blur-sm">
+              <Sparkles className="w-8 h-8 text-pink-400" />
+              <span className="px-4 py-2 bg-pink-500/20 rounded-full text-sm font-medium backdrop-blur-sm text-pink-200 border border-pink-500/30">
                 Free Demo Trial
               </span>
             </div>
             
-            <h1 className="text-4xl md:text-6xl font-bold tracking-tight">
+            <h1 className="text-4xl md:text-6xl font-bold tracking-tight text-white">
               AI Resume Builder
-              <span className="block text-yellow-400">Live Demo</span>
+              <span className="block text-pink-400">Live Demo</span>
             </h1>
             
-            <p className="text-xl text-blue-100 max-w-3xl mx-auto leading-relaxed">
+            <p className="text-xl text-pink-100 max-w-3xl mx-auto leading-relaxed">
               Upload your resume and watch AI transform it in real-time. See how your professional profile 
               gets enhanced with zero cost during this demo experience.
             </p>
@@ -66,16 +66,16 @@ export default function DemoPage() {
             {/* Demo Features */}
             <div className="flex items-center justify-center space-x-8 mt-8">
               <div className="flex items-center space-x-2">
-                <Zap className="w-5 h-5 text-yellow-400" />
-                <span className="text-sm">Instant Processing</span>
+                <Zap className="w-5 h-5 text-pink-400" />
+                <span className="text-sm text-pink-200">Instant Processing</span>
               </div>
               <div className="flex items-center space-x-2">
-                <Shield className="w-5 h-5 text-green-400" />
-                <span className="text-sm">100% Free Demo</span>
+                <Shield className="w-5 h-5 text-pink-400" />
+                <span className="text-sm text-pink-200">100% Free Demo</span>
               </div>
               <div className="flex items-center space-x-2">
                 <Target className="w-5 h-5 text-pink-400" />
-                <span className="text-sm">ATS Optimized</span>
+                <span className="text-sm text-pink-200">ATS Optimized</span>
               </div>
             </div>
           </motion.div>
@@ -88,25 +88,34 @@ export default function DemoPage() {
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.6, ease: "easeOut" }}
           className="flex items-center justify-center space-x-4 mb-12"
         >
-          <div className={`flex items-center space-x-2 px-4 py-2 rounded-full transition-all duration-300 ${
-            currentStep === 1 ? 'bg-blue-500 text-white' : 'bg-gray-200 text-gray-600'
-          }`}>
+          <motion.div 
+            className={`flex items-center space-x-2 px-4 py-2 rounded-full transition-all duration-500 ${
+              currentStep === 1 ? 'bg-pink-500 text-white shadow-lg shadow-pink-500/25' : 'bg-slate-800 text-pink-200 border border-pink-500/30'
+            }`}
+            whileHover={{ scale: 1.05 }}
+            whileTap={{ scale: 0.95 }}
+          >
             <span className="w-6 h-6 rounded-full bg-white/20 flex items-center justify-center text-sm font-bold">1</span>
             <span className="font-medium">Upload Resume</span>
-          </div>
+          </motion.div>
           
-          <ArrowRight className={`w-6 h-6 transition-colors duration-300 ${
-            currentStep === 2 ? 'text-blue-500' : 'text-gray-400'
+          <ArrowRight className={`w-6 h-6 transition-colors duration-500 ${
+            currentStep === 2 ? 'text-pink-400' : 'text-slate-600'
           }`} />
           
-          <div className={`flex items-center space-x-2 px-4 py-2 rounded-full transition-all duration-300 ${
-            currentStep === 2 ? 'bg-blue-500 text-white' : 'bg-gray-200 text-gray-600'
-          }`}>
+          <motion.div 
+            className={`flex items-center space-x-2 px-4 py-2 rounded-full transition-all duration-500 ${
+              currentStep === 2 ? 'bg-pink-500 text-white shadow-lg shadow-pink-500/25' : 'bg-slate-800 text-pink-200 border border-pink-500/30'
+            }`}
+            whileHover={{ scale: 1.05 }}
+            whileTap={{ scale: 0.95 }}
+          >
             <span className="w-6 h-6 rounded-full bg-white/20 flex items-center justify-center text-sm font-bold">2</span>
             <span className="font-medium">Live Preview</span>
-          </div>
+          </motion.div>
         </motion.div>
 
         {/* Demo Content */}
@@ -115,18 +124,25 @@ export default function DemoPage() {
           <motion.div
             initial={{ opacity: 0, x: -20 }}
             animate={{ opacity: 1, x: 0 }}
-            transition={{ delay: 0.2 }}
+            transition={{ delay: 0.2, duration: 0.8, ease: "easeOut" }}
             className="space-y-8"
           >
-            {currentStep === 1 ? (
-              <>
-                {/* Upload Section */}
-                <div className="space-y-6">
+            <AnimatePresence mode="wait">
+              {currentStep === 1 ? (
+                <motion.div
+                  key="step1"
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -20 }}
+                  transition={{ duration: 0.5 }}
+                >
+                  {/* Upload Section */}
+                  <div className="space-y-6">
                   <div className="text-center space-y-3">
-                    <h2 className="text-3xl font-bold text-gray-900">
+                    <h2 className="text-3xl font-bold text-white">
                       Step 1: Upload Your Resume
                     </h2>
-                    <p className="text-gray-600 text-lg">
+                    <p className="text-pink-200 text-lg">
                       Upload any resume format and we'll extract your basic information for the demo
                     </p>
                   </div>
@@ -139,49 +155,55 @@ export default function DemoPage() {
                 </div>
 
                 {/* Demo Features */}
-                <div className="bg-white rounded-xl shadow-lg border border-gray-200 p-6">
-                  <h3 className="text-xl font-bold text-gray-900 mb-4">What happens in this demo:</h3>
+                <div className="bg-slate-800/50 rounded-xl shadow-lg border border-pink-500/20 p-6 backdrop-blur-sm">
+                  <h3 className="text-xl font-bold text-white mb-4">What happens in this demo:</h3>
                   <div className="space-y-3">
                     <div className="flex items-start space-x-3">
-                      <CheckCircle className="w-5 h-5 text-green-500 mt-0.5 flex-shrink-0" />
+                      <CheckCircle className="w-5 h-5 text-pink-400 mt-0.5 flex-shrink-0" />
                       <div>
-                        <p className="font-medium text-gray-900">Basic Info Extraction</p>
-                        <p className="text-sm text-gray-600">We extract your name, email, and phone number</p>
+                        <p className="font-medium text-white">Basic Info Extraction</p>
+                        <p className="text-sm text-pink-200">We extract your name, email, and phone number</p>
                       </div>
                     </div>
                     <div className="flex items-start space-x-3">
-                      <CheckCircle className="w-5 h-5 text-green-500 mt-0.5 flex-shrink-0" />
+                      <CheckCircle className="w-5 h-5 text-pink-400 mt-0.5 flex-shrink-0" />
                       <div>
-                        <p className="font-medium text-gray-900">Template Enhancement</p>
-                        <p className="text-sm text-gray-600">Your info gets merged with our professional template</p>
+                        <p className="font-medium text-white">Template Enhancement</p>
+                        <p className="text-sm text-pink-200">Your info gets merged with our professional template</p>
                       </div>
                     </div>
                     <div className="flex items-start space-x-3">
-                      <CheckCircle className="w-5 h-5 text-green-500 mt-0.5 flex-shrink-0" />
+                      <CheckCircle className="w-5 h-5 text-pink-400 mt-0.5 flex-shrink-0" />
                       <div>
-                        <p className="font-medium text-gray-900">Live Preview</p>
-                        <p className="text-sm text-gray-600">Watch your resume get crafted in real-time</p>
+                        <p className="font-medium text-white">Live Preview</p>
+                        <p className="text-sm text-pink-200">Watch your resume get crafted in real-time</p>
                       </div>
                     </div>
                     <div className="flex items-start space-x-3">
-                      <CheckCircle className="w-5 h-5 text-green-500 mt-0.5 flex-shrink-0" />
+                      <CheckCircle className="w-5 h-5 text-pink-400 mt-0.5 flex-shrink-0" />
                       <div>
-                        <p className="font-medium text-gray-900">Zero API Costs</p>
-                        <p className="text-sm text-gray-600">This demo runs entirely in your browser</p>
+                        <p className="font-medium text-white">Zero API Costs</p>
+                        <p className="text-sm text-pink-200">This demo runs entirely in your browser</p>
                       </div>
                     </div>
                   </div>
-                </div>
-              </>
-            ) : (
-              <>
-                {/* Step 2 Info */}
-                <div className="space-y-6">
+                  </div>
+                </motion.div>
+              ) : (
+                <motion.div
+                  key="step2"
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -20 }}
+                  transition={{ duration: 0.5 }}
+                >
+                  {/* Step 2 Info */}
+                  <div className="space-y-6">
                   <div className="text-center space-y-3">
-                    <h2 className="text-3xl font-bold text-gray-900">
+                    <h2 className="text-3xl font-bold text-white">
                       Step 2: Watch the Magic
                     </h2>
-                    <p className="text-gray-600 text-lg">
+                    <p className="text-pink-200 text-lg">
                       Your resume is being crafted with AI enhancement and professional formatting
                     </p>
                   </div>
@@ -191,30 +213,30 @@ export default function DemoPage() {
                     <motion.div
                       initial={{ opacity: 0, y: 20 }}
                       animate={{ opacity: 1, y: 0 }}
-                      className="bg-green-50 border border-green-200 rounded-xl p-6"
+                      className="bg-pink-500/10 border border-pink-400/30 rounded-xl p-6 backdrop-blur-sm"
                     >
-                      <h3 className="font-bold text-green-900 mb-3">✅ Successfully Extracted:</h3>
+                      <h3 className="font-bold text-pink-400 mb-3">✅ Successfully Extracted:</h3>
                       <div className="space-y-2 text-sm">
                         <div className="flex items-center space-x-2">
-                          <span className="font-medium text-green-700">Name:</span>
-                          <span className="text-green-900">{extractedData.name}</span>
+                          <span className="font-medium text-pink-300">Name:</span>
+                          <span className="text-white">{extractedData.name}</span>
                         </div>
                         {extractedData.email && (
                           <div className="flex items-center space-x-2">
-                            <span className="font-medium text-green-700">Email:</span>
-                            <span className="text-green-900">{extractedData.email}</span>
+                            <span className="font-medium text-pink-300">Email:</span>
+                            <span className="text-white">{extractedData.email}</span>
                           </div>
                         )}
                         {extractedData.phone && (
                           <div className="flex items-center space-x-2">
-                            <span className="font-medium text-green-700">Phone:</span>
-                            <span className="text-green-900">{extractedData.phone}</span>
+                            <span className="font-medium text-pink-300">Phone:</span>
+                            <span className="text-white">{extractedData.phone}</span>
                           </div>
                         )}
                         {extractedData.detectedSkills?.length > 0 && (
                           <div className="flex items-start space-x-2">
-                            <span className="font-medium text-green-700">Skills:</span>
-                            <span className="text-green-900">{extractedData.detectedSkills.join(', ')}</span>
+                            <span className="font-medium text-pink-300">Skills:</span>
+                            <span className="text-white">{extractedData.detectedSkills.join(', ')}</span>
                           </div>
                         )}
                       </div>
@@ -222,9 +244,9 @@ export default function DemoPage() {
                   )}
 
                   {/* Demo Limitations */}
-                  <div className="bg-blue-50 border border-blue-200 rounded-xl p-6">
-                    <h3 className="font-bold text-blue-900 mb-3">ℹ️ Demo Version:</h3>
-                    <div className="space-y-2 text-sm text-blue-800">
+                  <div className="bg-slate-800/50 border border-slate-600/50 rounded-xl p-6 backdrop-blur-sm">
+                    <h3 className="font-bold text-slate-300 mb-3">ℹ️ Demo Version:</h3>
+                    <div className="space-y-2 text-sm text-slate-400">
                       <p>• Uses your basic info + professional template</p>
                       <p>• Full version extracts complete work history</p>
                       <p>• Full version includes AI content enhancement</p>
@@ -233,29 +255,32 @@ export default function DemoPage() {
                   </div>
 
                   {/* Reset Button */}
-                  <button
+                  <motion.button
                     onClick={resetDemo}
-                    className="w-full px-6 py-3 border border-gray-300 text-gray-700 rounded-xl font-semibold hover:bg-gray-50 transition-all duration-300"
+                    whileHover={{ scale: 1.02 }}
+                    whileTap={{ scale: 0.98 }}
+                    className="w-full px-6 py-3 border border-pink-500/30 text-pink-200 rounded-xl font-semibold hover:bg-pink-500/10 transition-all duration-300"
                   >
                     Try Another Resume
-                  </button>
-                </div>
-              </>
-            )}
+                  </motion.button>
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
           </motion.div>
 
           {/* Right Side - Preview */}
           <motion.div
             initial={{ opacity: 0, x: 20 }}
             animate={{ opacity: 1, x: 0 }}
-            transition={{ delay: 0.4 }}
+            transition={{ delay: 0.4, duration: 0.8, ease: "easeOut" }}
             className="space-y-6"
           >
             <div className="text-center space-y-3">
-              <h2 className="text-2xl font-bold text-gray-900">
+              <h2 className="text-2xl font-bold text-white">
                 Live Resume Preview
               </h2>
-              <p className="text-gray-600">
+              <p className="text-pink-200">
                 {currentStep === 1 
                   ? "See our professional template in action! Upload your resume to personalize it."
                   : "Watch your professional resume come to life!"
@@ -265,7 +290,7 @@ export default function DemoPage() {
 
             <DemoResumePreview 
               extractedInfo={extractedData}
-              isVisible={true}  // Always show preview for demo
+              isVisible={currentStep === 2 && extractedData !== null}  // Only show after PDF extraction
               className="min-h-[600px]"
             />
           </motion.div>
@@ -279,10 +304,10 @@ export default function DemoPage() {
           className="text-center mt-16 space-y-8"
         >
           <div className="space-y-4">
-            <h2 className="text-3xl font-bold text-gray-900">
+            <h2 className="text-3xl font-bold text-white">
               Ready for the Full Experience?
             </h2>
-            <p className="text-gray-600 text-lg max-w-2xl mx-auto">
+            <p className="text-pink-200 text-lg max-w-2xl mx-auto">
               Unlock complete AI-powered resume enhancement, multiple templates, 
               ATS optimization, and professional formatting.
             </p>
@@ -292,7 +317,7 @@ export default function DemoPage() {
             <motion.button
               whileHover={{ scale: 1.05 }}
               whileTap={{ scale: 0.95 }}
-              className="px-8 py-4 bg-gradient-to-r from-blue-600 to-purple-600 text-white rounded-xl font-bold text-lg shadow-lg hover:shadow-xl transition-all duration-300"
+              className="px-8 py-4 bg-gradient-to-r from-pink-600 to-purple-600 text-white rounded-xl font-bold text-lg shadow-lg shadow-pink-500/25 hover:shadow-xl hover:shadow-pink-500/30 transition-all duration-300"
             >
               <div className="flex items-center space-x-2">
                 <Sparkles className="w-6 h-6" />
@@ -303,24 +328,24 @@ export default function DemoPage() {
             <motion.button
               whileHover={{ scale: 1.05 }}
               whileTap={{ scale: 0.95 }}
-              className="px-8 py-4 border-2 border-gray-300 text-gray-700 rounded-xl font-bold text-lg hover:bg-gray-50 transition-all duration-300"
+              className="px-8 py-4 border-2 border-pink-500/30 text-pink-200 rounded-xl font-bold text-lg hover:bg-pink-500/10 transition-all duration-300"
             >
               Learn More
             </motion.button>
           </div>
 
           {/* Trust Indicators */}
-          <div className="flex items-center justify-center space-x-8 mt-12 text-sm text-gray-500">
+          <div className="flex items-center justify-center space-x-8 mt-12 text-sm text-pink-300">
             <div className="flex items-center space-x-2">
               <Users className="w-4 h-4" />
               <span>10,000+ users</span>
             </div>
             <div className="flex items-center space-x-2">
-              <Star className="w-4 h-4 text-yellow-400 fill-current" />
+              <Star className="w-4 h-4 text-pink-400 fill-current" />
               <span>4.9/5 rating</span>
             </div>
             <div className="flex items-center space-x-2">
-              <Shield className="w-4 h-4 text-green-500" />
+              <Shield className="w-4 h-4 text-pink-400" />
               <span>100% secure</span>
             </div>
           </div>

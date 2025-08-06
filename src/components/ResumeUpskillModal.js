@@ -34,6 +34,7 @@ const ResumeUpskillModal = ({ isOpen, onClose, onResumeUploaded }) => {
   const [previewError, setPreviewError] = useState(null);
   const [skillsInputError, setSkillsInputError] = useState(null);
   const [generatedLatexPreview, setGeneratedLatexPreview] = useState('');
+  const [extractedPersonalInfo, setExtractedPersonalInfo] = useState(null);
   
   const fileInputRef = useRef(null);
   const textareaRef = useRef(null);
@@ -337,6 +338,67 @@ const ResumeUpskillModal = ({ isOpen, onClose, onResumeUploaded }) => {
     }
   };
 
+  // Personal information extraction functions
+  const parsePersonalInfoFromText = (text) => {
+    const info = {};
+    
+    // Extract name (usually at the beginning)
+    const namePatterns = [
+      /^([A-Z][a-z]+ [A-Z][a-z]+(?:\s[A-Z][a-z]+)?)/m,
+      /Name[:\s]*([A-Z][a-z]+ [A-Z][a-z]+(?:\s[A-Z][a-z]+)?)/i,
+      /([A-Z][a-z]+ [A-Z][a-z]+)\s*(?:\n|$)/
+    ];
+    
+    for (const pattern of namePatterns) {
+      const match = text.match(pattern);
+      if (match && match[1] && match[1].length > 4) {
+        info.name = match[1].trim();
+        break;
+      }
+    }
+    
+    // Extract email
+    const emailMatch = text.match(/\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,}\b/);
+    if (emailMatch) info.email = emailMatch[0];
+    
+    // Extract phone
+    const phonePatterns = [
+      /\+91[\s-]?\d{10}/,
+      /\b\d{10}\b/,
+      /\(\d{3}\)\s?\d{3}-?\d{4}/,
+      /\d{3}[-.\s]?\d{3}[-.\s]?\d{4}/
+    ];
+    
+    for (const pattern of phonePatterns) {
+      const match = text.match(pattern);
+      if (match) {
+        info.phone = match[0];
+        break;
+      }
+    }
+    
+    // Extract LinkedIn
+    const linkedinMatch = text.match(/linkedin\.com\/in\/([a-zA-Z0-9-]+)/i);
+    if (linkedinMatch) info.linkedin = `https://linkedin.com/in/${linkedinMatch[1]}`;
+    
+    // Extract location (look for city, state patterns)
+    const locationPatterns = [
+      /([A-Z][a-z]+,\s*[A-Z][a-z]+)/,
+      /([A-Z][a-z]+\s*,\s*[A-Z]{2})/,
+      /Address[:\s]*([^\\n]+)/i
+    ];
+    
+    for (const pattern of locationPatterns) {
+      const match = text.match(pattern);
+      if (match && match[1]) {
+        info.location = match[1].trim();
+        break;
+      }
+    }
+    
+    return info;
+  };
+
   // Utility to escape LaTeX special characters
   const escapeLatex = (text) => {
     if (!text) return '';
@@ -488,6 +550,16 @@ const ResumeUpskillModal = ({ isOpen, onClose, onResumeUploaded }) => {
               length: data.extractedContent.length, 
               preview: data.extractedContent.substring(0, 200) 
             });
+            
+            // Parse personal information from extracted text
+            const personalInfo = parsePersonalInfoFromText(data.extractedContent);
+            console.log('📋 Parsed personal info:', personalInfo);
+            
+            // Store parsed info for potential use
+            if (personalInfo.name || personalInfo.email) {
+              setExtractedPersonalInfo(personalInfo);
+            }
+            
             return data.extractedContent;
           }
         }
@@ -595,6 +667,16 @@ const ResumeUpskillModal = ({ isOpen, onClose, onResumeUploaded }) => {
           preview: bestText.substring(0, 200),
           wordCount: bestText.split(' ').length
         });
+        
+        // Parse personal information from extracted text
+        const personalInfo = parsePersonalInfoFromText(bestText);
+        console.log('📋 Client-side parsed personal info:', personalInfo);
+        
+        // Store parsed info for potential use
+        if (personalInfo.name || personalInfo.email) {
+          setExtractedPersonalInfo(personalInfo);
+        }
+        
         return bestText;
       }
       
@@ -1631,6 +1713,71 @@ Sample description\\\\
     }
   };
 
+  // Enhanced clipboard copy utility with fallback methods
+  const copyToClipboard = async (text, successMessage = 'Content copied to clipboard!') => {
+    try {
+      let copySuccess = false;
+      
+      // Method 1: Modern Clipboard API (preferred)
+      if (navigator.clipboard && window.isSecureContext) {
+        try {
+          await navigator.clipboard.writeText(text);
+          copySuccess = true;
+        } catch (clipboardError) {
+          console.warn('Clipboard API failed:', clipboardError);
+        }
+      }
+      
+      // Method 2: Fallback using execCommand (for older browsers)
+      if (!copySuccess) {
+        try {
+          const textArea = document.createElement('textarea');
+          textArea.value = text;
+          textArea.style.position = 'fixed';
+          textArea.style.left = '-999999px';
+          textArea.style.top = '-999999px';
+          document.body.appendChild(textArea);
+          textArea.focus();
+          textArea.select();
+          
+          const successful = document.execCommand('copy');
+          document.body.removeChild(textArea);
+          
+          if (successful) {
+            copySuccess = true;
+          }
+        } catch (execError) {
+          console.warn('execCommand fallback failed:', execError);
+        }
+      }
+      
+      // Method 3: Final fallback - show modal with content
+      if (!copySuccess) {
+        const userChoice = confirm(
+          'Automatic copying failed. Would you like to download the content as a file instead?\n\n' +
+          'Click OK to download, or Cancel to see the content in an alert.'
+        );
+        
+        if (userChoice) {
+          // Download as file
+          downloadLaTeXFile(text, 'enhanced_resume.tex');
+          alert('File downloaded successfully!');
+        } else {
+          // Show in alert for manual copying
+          prompt('Copy this content manually:', text.substring(0, 2000) + '...\n\n(Content truncated - download full file for complete content)');
+        }
+        return { success: true, method: 'download' };
+      } else {
+        alert(successMessage);
+        return { success: true, method: 'clipboard' };
+      }
+      
+    } catch (error) {
+      console.error('Copy operation failed:', error);
+      throw new Error(`Failed to copy content: ${error.message || 'Unknown error'}`);
+    }
+  };
+
   // Download LaTeX file
   const downloadLaTeXFile = (latexContent, filename) => {
     const blob = new Blob([latexContent], { type: 'text/plain;charset=utf-8' });
@@ -2156,6 +2303,50 @@ Sample description\\\\
                   Paste the job description you're targeting. Our AI will analyze the requirements and optimize your resume accordingly.
                   </p>
                 </div>
+
+                {/* Extracted Personal Information Display */}
+                {extractedPersonalInfo && (
+                  <div className="bg-green-50 border border-green-200 rounded-lg p-4 mb-6">
+                    <h4 className="text-lg font-semibold text-green-800 mb-3 flex items-center">
+                      <CheckCircle className="w-5 h-5 mr-2" />
+                      ✅ Personal Information Extracted
+                    </h4>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+                      {extractedPersonalInfo.name && (
+                        <div>
+                          <span className="font-medium text-gray-700">Name:</span> 
+                          <span className="ml-2 text-gray-900">{extractedPersonalInfo.name}</span>
+                        </div>
+                      )}
+                      {extractedPersonalInfo.email && (
+                        <div>
+                          <span className="font-medium text-gray-700">Email:</span> 
+                          <span className="ml-2 text-gray-900">{extractedPersonalInfo.email}</span>
+                        </div>
+                      )}
+                      {extractedPersonalInfo.phone && (
+                        <div>
+                          <span className="font-medium text-gray-700">Phone:</span> 
+                          <span className="ml-2 text-gray-900">{extractedPersonalInfo.phone}</span>
+                        </div>
+                      )}
+                      {extractedPersonalInfo.location && (
+                        <div>
+                          <span className="font-medium text-gray-700">Location:</span> 
+                          <span className="ml-2 text-gray-900">{extractedPersonalInfo.location}</span>
+                        </div>
+                      )}
+                      {extractedPersonalInfo.linkedin && (
+                        <div>
+                          <span className="font-medium text-gray-700">LinkedIn:</span> 
+                          <a href={extractedPersonalInfo.linkedin} target="_blank" rel="noopener noreferrer" className="ml-2 text-blue-600 hover:text-blue-800">
+                            {extractedPersonalInfo.linkedin}
+                          </a>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
 
               {/* Job Description Input */}
               <div className="space-y-4">
@@ -2757,17 +2948,34 @@ Sample description\\\\
             <button
                         onClick={async () => {
                           try {
+                            setIsProcessing(true);
+                            setProcessingMessage('Generating LaTeX code...');
+                            
                             const latexContent = await generateLaTeXResume(enhancedResume, selectedTemplate, jobDescription);
-                            await navigator.clipboard.writeText(latexContent);
-                            alert('LaTeX code copied to clipboard!');
+                            
+                            if (!latexContent) {
+                              throw new Error('No LaTeX content generated');
+                            }
+
+                            setProcessingMessage('Copying to clipboard...');
+                            await copyToClipboard(latexContent, 'LaTeX code copied to clipboard successfully!');
                           } catch (error) {
                             console.error('Failed to copy LaTeX:', error);
+                            setError(`Failed to copy LaTeX code: ${error.message || 'Unknown error'}`);
+                          } finally {
+                            setIsProcessing(false);
+                            setProcessingMessage('');
                           }
                         }}
-                        className="text-cyber-blue hover:text-white text-sm font-tech flex items-center space-x-1"
+                        disabled={isProcessing}
+                        className="text-cyber-blue hover:text-white text-sm font-tech flex items-center space-x-1 disabled:opacity-50 disabled:cursor-not-allowed"
                       >
-                        <Copy className="w-4 h-4" />
-                        <span>Copy</span>
+                        {isProcessing ? (
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                        ) : (
+                          <Copy className="w-4 h-4" />
+                        )}
+                        <span>{isProcessing ? 'Copying...' : 'Copy'}</span>
             </button>
                     </div>
                     <pre className="text-green-400 text-xs leading-relaxed font-mono overflow-x-auto">
@@ -2895,22 +3103,6 @@ Sample description\\\\
 
               {/* Additional Actions */}
               <div className="flex justify-center space-x-6 pt-4 border-t border-gray-200">
-                <button
-                  onClick={async () => {
-                    try {
-                      const latexContent = await generateLaTeXResume(enhancedResume, selectedTemplate, jobDescription);
-                      await navigator.clipboard.writeText(latexContent);
-                      // Use toast or alert; here alert for simplicity
-                      alert('LaTeX code copied to clipboard!');
-                    } catch (err) {
-                      setError('Failed to copy LaTeX code');
-                    }
-                  }}
-                  className="flex items-center space-x-2 text-blue-600 hover:text-blue-700 transition-colors"
-                >
-                  <Copy className="w-4 h-4" />
-                  <span>Copy LaTeX Code</span>
-                </button>
                 <button
                   onClick={resetComponent}
                   className="flex items-center space-x-2 text-gray-600 hover:text-gray-700 transition-colors"

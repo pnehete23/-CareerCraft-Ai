@@ -235,28 +235,30 @@ class EnhancedCache {
   }
 }
 
-// Create specialized cache instances with fallback to existing caches
+// Create specialized cache instances with optimized TTLs for better performance
 export const enhancedCaches = {
   ai: new EnhancedCache('ai', {
-    maxSize: 100,
-    ttl: 5 * 60 * 1000,
+    maxSize: 200,
+    ttl: 30 * 60 * 1000, // 30 minutes - AI responses are valuable and expensive to regenerate
     enableCompression: true
   }),
   
   pdf: new EnhancedCache('pdf', {
-    maxSize: 50,
-    ttl: 10 * 60 * 1000,
+    maxSize: 100,
+    ttl: 2 * 60 * 60 * 1000, // 2 hours - PDF extraction is expensive and content rarely changes
     enableCompression: true
   }),
   
   analysis: new EnhancedCache('analysis', {
-    maxSize: 200,
-    ttl: 8 * 60 * 1000
+    maxSize: 300,
+    ttl: 60 * 60 * 1000, // 1 hour - Analysis results are valuable and job markets don't change rapidly
+    enableCompression: true
   }),
   
   latex: new EnhancedCache('latex', {
-    maxSize: 100,
-    ttl: 12 * 60 * 1000
+    maxSize: 150,
+    ttl: 6 * 60 * 60 * 1000, // 6 hours - LaTeX templates are stable and generation is resource-intensive
+    enableCompression: true
   })
 }
 
