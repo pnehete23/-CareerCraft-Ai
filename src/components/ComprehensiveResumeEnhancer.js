@@ -28,6 +28,11 @@ export default function ComprehensiveResumeEnhancer() {
   const [error, setError] = useState('')
   const [beforeAfterData, setBeforeAfterData] = useState(null)
   const [showEnhancementDetails, setShowEnhancementDetails] = useState({})
+  
+  // 🚀 NEW FEATURE STATES - For displaying AI service results
+  const [newFeatureResults, setNewFeatureResults] = useState(null)
+  const [showNewFeatureResults, setShowNewFeatureResults] = useState(false)
+  const [currentFeatureType, setCurrentFeatureType] = useState('')
 
   // Enhanced AI enhancement options
   const aiEnhancements = useMemo(() => [
@@ -773,6 +778,104 @@ Project description with quantified impact and measurable results\\\\
     }
   }
 
+  // 🚀 NEW FEATURE HANDLER - Handle additional AI services
+  const handleNewFeature = async (featureType) => {
+    if (!enhancedResume?.personalInfo) {
+      setError('Enhanced resume data is required for additional features');
+      return;
+    }
+
+    setIsProcessing(true);
+
+    try {
+      let apiEndpoint = '';
+      let requestData = {};
+
+      switch (featureType) {
+        case 'skill-gap':
+          apiEndpoint = '/api/skill-gap-analysis';
+          requestData = {
+            currentSkills: enhancedResume.skills?.technical || [],
+            targetRole: jobDescription || 'Software Engineer',
+            targetCompanies: ['Tech Companies'],
+            userId: 'user-' + Date.now()
+          };
+          break;
+
+        case 'career-path':
+          apiEndpoint = '/api/career-optimizer';
+          requestData = {
+            currentRole: 'Current Position',
+            targetRole: jobDescription || 'Senior Position',
+            timeline: 3,
+            userId: 'user-' + Date.now()
+          };
+          break;
+
+        case 'salary':
+          apiEndpoint = '/api/salary-negotiation';
+          requestData = {
+            role: jobDescription || 'Software Engineer',
+            experience: 3,
+            location: enhancedResume.personalInfo?.location || 'India',
+            userId: 'user-' + Date.now()
+          };
+          break;
+
+        case 'interview':
+          apiEndpoint = '/api/interview-prep';
+          requestData = {
+            role: jobDescription || 'Software Engineer',
+            company: 'Target Company',
+            experience: 3,
+            skills: enhancedResume.skills?.technical || [],
+            userId: 'user-' + Date.now()
+          };
+          break;
+
+        default:
+          throw new Error('Unknown feature type');
+      }
+
+      const response = await fetch(apiEndpoint, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(requestData),
+      });
+
+      const result = await response.json();
+
+      if (result.success) {
+        console.log(`${featureType} result:`, result);
+        toast.success(`🎉 ${featureType.toUpperCase()} Analysis Complete!`);
+        
+        // 🚀 DISPLAY RESULTS IN UI
+        setNewFeatureResults(result.data);
+        setCurrentFeatureType(featureType);
+        setShowNewFeatureResults(true);
+        
+        // Scroll to results after a brief delay
+        setTimeout(() => {
+          const resultsElement = document.getElementById('new-feature-results-comprehensive');
+          if (resultsElement) {
+            resultsElement.scrollIntoView({ behavior: 'smooth' });
+          }
+        }, 500);
+        
+      } else {
+        throw new Error(result.error || 'Analysis failed');
+      }
+
+    } catch (error) {
+      console.error(`${featureType} analysis error:`, error);
+      toast.error(`${featureType} analysis failed: ${error.message}`);
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
   const copyLatex = () => {
     if (latexCode) {
       navigator.clipboard.writeText(latexCode)
@@ -1120,6 +1223,98 @@ Project description with quantified impact and measurable results\\\\
         </p>
       </div>
 
+      {/* 🚀 NEW FEATURE BUTTONS - Additional AI Services */}
+      <div className="bg-gradient-to-br from-gray-900/50 to-gray-800/50 border border-blue-500/30 rounded-xl p-6 mb-8">
+        <h4 className="text-xl font-bold text-white text-center mb-4">
+          🚀 Unlock More AI Career Services
+        </h4>
+        <p className="text-gray-300 text-center mb-6">
+          Take your career to the next level with our advanced AI-powered tools
+        </p>
+        
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+          {/* Skill Gap Analysis */}
+          <button
+            onClick={() => handleNewFeature('skill-gap')}
+            disabled={isProcessing}
+            className="group bg-gradient-to-br from-purple-500/20 to-purple-900/20 border border-purple-500/40 rounded-lg p-4 hover:from-purple-500/30 hover:to-purple-900/30 hover:border-purple-500/60 transition-all duration-300 text-left"
+          >
+            <div className="flex items-center mb-3">
+              <div className="bg-purple-500/30 p-2 rounded-lg border border-purple-500/50 group-hover:bg-purple-500/40 transition-colors">
+                <span className="text-lg">🔍</span>
+              </div>
+              <span className="text-purple-400 font-semibold ml-3">Skill Analysis</span>
+            </div>
+            <p className="text-gray-300 text-sm mb-2">
+              Identify skill gaps and get a personalized learning roadmap
+            </p>
+            <div className="text-xs text-purple-400">
+              ✨ AI-powered insights
+            </div>
+          </button>
+
+          {/* Career Path Optimizer */}
+          <button
+            onClick={() => handleNewFeature('career-path')}
+            disabled={isProcessing}
+            className="group bg-gradient-to-br from-blue-500/20 to-blue-900/20 border border-blue-500/40 rounded-lg p-4 hover:from-blue-500/30 hover:to-blue-900/30 hover:border-blue-500/60 transition-all duration-300 text-left"
+          >
+            <div className="flex items-center mb-3">
+              <div className="bg-blue-500/30 p-2 rounded-lg border border-blue-500/50 group-hover:bg-blue-500/40 transition-colors">
+                <span className="text-lg">🚀</span>
+              </div>
+              <span className="text-blue-400 font-semibold ml-3">Career Roadmap</span>
+            </div>
+            <p className="text-gray-300 text-sm mb-2">
+              Get a strategic plan to reach your dream role
+            </p>
+            <div className="text-xs text-blue-400">
+              🎯 Multi-year strategy
+            </div>
+          </button>
+
+          {/* Salary Negotiation */}
+          <button
+            onClick={() => handleNewFeature('salary')}
+            disabled={isProcessing}
+            className="group bg-gradient-to-br from-green-500/20 to-green-900/20 border border-green-500/40 rounded-lg p-4 hover:from-green-500/30 hover:to-green-900/30 hover:border-green-500/60 transition-all duration-300 text-left"
+          >
+            <div className="flex items-center mb-3">
+              <div className="bg-green-500/30 p-2 rounded-lg border border-green-500/50 group-hover:bg-green-500/40 transition-colors">
+                <span className="text-lg">💰</span>
+              </div>
+              <span className="text-green-400 font-semibold ml-3">Salary Guide</span>
+            </div>
+            <p className="text-gray-300 text-sm mb-2">
+              Master salary negotiation with market insights
+            </p>
+            <div className="text-xs text-green-400">
+              💵 Maximize earnings
+            </div>
+          </button>
+
+          {/* Interview Preparation */}
+          <button
+            onClick={() => handleNewFeature('interview')}
+            disabled={isProcessing}
+            className="group bg-gradient-to-br from-orange-500/20 to-orange-900/20 border border-orange-500/40 rounded-lg p-4 hover:from-orange-500/30 hover:to-orange-900/30 hover:border-orange-500/60 transition-all duration-300 text-left"
+          >
+            <div className="flex items-center mb-3">
+              <div className="bg-orange-500/30 p-2 rounded-lg border border-orange-500/50 group-hover:bg-orange-500/40 transition-colors">
+                <span className="text-lg">🎯</span>
+              </div>
+              <span className="text-orange-400 font-semibold ml-3">Interview Prep</span>
+            </div>
+            <p className="text-gray-300 text-sm mb-2">
+              Practice with AI-generated interview questions
+            </p>
+            <div className="text-xs text-orange-400">
+              🎪 Role-specific prep
+            </div>
+          </button>
+        </div>
+      </div>
+
       {/* Before/After Comparison */}
       {beforeAfterData && (
         <motion.div
@@ -1172,6 +1367,146 @@ Project description with quantified impact and measurable results\\\\
               <Award className="w-5 h-5 mr-2" />
               <span className="font-medium">Improvement: +{beforeAfterData.after.atsScore - beforeAfterData.before.atsScore}% ATS Score</span>
             </div>
+          </div>
+        </motion.div>
+      )}
+
+      {/* 🚀 NEW FEATURE RESULTS DISPLAY */}
+      {showNewFeatureResults && newFeatureResults && (
+        <motion.div
+          id="new-feature-results-comprehensive"
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="bg-gradient-to-br from-green-900/20 to-emerald-800/20 border border-green-500/30 rounded-xl p-6 mb-8"
+        >
+          <div className="flex items-center justify-between mb-6">
+            <h3 className="text-xl font-bold text-white flex items-center">
+              <Award className="w-6 h-6 mr-3 text-green-400" />
+              🚀 {currentFeatureType.replace('-', ' ').toUpperCase()} RESULTS
+            </h3>
+            <button 
+              onClick={() => setShowNewFeatureResults(false)}
+              className="text-gray-400 hover:text-white transition-colors text-lg"
+            >
+              ✕
+            </button>
+          </div>
+
+          <div className="space-y-6">
+            {/* Dynamic Results Based on Feature Type */}
+            {currentFeatureType === 'skill-gap' && (
+              <div className="space-y-4">
+                {newFeatureResults.skillGaps && (
+                  <div className="bg-dark-800/50 rounded-lg p-4">
+                    <h4 className="font-semibold text-orange-400 mb-3">🎯 Skill Gaps Identified</h4>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                      {newFeatureResults.skillGaps.map((skill, index) => (
+                        <div key={index} className="bg-orange-500/10 border border-orange-500/30 rounded-lg p-3">
+                          <span className="text-orange-300">{skill}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                
+                {newFeatureResults.recommendations && (
+                  <div className="bg-dark-800/50 rounded-lg p-4">
+                    <h4 className="font-semibold text-blue-400 mb-3">💡 Learning Recommendations</h4>
+                    <ul className="space-y-2">
+                      {newFeatureResults.recommendations.map((rec, index) => (
+                        <li key={index} className="text-gray-300 flex items-start">
+                          <span className="text-blue-400 mr-2">▸</span>
+                          {rec}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {currentFeatureType === 'career-optimizer' && (
+              <div className="space-y-4">
+                {newFeatureResults.careerPath && (
+                  <div className="bg-dark-800/50 rounded-lg p-4">
+                    <h4 className="font-semibold text-purple-400 mb-3">🚀 Career Path</h4>
+                    <div className="space-y-3">
+                      {newFeatureResults.careerPath.map((step, index) => (
+                        <div key={index} className="bg-purple-500/10 border border-purple-500/30 rounded-lg p-3">
+                          <div className="flex items-center justify-between">
+                            <span className="text-purple-300 font-semibold">{step.role || step.title}</span>
+                            <span className="text-xs text-purple-400 bg-purple-500/20 px-2 py-1 rounded">
+                              {step.timeframe || `Year ${index + 1}`}
+                            </span>
+                          </div>
+                          <p className="text-gray-300 text-sm mt-2">{step.description || step.details}</p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {currentFeatureType === 'salary-negotiation' && (
+              <div className="space-y-4">
+                {newFeatureResults.strategies && (
+                  <div className="bg-dark-800/50 rounded-lg p-4">
+                    <h4 className="font-semibold text-green-400 mb-3">💰 Negotiation Strategies</h4>
+                    <ul className="space-y-2">
+                      {newFeatureResults.strategies.map((strategy, index) => (
+                        <li key={index} className="text-gray-300 flex items-start">
+                          <span className="text-green-400 mr-2">▸</span>
+                          {strategy}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {currentFeatureType === 'interview-prep' && (
+              <div className="space-y-4">
+                {newFeatureResults.questions && (
+                  <div className="bg-dark-800/50 rounded-lg p-4">
+                    <h4 className="font-semibold text-yellow-400 mb-3">❓ Interview Questions</h4>
+                    <div className="space-y-3">
+                      {newFeatureResults.questions.map((question, index) => (
+                        <div key={index} className="bg-yellow-500/10 border border-yellow-500/30 rounded-lg p-3">
+                          <span className="text-yellow-300">{question}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Generic fallback */}
+            {!['skill-gap', 'career-optimizer', 'salary-negotiation', 'interview-prep'].includes(currentFeatureType) && (
+              <div className="bg-dark-800/50 rounded-lg p-4">
+                <h4 className="font-semibold text-gray-400 mb-3">📄 Analysis Results</h4>
+                <pre className="text-gray-300 text-sm overflow-auto bg-dark-900/50 p-3 rounded">
+                  {JSON.stringify(newFeatureResults, null, 2)}
+                </pre>
+              </div>
+            )}
+          </div>
+
+          <div className="mt-6 flex justify-center space-x-4">
+            <button
+              onClick={() => navigator.clipboard.writeText(JSON.stringify(newFeatureResults, null, 2))}
+              className="bg-dark-700 hover:bg-dark-600 text-white px-4 py-2 rounded-lg transition-all"
+            >
+              📋 Copy Results
+            </button>
+            <button
+              onClick={() => setShowNewFeatureResults(false)}
+              className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg transition-all"
+            >
+              ✅ Continue
+            </button>
           </div>
         </motion.div>
       )}

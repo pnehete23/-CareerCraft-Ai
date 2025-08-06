@@ -744,6 +744,95 @@ ${candidateName}`,
   calculateCacheHitRate() {
     return 85 // Simplified cache hit rate
   }
+
+  // 🚀 INSTANT INTEGRATION: Add missing methods for unused APIs
+  async analyzeSkillGaps(currentSkills, targetRole, targetCompanies, userId, isPremium = false) {
+    if (!this.isAvailable) {
+      return {
+        success: false,
+        error: 'AI service not available',
+        fallback: {
+          skillGaps: ['React', 'AWS', 'Docker'],
+          recommendations: ['Learn React for frontend development', 'Get AWS certification', 'Practice Docker containerization']
+        }
+      }
+    }
+
+    try {
+      const { analyzeSkillGaps } = await import('./claude')
+      const result = await analyzeSkillGaps(currentSkills, targetRole, targetCompanies)
+      return { success: true, data: result, userId, isPremium }
+    } catch (error) {
+      console.error('Skill gap analysis error:', error)
+      return { success: false, error: error.message }
+    }
+  }
+
+  async optimizeCareerPath(currentRole, targetRole, timeline, preferences, userId, isPremium = false) {
+    if (!this.isAvailable) {
+      return {
+        success: false,
+        error: 'AI service not available',
+        fallback: {
+          careerPath: ['Learn new skills', 'Get experience', 'Apply for target role'],
+          timeline: `${timeline} years plan`
+        }
+      }
+    }
+
+    try {
+      const { optimizeCareerPath } = await import('./claude')
+      const result = await optimizeCareerPath(currentRole, targetRole, timeline, preferences)
+      return { success: true, data: result, userId, isPremium }
+    } catch (error) {
+      console.error('Career path optimization error:', error)
+      return { success: false, error: error.message }
+    }
+  }
+
+  async generateSalaryNegotiation(role, experience, location, currentSalary, offers, userId, isPremium = false) {
+    if (!this.isAvailable) {
+      return {
+        success: false,
+        error: 'AI service not available',
+        fallback: {
+          marketRate: 'Research market rates for your role',
+          strategy: 'Prepare negotiation talking points'
+        }
+      }
+    }
+
+    try {
+      const { generateSalaryNegotiation } = await import('./claude')
+      const result = await generateSalaryNegotiation(role, experience, location, currentSalary, offers)
+      return { success: true, data: result, userId, isPremium }
+    } catch (error) {
+      console.error('Salary negotiation error:', error)
+      return { success: false, error: error.message }
+    }
+  }
+
+  async generateInterviewPrep(role, company, experience, skills, userId, isPremium = false) {
+    if (!this.isAvailable) {
+      return {
+        success: false,
+        error: 'AI service not available',
+        fallback: {
+          questions: ['Tell me about yourself', 'Why do you want this role?'],
+          tips: ['Research the company', 'Practice common questions']
+        }
+      }
+    }
+
+    try {
+      const { generateInterviewPrep } = await import('./claude')
+      const result = await generateInterviewPrep(role, company, experience, skills)
+      return { success: true, data: result, userId, isPremium }
+    } catch (error) {
+      console.error('Interview prep error:', error)
+      return { success: false, error: error.message }
+    }
+  }
 }
 
 // Export singleton instance

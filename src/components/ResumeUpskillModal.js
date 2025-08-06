@@ -35,6 +35,11 @@ const ResumeUpskillModal = ({ isOpen, onClose, onResumeUploaded }) => {
   const [skillsInputError, setSkillsInputError] = useState(null);
   const [generatedLatexPreview, setGeneratedLatexPreview] = useState('');
   
+  // 🚀 NEW FEATURE STATES - For displaying AI service results
+  const [newFeatureResults, setNewFeatureResults] = useState(null);
+  const [showNewFeatureResults, setShowNewFeatureResults] = useState(false);
+  const [currentFeatureType, setCurrentFeatureType] = useState('');
+  
   const fileInputRef = useRef(null);
   const textareaRef = useRef(null);
   
@@ -1998,6 +2003,107 @@ Sample description\\\\
     }
   };
 
+  // 🚀 NEW FEATURE HANDLER - Handle additional AI services
+  const handleNewFeature = async (featureType) => {
+    if (!enhancedResume?.personalInfo) {
+      setError('Enhanced resume data is required for additional features');
+      return;
+    }
+
+    setIsProcessing(true);
+    setProcessingMessage(`🚀 Preparing ${featureType} analysis...`);
+
+    try {
+      let apiEndpoint = '';
+      let requestData = {};
+
+      switch (featureType) {
+        case 'skill-gap':
+          apiEndpoint = '/api/skill-gap-analysis';
+          requestData = {
+            currentSkills: enhancedResume.skills?.technical || [],
+            targetRole: jobDescription || 'Software Engineer',
+            targetCompanies: ['Tech Companies'],
+            userId: 'user-' + Date.now()
+          };
+          break;
+
+        case 'career-path':
+          apiEndpoint = '/api/career-optimizer';
+          requestData = {
+            currentRole: 'Current Position',
+            targetRole: jobDescription || 'Senior Position',
+            timeline: 3,
+            userId: 'user-' + Date.now()
+          };
+          break;
+
+        case 'salary':
+          apiEndpoint = '/api/salary-negotiation';
+          requestData = {
+            role: jobDescription || 'Software Engineer',
+            experience: 3,
+            location: enhancedResume.personalInfo?.location || 'India',
+            userId: 'user-' + Date.now()
+          };
+          break;
+
+        case 'interview':
+          apiEndpoint = '/api/interview-prep';
+          requestData = {
+            role: jobDescription || 'Software Engineer',
+            company: 'Target Company',
+            experience: 3,
+            skills: enhancedResume.skills?.technical || [],
+            userId: 'user-' + Date.now()
+          };
+          break;
+
+        default:
+          throw new Error('Unknown feature type');
+      }
+
+      const response = await fetch(apiEndpoint, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(requestData),
+      });
+
+      const result = await response.json();
+
+      if (result.success) {
+        // Show success message and data
+        setProcessingMessage(`✅ ${featureType} analysis completed successfully!`);
+        console.log(`${featureType} result:`, result);
+        
+        // 🚀 DISPLAY RESULTS IN UI
+        setNewFeatureResults(result.data);
+        setCurrentFeatureType(featureType);
+        setShowNewFeatureResults(true);
+        
+        // Scroll to results after a brief delay
+        setTimeout(() => {
+          const resultsElement = document.getElementById('new-feature-results');
+          if (resultsElement) {
+            resultsElement.scrollIntoView({ behavior: 'smooth' });
+          }
+        }, 500);
+        
+      } else {
+        throw new Error(result.error || 'Analysis failed');
+      }
+
+    } catch (error) {
+      console.error(`${featureType} analysis error:`, error);
+      setError(`${featureType} analysis failed: ${error.message}`);
+    } finally {
+      setIsProcessing(false);
+      setProcessingMessage('');
+    }
+  };
+
   // Reset component
   const resetComponent = () => {
     setCurrentStep(1);
@@ -2012,6 +2118,10 @@ Sample description\\\\
     setSelectedTemplate('modern');
     setShowPreview(false);
     setGeneratedLatexPreview('');
+    // Reset new feature states
+    setNewFeatureResults(null);
+    setShowNewFeatureResults(false);
+    setCurrentFeatureType('');
   };
 
   // Early return if not open
@@ -2482,6 +2592,351 @@ Sample description\\\\
                 </p>
                   </div>
 
+              {/* 🚀 NEW FEATURE BUTTONS - Additional AI Services */}
+              <div className="bg-gradient-to-br from-dark-800/50 to-dark-700/50 border border-cyber-blue/30 rounded-xl p-6 glass-morph">
+                <h4 className="text-xl font-bold text-white text-center font-cyber mb-4 neon-text-blue">
+                  🚀 Unlock More AI Career Services
+                </h4>
+                <p className="text-gray-300 text-center mb-6 font-tech">
+                  Take your career to the next level with our advanced AI-powered tools
+                </p>
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                  {/* Skill Gap Analysis */}
+                  <div className="space-y-3">
+                    <button
+                      onClick={() => handleNewFeature('skill-gap')}
+                      disabled={isProcessing}
+                      className="w-full group bg-gradient-to-br from-cyber-purple/20 to-purple-900/20 border border-cyber-purple/40 rounded-lg p-4 hover:from-cyber-purple/30 hover:to-purple-900/30 hover:border-cyber-purple/60 transition-all duration-300 text-left disabled:opacity-50"
+                    >
+                      <div className="flex items-center mb-3">
+                        <div className="bg-cyber-purple/30 p-2 rounded-lg border border-cyber-purple/50 group-hover:bg-cyber-purple/40 transition-colors">
+                          {isProcessing && currentFeatureType === 'skill-gap' ? (
+                            <div className="w-5 h-5 border-2 border-cyber-purple border-t-transparent rounded-full animate-spin"></div>
+                          ) : (
+                            <span className="text-lg">🔍</span>
+                          )}
+                        </div>
+                        <span className="text-cyber-purple font-semibold ml-3 font-tech">
+                          {isProcessing && currentFeatureType === 'skill-gap' ? 'Analyzing...' : 'Skill Analysis'}
+                        </span>
+                      </div>
+                      <p className="text-gray-300 text-sm font-tech mb-2">
+                        {isProcessing && currentFeatureType === 'skill-gap' 
+                          ? 'AI is analyzing your skills vs target role...' 
+                          : 'Identify skill gaps and get a personalized learning roadmap'
+                        }
+                      </p>
+                      <div className="text-xs text-cyber-purple font-tech">
+                        ✨ AI-powered insights
+                      </div>
+                    </button>
+                    
+                    {/* Inline Results for Skill Gap */}
+                    {showNewFeatureResults && currentFeatureType === 'skill-gap' && newFeatureResults && (
+                      <div className="bg-gradient-to-br from-purple-900/20 to-indigo-900/20 border border-purple-500/30 rounded-lg p-4 space-y-3 animate-pulse-slow">
+                        <div className="flex items-center justify-between">
+                          <h5 className="font-semibold text-purple-400 text-sm flex items-center">
+                            🎯 Skills Analysis Complete
+                          </h5>
+                          <button 
+                            onClick={() => setShowNewFeatureResults(false)}
+                            className="text-gray-400 hover:text-white text-xs"
+                          >
+                            ✕
+                          </button>
+                        </div>
+                        
+                        {newFeatureResults.skillGaps && (
+                          <div>
+                            <p className="text-xs text-purple-300 mb-2">🔍 Missing Skills:</p>
+                            <div className="grid grid-cols-2 gap-1">
+                              {newFeatureResults.skillGaps.slice(0, 4).map((skill, index) => (
+                                <div key={index} className="bg-purple-500/10 border border-purple-500/20 rounded px-2 py-1 text-xs text-purple-300">
+                                  {skill}
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                        
+                        {newFeatureResults.recommendations && (
+                          <div>
+                            <p className="text-xs text-purple-300 mb-2">💡 Quick Actions:</p>
+                            <div className="space-y-1">
+                              {newFeatureResults.recommendations.slice(0, 2).map((rec, index) => (
+                                <div key={index} className="text-xs text-gray-300 flex items-start">
+                                  <span className="text-purple-400 mr-1">▸</span>
+                                  {rec.substring(0, 60)}...
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                        
+                        <div className="text-center pt-2">
+                          <button 
+                            onClick={() => window.open(`data:text/plain;charset=utf-8,${encodeURIComponent(JSON.stringify(newFeatureResults, null, 2))}`, '_blank')}
+                            className="text-xs text-purple-400 hover:text-purple-300 underline"
+                          >
+                            📋 View Full Report
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Career Path Optimizer */}
+                  <div className="space-y-3">
+                    <button
+                      onClick={() => handleNewFeature('career-optimizer')}
+                      disabled={isProcessing}
+                      className="w-full group bg-gradient-to-br from-cyber-blue/20 to-blue-900/20 border border-cyber-blue/40 rounded-lg p-4 hover:from-cyber-blue/30 hover:to-blue-900/30 hover:border-cyber-blue/60 transition-all duration-300 text-left disabled:opacity-50"
+                    >
+                      <div className="flex items-center mb-3">
+                        <div className="bg-cyber-blue/30 p-2 rounded-lg border border-cyber-blue/50 group-hover:bg-cyber-blue/40 transition-colors">
+                          {isProcessing && currentFeatureType === 'career-optimizer' ? (
+                            <div className="w-5 h-5 border-2 border-cyber-blue border-t-transparent rounded-full animate-spin"></div>
+                          ) : (
+                            <span className="text-lg">🚀</span>
+                          )}
+                        </div>
+                        <span className="text-cyber-blue font-semibold ml-3 font-tech">
+                          {isProcessing && currentFeatureType === 'career-optimizer' ? 'Planning...' : 'Career Roadmap'}
+                        </span>
+                      </div>
+                      <p className="text-gray-300 text-sm font-tech mb-2">
+                        {isProcessing && currentFeatureType === 'career-optimizer' 
+                          ? 'AI is creating your career advancement plan...' 
+                          : 'Get a strategic plan to reach your dream role'
+                        }
+                      </p>
+                      <div className="text-xs text-cyber-blue font-tech">
+                        🎯 Multi-year strategy
+                      </div>
+                    </button>
+                    
+                    {/* Inline Results for Career Optimizer */}
+                    {showNewFeatureResults && currentFeatureType === 'career-optimizer' && newFeatureResults && (
+                      <div className="bg-gradient-to-br from-blue-900/20 to-cyan-900/20 border border-blue-500/30 rounded-lg p-4 space-y-3 animate-pulse-slow">
+                        <div className="flex items-center justify-between">
+                          <h5 className="font-semibold text-blue-400 text-sm">
+                            🚀 Career Path Ready
+                          </h5>
+                          <button 
+                            onClick={() => setShowNewFeatureResults(false)}
+                            className="text-gray-400 hover:text-white text-xs"
+                          >
+                            ✕
+                          </button>
+                        </div>
+                        
+                        {newFeatureResults.careerPath && (
+                          <div>
+                            <p className="text-xs text-blue-300 mb-2">📈 Your Roadmap:</p>
+                            <div className="space-y-2">
+                              {newFeatureResults.careerPath.slice(0, 3).map((step, index) => (
+                                <div key={index} className="bg-blue-500/10 border border-blue-500/20 rounded p-2">
+                                  <div className="flex items-center justify-between">
+                                    <span className="text-xs text-blue-300 font-semibold">
+                                      {step.role || step.title || `Step ${index + 1}`}
+                                    </span>
+                                    <span className="text-xs text-blue-400 bg-blue-500/20 px-1 rounded">
+                                      {step.timeframe || `Year ${index + 1}`}
+                                    </span>
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                        
+                        <div className="text-center pt-2">
+                          <button 
+                            onClick={() => window.open(`data:text/plain;charset=utf-8,${encodeURIComponent(JSON.stringify(newFeatureResults, null, 2))}`, '_blank')}
+                            className="text-xs text-blue-400 hover:text-blue-300 underline"
+                          >
+                            📋 View Full Roadmap
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Salary Negotiation */}
+                  <div className="space-y-3">
+                    <button
+                      onClick={() => handleNewFeature('salary-negotiation')}
+                      disabled={isProcessing}
+                      className="w-full group bg-gradient-to-br from-green-500/20 to-green-900/20 border border-green-500/40 rounded-lg p-4 hover:from-green-500/30 hover:to-green-900/30 hover:border-green-500/60 transition-all duration-300 text-left disabled:opacity-50"
+                    >
+                      <div className="flex items-center mb-3">
+                        <div className="bg-green-500/30 p-2 rounded-lg border border-green-500/50 group-hover:bg-green-500/40 transition-colors">
+                          {isProcessing && currentFeatureType === 'salary-negotiation' ? (
+                            <div className="w-5 h-5 border-2 border-green-500 border-t-transparent rounded-full animate-spin"></div>
+                          ) : (
+                            <span className="text-lg">💰</span>
+                          )}
+                        </div>
+                        <span className="text-green-400 font-semibold ml-3 font-tech">
+                          {isProcessing && currentFeatureType === 'salary-negotiation' ? 'Researching...' : 'Salary Guide'}
+                        </span>
+                      </div>
+                      <p className="text-gray-300 text-sm font-tech mb-2">
+                        {isProcessing && currentFeatureType === 'salary-negotiation' 
+                          ? 'AI is researching market rates and strategies...' 
+                          : 'Master salary negotiation with market insights'
+                        }
+                      </p>
+                      <div className="text-xs text-green-400 font-tech">
+                        💵 Maximize earnings
+                      </div>
+                    </button>
+                    
+                    {/* Inline Results for Salary Negotiation */}
+                    {showNewFeatureResults && currentFeatureType === 'salary-negotiation' && newFeatureResults && (
+                      <div className="bg-gradient-to-br from-green-900/20 to-emerald-900/20 border border-green-500/30 rounded-lg p-4 space-y-3 animate-pulse-slow">
+                        <div className="flex items-center justify-between">
+                          <h5 className="font-semibold text-green-400 text-sm">
+                            💰 Salary Strategy Ready
+                          </h5>
+                          <button 
+                            onClick={() => setShowNewFeatureResults(false)}
+                            className="text-gray-400 hover:text-white text-xs"
+                          >
+                            ✕
+                          </button>
+                        </div>
+                        
+                        {newFeatureResults.strategies && (
+                          <div>
+                            <p className="text-xs text-green-300 mb-2">💡 Top Strategies:</p>
+                            <div className="space-y-1">
+                              {newFeatureResults.strategies.slice(0, 3).map((strategy, index) => (
+                                <div key={index} className="bg-green-500/10 border border-green-500/20 rounded p-2">
+                                  <span className="text-xs text-green-300">
+                                    {strategy.substring(0, 50)}...
+                                  </span>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                        
+                        {newFeatureResults.marketData && (
+                          <div>
+                            <p className="text-xs text-green-300 mb-2">📊 Market Data:</p>
+                            <div className="grid grid-cols-3 gap-2">
+                              {Object.entries(newFeatureResults.marketData).slice(0, 3).map(([key, value]) => (
+                                <div key={key} className="text-center bg-green-500/10 rounded p-1">
+                                  <div className="text-xs font-bold text-green-300">{value}</div>
+                                  <div className="text-xs text-green-400">{key}</div>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                        
+                        <div className="text-center pt-2">
+                          <button 
+                            onClick={() => window.open(`data:text/plain;charset=utf-8,${encodeURIComponent(JSON.stringify(newFeatureResults, null, 2))}`, '_blank')}
+                            className="text-xs text-green-400 hover:text-green-300 underline"
+                          >
+                            📋 View Full Strategy
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Interview Preparation */}
+                  <div className="space-y-3">
+                    <button
+                      onClick={() => handleNewFeature('interview-prep')}
+                      disabled={isProcessing}
+                      className="w-full group bg-gradient-to-br from-orange-500/20 to-orange-900/20 border border-orange-500/40 rounded-lg p-4 hover:from-orange-500/30 hover:to-orange-900/30 hover:border-orange-500/60 transition-all duration-300 text-left disabled:opacity-50"
+                    >
+                      <div className="flex items-center mb-3">
+                        <div className="bg-orange-500/30 p-2 rounded-lg border border-orange-500/50 group-hover:bg-orange-500/40 transition-colors">
+                          {isProcessing && currentFeatureType === 'interview-prep' ? (
+                            <div className="w-5 h-5 border-2 border-orange-500 border-t-transparent rounded-full animate-spin"></div>
+                          ) : (
+                            <span className="text-lg">🎯</span>
+                          )}
+                        </div>
+                        <span className="text-orange-400 font-semibold ml-3 font-tech">
+                          {isProcessing && currentFeatureType === 'interview-prep' ? 'Preparing...' : 'Interview Prep'}
+                        </span>
+                      </div>
+                      <p className="text-gray-300 text-sm font-tech mb-2">
+                        {isProcessing && currentFeatureType === 'interview-prep' 
+                          ? 'AI is generating tailored interview questions...' 
+                          : 'Practice with AI-generated interview questions'
+                        }
+                      </p>
+                      <div className="text-xs text-orange-400 font-tech">
+                        🎪 Role-specific prep
+                      </div>
+                    </button>
+                    
+                    {/* Inline Results for Interview Prep */}
+                    {showNewFeatureResults && currentFeatureType === 'interview-prep' && newFeatureResults && (
+                      <div className="bg-gradient-to-br from-orange-900/20 to-amber-900/20 border border-orange-500/30 rounded-lg p-4 space-y-3 animate-pulse-slow">
+                        <div className="flex items-center justify-between">
+                          <h5 className="font-semibold text-orange-400 text-sm">
+                            🎯 Questions Ready
+                          </h5>
+                          <button 
+                            onClick={() => setShowNewFeatureResults(false)}
+                            className="text-gray-400 hover:text-white text-xs"
+                          >
+                            ✕
+                          </button>
+                        </div>
+                        
+                        {newFeatureResults.questions && (
+                          <div>
+                            <p className="text-xs text-orange-300 mb-2">❓ Sample Questions:</p>
+                            <div className="space-y-2">
+                              {newFeatureResults.questions.slice(0, 3).map((question, index) => (
+                                <div key={index} className="bg-orange-500/10 border border-orange-500/20 rounded p-2">
+                                  <span className="text-xs text-orange-300">
+                                    {question.substring(0, 70)}...
+                                  </span>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                        
+                        {newFeatureResults.tips && (
+                          <div>
+                            <p className="text-xs text-orange-300 mb-2">💡 Quick Tips:</p>
+                            <div className="space-y-1">
+                              {newFeatureResults.tips.slice(0, 2).map((tip, index) => (
+                                <div key={index} className="text-xs text-gray-300 flex items-start">
+                                  <span className="text-orange-400 mr-1">▸</span>
+                                  {tip.substring(0, 60)}...
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                        
+                        <div className="text-center pt-2">
+                          <button 
+                            onClick={() => window.open(`data:text/plain;charset=utf-8,${encodeURIComponent(JSON.stringify(newFeatureResults, null, 2))}`, '_blank')}
+                            className="text-xs text-orange-400 hover:text-orange-300 underline"
+                          >
+                            📋 View All Questions
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+
               {/* Template Selection */}
               <div className="space-y-6">
                 <h4 className="text-xl font-bold text-white text-center font-cyber">Choose Your LaTeX Template</h4>
@@ -2578,6 +3033,170 @@ Sample description\\\\
                     </div>
               )}
 
+              {/* 🚀 NEW FEATURE RESULTS DISPLAY */}
+              {showNewFeatureResults && newFeatureResults && (
+                <div id="new-feature-results" className="bg-gradient-to-br from-green-900/20 to-emerald-800/20 border border-green-500/30 rounded-xl p-6 glass-morph">
+                  <div className="flex items-center justify-between mb-6">
+                    <h4 className="font-bold text-white flex items-center font-cyber">
+                      <Sparkles className="w-6 h-6 mr-3 text-green-400" />
+                      🚀 {currentFeatureType.replace('-', ' ').toUpperCase()} ANALYSIS RESULTS
+                    </h4>
+                    <button 
+                      onClick={() => setShowNewFeatureResults(false)}
+                      className="text-gray-400 hover:text-white transition-colors"
+                    >
+                      ✕
+                    </button>
+                  </div>
+
+                  <div className="space-y-6">
+                    {/* Dynamic Results Based on Feature Type */}
+                    {currentFeatureType === 'skill-gap' && (
+                      <div className="space-y-4">
+                        {newFeatureResults.skillGaps && (
+                          <div className="bg-dark-800/50 rounded-lg p-4">
+                            <h5 className="font-semibold text-orange-400 mb-3 font-tech">🎯 Skill Gaps Identified</h5>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                              {newFeatureResults.skillGaps.map((skill, index) => (
+                                <div key={index} className="bg-orange-500/10 border border-orange-500/30 rounded-lg p-3">
+                                  <span className="text-orange-300 font-tech">{skill}</span>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                        
+                        {newFeatureResults.recommendations && (
+                          <div className="bg-dark-800/50 rounded-lg p-4">
+                            <h5 className="font-semibold text-blue-400 mb-3 font-tech">💡 Learning Recommendations</h5>
+                            <ul className="space-y-2">
+                              {newFeatureResults.recommendations.map((rec, index) => (
+                                <li key={index} className="text-gray-300 font-tech flex items-start">
+                                  <span className="text-blue-400 mr-2">▸</span>
+                                  {rec}
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    {currentFeatureType === 'career-optimizer' && (
+                      <div className="space-y-4">
+                        {newFeatureResults.careerPath && (
+                          <div className="bg-dark-800/50 rounded-lg p-4">
+                            <h5 className="font-semibold text-purple-400 mb-3 font-tech">🚀 Career Advancement Path</h5>
+                            <div className="space-y-3">
+                              {newFeatureResults.careerPath.map((step, index) => (
+                                <div key={index} className="bg-purple-500/10 border border-purple-500/30 rounded-lg p-3">
+                                  <div className="flex items-center justify-between">
+                                    <span className="text-purple-300 font-tech font-semibold">{step.role || step.title}</span>
+                                    <span className="text-xs text-purple-400 bg-purple-500/20 px-2 py-1 rounded">
+                                      {step.timeframe || `Year ${index + 1}`}
+                                    </span>
+                                  </div>
+                                  <p className="text-gray-300 text-sm mt-2">{step.description || step.details}</p>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    {currentFeatureType === 'salary-negotiation' && (
+                      <div className="space-y-4">
+                        {newFeatureResults.strategies && (
+                          <div className="bg-dark-800/50 rounded-lg p-4">
+                            <h5 className="font-semibold text-green-400 mb-3 font-tech">💰 Negotiation Strategies</h5>
+                            <ul className="space-y-2">
+                              {newFeatureResults.strategies.map((strategy, index) => (
+                                <li key={index} className="text-gray-300 font-tech flex items-start">
+                                  <span className="text-green-400 mr-2">▸</span>
+                                  {strategy}
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
+                        
+                        {newFeatureResults.marketData && (
+                          <div className="bg-dark-800/50 rounded-lg p-4">
+                            <h5 className="font-semibold text-cyan-400 mb-3 font-tech">📊 Market Insights</h5>
+                            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                              {Object.entries(newFeatureResults.marketData).map(([key, value]) => (
+                                <div key={key} className="text-center">
+                                  <div className="text-2xl font-bold text-cyan-300">{value}</div>
+                                  <div className="text-xs text-gray-400 uppercase tracking-wide">{key}</div>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    {currentFeatureType === 'interview-prep' && (
+                      <div className="space-y-4">
+                        {newFeatureResults.questions && (
+                          <div className="bg-dark-800/50 rounded-lg p-4">
+                            <h5 className="font-semibold text-yellow-400 mb-3 font-tech">❓ Interview Questions</h5>
+                            <div className="space-y-3">
+                              {newFeatureResults.questions.map((question, index) => (
+                                <div key={index} className="bg-yellow-500/10 border border-yellow-500/30 rounded-lg p-3">
+                                  <span className="text-yellow-300 font-tech">{question}</span>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                        
+                        {newFeatureResults.tips && (
+                          <div className="bg-dark-800/50 rounded-lg p-4">
+                            <h5 className="font-semibold text-blue-400 mb-3 font-tech">💡 Preparation Tips</h5>
+                            <ul className="space-y-2">
+                              {newFeatureResults.tips.map((tip, index) => (
+                                <li key={index} className="text-gray-300 font-tech flex items-start">
+                                  <span className="text-blue-400 mr-2">▸</span>
+                                  {tip}
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    {/* Generic fallback for any other data */}
+                    {!['skill-gap', 'career-optimizer', 'salary-negotiation', 'interview-prep'].includes(currentFeatureType) && (
+                      <div className="bg-dark-800/50 rounded-lg p-4">
+                        <h5 className="font-semibold text-gray-400 mb-3 font-tech">📄 Analysis Results</h5>
+                        <pre className="text-gray-300 text-sm overflow-auto bg-dark-900/50 p-3 rounded">
+                          {JSON.stringify(newFeatureResults, null, 2)}
+                        </pre>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Action Buttons */}
+                  <div className="mt-6 flex justify-center space-x-4">
+                    <button
+                      onClick={() => navigator.clipboard.writeText(JSON.stringify(newFeatureResults, null, 2))}
+                      className="bg-dark-700 hover:bg-dark-600 text-white px-4 py-2 rounded-lg font-tech transition-all"
+                    >
+                      📋 Copy Results
+                    </button>
+                    <button
+                      onClick={() => setShowNewFeatureResults(false)}
+                      className="bg-cyber-blue hover:bg-cyber-purple text-white px-4 py-2 rounded-lg font-tech transition-all"
+                    >
+                      ✅ Continue to Download
+                    </button>
+                  </div>
+                </div>
+              )}
+
               {/* LaTeX Preview */}
               <div className="bg-dark-800 border border-cyber-blue/30 rounded-xl p-6 glass-morph">
                 <div className="flex items-center justify-between mb-6">
@@ -2632,14 +3251,28 @@ Sample description\\\\
                       </button>
                     </div>
                   ) : (
-                  <div className="bg-dark-700 rounded-lg p-4 max-h-96 overflow-y-auto border border-gray-600">
-                    <div className="bg-white rounded-lg shadow-lg overflow-hidden relative" style={{ fontFamily: 'Arial, sans-serif', fontSize: '14px', lineHeight: '1.6', color: '#1f2937' }}>
+                  <div className="bg-dark-700 rounded-lg border border-gray-600 shadow-xl">
+                    {/* Preview Header */}
+                    <div className="flex items-center justify-between p-4 border-b border-gray-600">
+                      <h3 className="text-lg font-semibold text-white flex items-center">
+                        <Sparkles className="w-5 h-5 mr-2 text-cyber-purple" />
+                        Enhanced Resume Preview
+                      </h3>
+                      <div className="flex items-center space-x-3">
+                        <span className="text-sm text-gray-300">Claude AI Response</span>
+                        <div className="w-2 h-2 bg-green-400 rounded-full animate-pulse"></div>
+                      </div>
+                    </div>
+                    
+                    {/* Scrollable Content */}
+                    <div className="p-6 max-h-[65vh] overflow-y-auto">
+                      <div className="bg-white rounded-lg shadow-lg overflow-hidden relative" style={{ fontFamily: 'Arial, sans-serif', fontSize: '15px', lineHeight: '1.7', color: '#1f2937' }}>
                       {/* AI Enhancement indicator */}
                       <div className="absolute top-3 right-3 bg-green-500 text-white px-2 py-1 rounded-full text-xs font-medium z-10">
                         ✨ AI Enhanced
                       </div>
                       
-                      <div className="p-8">
+                      <div className="p-10">
                         {/* Header Section - LaTeX Style */}
                         <div className="mb-8 pb-6 border-b-2 border-gray-300">
                           <h1 className="text-3xl font-bold mb-3 text-gray-900">
@@ -2667,7 +3300,7 @@ Sample description\\\\
 
                         {/* Professional Summary */}
                         <div className="mb-8">
-                          <h2 className="text-xl font-bold mb-4 text-gray-800 border-b-2 border-gray-300 pb-2">
+                          <h2 className="text-xl font-bold mb-5 text-gray-800 border-b-2 border-gray-300 pb-3">
                             Professional Summary
                           </h2>
                           <div 
@@ -2684,7 +3317,7 @@ Sample description\\\\
                         {/* Professional Experience */}
                         {enhancedResume.experience?.length > 0 && (
                           <div className="mb-8">
-                            <h2 className="text-xl font-bold mb-4 text-gray-800 border-b-2 border-gray-300 pb-2">
+                            <h2 className="text-xl font-bold mb-5 text-gray-800 border-b-2 border-gray-300 pb-3">
                               Professional Experience
                             </h2>
                             <div className="ml-2">
@@ -2723,7 +3356,7 @@ Sample description\\\\
                         {/* Education Section */}
                         {enhancedResume.education?.length > 0 && (
                           <div className="mb-8">
-                            <h2 className="text-xl font-bold mb-4 text-gray-800 border-b-2 border-gray-300 pb-2">
+                            <h2 className="text-xl font-bold mb-5 text-gray-800 border-b-2 border-gray-300 pb-3">
                               Education
                             </h2>
                             <div className="ml-2">
@@ -2743,7 +3376,7 @@ Sample description\\\\
                         {/* Technical Skills */}
                         {enhancedResume.skills && Object.keys(enhancedResume.skills).length > 0 && (
                           <div className="mb-8">
-                            <h2 className="text-xl font-bold mb-4 text-gray-800 border-b-2 border-gray-300 pb-2">
+                            <h2 className="text-xl font-bold mb-5 text-gray-800 border-b-2 border-gray-300 pb-3">
                               Technical Skills
                             </h2>
                             <div className="ml-2 space-y-3">
@@ -2766,7 +3399,7 @@ Sample description\\\\
                         {/* Projects */}
                         {enhancedResume.projects?.length > 0 && (
                           <div className="mb-8">
-                            <h2 className="text-xl font-bold mb-4 text-gray-800 border-b-2 border-gray-300 pb-2">
+                            <h2 className="text-xl font-bold mb-5 text-gray-800 border-b-2 border-gray-300 pb-3">
                               Key Projects
                             </h2>
                             <div className="ml-2">
@@ -2793,7 +3426,7 @@ Sample description\\\\
                         {/* Certifications */}
                         {enhancedResume.certifications?.length > 0 && (
                           <div className="mb-8">
-                            <h2 className="text-xl font-bold mb-4 text-gray-800 border-b-2 border-gray-300 pb-2">
+                            <h2 className="text-xl font-bold mb-5 text-gray-800 border-b-2 border-gray-300 pb-3">
                               Certifications & Achievements
                             </h2>
                             <ul className="list-disc list-inside text-gray-700 space-y-2 ml-2">
@@ -2804,8 +3437,8 @@ Sample description\\\\
                           </div>
                         )}
                       </div>
-          </div>
-
+                      </div>
+                    </div>
                   </div>
                   )
                 )}
@@ -2893,86 +3526,93 @@ Sample description\\\\
                 </div>
               </div>
 
-              {/* Action Buttons */}
-              <div className="flex justify-center space-x-4">
-                <button
-                  onClick={() => setCurrentStep(3)}
-                  className="px-6 py-3 border border-gray-600 text-gray-300 rounded-lg hover:bg-dark-700 transition-colors font-tech"
-                  disabled={isProcessing}
-                >
-                  Back
-                </button>
-                
-                {/* PDF Download Button - Primary */}
-                {enhancedResume?.pdfReady && enhancedResume?.latexCode && (
+              {/* Action Buttons - Improved Layout */}
+              <div className="space-y-6">
+                {/* Primary Action Row */}
+                <div className="flex flex-col sm:flex-row justify-center gap-4 sm:gap-6">
+                  {/* PDF Download Button - Primary */}
+                  {enhancedResume?.pdfReady && enhancedResume?.latexCode && (
+                    <button
+                      onClick={generateAndDownloadPDF}
+                      disabled={isProcessing}
+                      className={`px-8 py-4 rounded-lg font-semibold flex items-center justify-center space-x-2 transition-all duration-200 font-tech min-w-[200px] ${
+                        !isProcessing
+                          ? 'bg-gradient-to-r from-cyber-purple to-cyber-blue hover:from-purple-700 hover:to-blue-700 text-white shadow-neon hover:shadow-neon-intense transform hover:scale-105'
+                          : 'bg-gray-600 text-gray-400 cursor-not-allowed'
+                      }`}
+                    >
+                      {isProcessing ? (
+                        <>
+                          <Loader2 className="w-5 h-5 animate-spin" />
+                          <span>Generating PDF...</span>
+                        </>
+                      ) : (
+                        <>
+                          <Download className="w-5 h-5" />
+                          <span>📄 Download PDF</span>
+                        </>
+                      )}
+                    </button>
+                  )}
+
+                  {/* LaTeX Download Button */}
                   <button
-                    onClick={generateAndDownloadPDF}
+                    onClick={handleGenerateResume}
                     disabled={isProcessing}
-                    className={`px-8 py-3 rounded-lg font-semibold flex items-center space-x-2 transition-colors font-tech ${
+                    className={`px-6 py-4 rounded-lg font-semibold flex items-center justify-center space-x-2 transition-all duration-200 font-tech min-w-[180px] ${
                       !isProcessing
-                        ? 'bg-gradient-to-r from-cyber-purple to-cyber-blue hover:from-purple-700 hover:to-blue-700 text-white shadow-neon'
+                        ? 'bg-dark-700 border border-cyber-blue text-cyber-blue hover:bg-cyber-blue hover:text-white hover:shadow-lg transform hover:scale-105'
                         : 'bg-gray-600 text-gray-400 cursor-not-allowed'
                     }`}
                   >
                     {isProcessing ? (
                       <>
-                        <Loader2 className="w-5 h-5 animate-spin" />
-                        <span>Generating PDF...</span>
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        <span>Generating...</span>
                       </>
                     ) : (
                       <>
-                        <Download className="w-5 h-5" />
-                        <span>📄 Download PDF</span>
+                        <FileText className="w-4 h-4" />
+                        <span>📝 Download LaTeX</span>
                       </>
                     )}
-                </button>
-              )}
+                  </button>
+                </div>
 
-                {/* LaTeX Preview Button */}
-                <button
-                  onClick={generateLatexPreview}
-                  disabled={isProcessing}
-                  className={`px-6 py-3 rounded-lg font-semibold flex items-center space-x-2 transition-colors font-tech ${
-                    !isProcessing
-                      ? 'bg-dark-700 border border-cyber-blue text-cyber-blue hover:bg-cyber-blue hover:text-white'
-                      : 'bg-gray-600 text-gray-400 cursor-not-allowed'
-                  }`}
-                >
-                  {isProcessing ? (
-                    <>
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                      <span>Generating...</span>
-                    </>
-                  ) : (
-                    <>
-                      <Eye className="w-4 h-4" />
-                      <span>👁️ Preview LaTeX</span>
-                    </>
-                  )}
-                </button>
+                {/* Secondary Action Row */}
+                <div className="flex flex-col sm:flex-row justify-center gap-4 sm:gap-6">
+                  {/* LaTeX Preview Button */}
+                  <button
+                    onClick={generateLatexPreview}
+                    disabled={isProcessing}
+                    className={`px-6 py-3 rounded-lg font-semibold flex items-center justify-center space-x-2 transition-all duration-200 font-tech min-w-[160px] ${
+                      !isProcessing
+                        ? 'bg-dark-700 border border-cyber-purple text-cyber-purple hover:bg-cyber-purple hover:text-white hover:shadow-lg transform hover:scale-105'
+                        : 'bg-gray-600 text-gray-400 cursor-not-allowed'
+                    }`}
+                  >
+                    {isProcessing ? (
+                      <>
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        <span>Previewing...</span>
+                      </>
+                    ) : (
+                      <>
+                        <Eye className="w-4 h-4" />
+                        <span>👁️ Preview LaTeX</span>
+                      </>
+                    )}
+                  </button>
 
-                {/* LaTeX Download Button - Secondary */}
-                <button
-                  onClick={handleGenerateResume}
-                  disabled={isProcessing}
-                  className={`px-6 py-3 rounded-lg font-semibold flex items-center space-x-2 transition-colors font-tech ${
-                    !isProcessing
-                      ? 'bg-dark-700 border border-cyber-blue text-cyber-blue hover:bg-cyber-blue hover:text-white'
-                      : 'bg-gray-600 text-gray-400 cursor-not-allowed'
-                  }`}
-                >
-                  {isProcessing ? (
-                    <>
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                      <span>Generating...</span>
-                    </>
-                  ) : (
-                    <>
-                    <FileText className="w-4 h-4" />
-                      <span>📝 Download LaTeX</span>
-                    </>
-                  )}
-                </button>
+                  {/* Back Button */}
+                  <button
+                    onClick={() => setCurrentStep(3)}
+                    className="px-6 py-3 border border-gray-600 text-gray-300 rounded-lg hover:bg-dark-700 hover:border-gray-500 transition-all duration-200 font-tech min-w-[120px] flex items-center justify-center"
+                    disabled={isProcessing}
+                  >
+                    <span>← Back</span>
+                  </button>
+                </div>
               </div>
 
               {/* Additional Actions */}
