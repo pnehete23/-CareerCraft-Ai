@@ -92,16 +92,7 @@ export default function Pricing() {
     <section id="pricing" className="relative py-20 overflow-hidden">
       {/* Aurora Background */}
               <div className="absolute inset-0 bg-black"></div>
-      <div className="absolute inset-0">
-        <div className="absolute top-0 left-1/4 w-96 h-96 bg-pink-500/20 rounded-full blur-3xl aurora-animate-1"></div>
-        <div className="absolute top-1/3 right-1/4 w-80 h-80 bg-pink-500/20 rounded-full blur-3xl aurora-animate-2 delay-700"></div>
-        <div className="absolute bottom-1/4 left-1/3 w-72 h-72 bg-blue-500/25 rounded-full blur-3xl aurora-float delay-1000"></div>
-        <div className="absolute bottom-0 right-1/3 w-64 h-64 bg-cyan-500/20 rounded-full blur-3xl aurora-animate-1 delay-500"></div>
-        
-        {/* Additional floating orbs */}
-        <div className="absolute top-1/2 left-1/6 w-32 h-32 bg-pink-400/15 rounded-full blur-2xl aurora-float delay-300"></div>
-        <div className="absolute top-3/4 right-1/6 w-40 h-40 bg-pink-400/20 rounded-full blur-2xl aurora-animate-2 delay-1200"></div>
-      </div>
+      {/* Clean background - no weird circles */}
       
       {/* Remove glass overlay for pure black background */}
       <div className="relative max-w-7xl mx-auto px-6 z-10">
@@ -194,13 +185,11 @@ export default function Pricing() {
               {/* Rotating aurora rim */}
                               <div className="absolute inset-0 rounded-3xl bg-gradient-to-r from-pink-400/20 via-pink-300/20 to-pink-400/20 opacity-0 group-hover:opacity-100 transition-opacity duration-700"></div>
               
-              {/* Floating orbs */}
-              <div className="absolute top-4 right-4 w-2 h-2 bg-pink-400/60 rounded-full animate-ping delay-300"></div>
-              <div className="absolute bottom-6 left-6 w-1 h-1 bg-pink-400/60 rounded-full animate-ping delay-700"></div>
+              {/* Clean design - no floating orbs */}
               
               {/* Popular Badge */}
               {plan.popular && (
-                <div className="absolute -top-5 -right-5 bg-gradient-to-br from-purple-500 to-pink-500 text-white px-8 py-6 transform rotate-12 shadow-2xl backdrop-blur-sm border border-white/20">
+                <div className="absolute -top-5 -right-5 bg-gradient-to-br from-pink-500 to-pink-600 text-white px-8 py-6 transform rotate-12 shadow-2xl backdrop-blur-sm border border-white/20">
                   <span className="block text-xs font-bold">MOST POPULAR</span>
                 </div>
               )}

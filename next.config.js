@@ -11,16 +11,7 @@ const nextConfig = {
         net: false,
         tls: false,
         crypto: false,
-        redis: false, // Don't bundle Redis on client side
       };
-    }
-    
-    // Mark Redis as external for server-side to avoid bundling issues
-    if (isServer) {
-      config.externals = config.externals || [];
-      if (Array.isArray(config.externals)) {
-        config.externals.push('redis');
-      }
     }
     
     config.module.rules.push({

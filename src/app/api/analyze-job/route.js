@@ -1,90 +1,33 @@
 import { NextResponse } from 'next/server'
 import { AIResumeServices } from '@/lib/ai-services'
-import { ResponseHelpers } from '@/lib/api-response-headers'
-import { cacheWithFallback, cacheKeys } from '@/lib/cache/enhanced-cache'
 
 const aiResumeServices = new AIResumeServices()
-
-// Enhanced rate limiting with better granularity
-const rateLimitStore = new Map()
-const RATE_LIMITS = {
-  requests: 150, // per hour
-  burst: 25,     // per minute
-  premium: 3     // multiplier for premium users
-}
-
-function checkRateLimit(identifier, isPremium = false) {
-  const now = Date.now()
-  const hourKey = `${identifier}:${Math.floor(now / 3600000)}`
-  const minuteKey = `${identifier}:${Math.floor(now / 60000)}`
-  
-  const hourRequests = rateLimitStore.get(hourKey) || 0
-  const minuteRequests = rateLimitStore.get(minuteKey) || 0
-  
-  const hourLimit = RATE_LIMITS.requests * (isPremium ? RATE_LIMITS.premium : 1)
-  const minuteLimit = RATE_LIMITS.burst * (isPremium ? RATE_LIMITS.premium : 1)
-  
-  if (hourRequests >= hourLimit || minuteRequests >= minuteLimit) {
-    return { allowed: false, remaining: Math.max(0, hourLimit - hourRequests) }
-  }
-  
-  rateLimitStore.set(hourKey, hourRequests + 1)
-  rateLimitStore.set(minuteKey, minuteRequests + 1)
-  
-  // Cleanup old entries
-  setTimeout(() => {
-    rateLimitStore.delete(hourKey)
-    rateLimitStore.delete(minuteKey)
-  }, 3600000)
-  
-  return { allowed: true, remaining: hourLimit - hourRequests - 1 }
-}
 
 export async function POST(request) {
   const startTime = Date.now()
   
   try {
-    // Enhanced rate limiting check
-    const clientIP = request.headers.get('x-forwarded-for') || 
-                    request.headers.get('x-real-ip') || 
-                    '127.0.0.1'
-    const isPremium = request.headers.get('x-user-tier') === 'premium'
-    const rateLimitCheck = checkRateLimit(clientIP, isPremium)
-    
-    if (!rateLimitCheck.allowed) {
-      return ResponseHelpers.error('Rate limit exceeded. Please try again later.', 429)
-    }
-    
-    console.log('🚀 Starting Enhanced AI Job Analysis API...')
+    console.log('🚀 Starting AI Job Analysis API...')
     
     const { jobDescription, resumeData } = await request.json()
     
-    console.log('📊 Enhanced request parameters:', {
+    console.log('📊 Request parameters:', {
       hasJobDescription: !!jobDescription,
       jobDescriptionLength: jobDescription?.length || 0,
-      hasResumeData: !!resumeData,
-      rateLimitRemaining: rateLimitCheck.remaining
+      hasResumeData: !!resumeData
+      
     })
 
-    // Enhanced validation with better error responses
+    // Enhanced validation
     if (!jobDescription || jobDescription.trim().length < 10) {
-      return ResponseHelpers.error('Job description must be at least 10 characters long', 400)
-    }
-    
-    // Enhanced caching with optimized keys
-    const cacheKey = `job-analysis:${jobDescription.substring(0, 200).replace(/\s+/g, '-')}:${resumeData ? 'with-resume' : 'no-resume'}`
-    
-    // Check enhanced cache first
-    console.log('🔍 Checking enhanced cache for job analysis...')
-    const cachedResult = await cacheWithFallback.analysis.get(cacheKey)
-    if (cachedResult) {
-      console.log('⚡ Cache hit! Returning cached job analysis')
-      return ResponseHelpers.cached({
-        ...cachedResult,
-        fromCache: true,
-        processingTime: Date.now() - startTime,
-        rateLimitRemaining: rateLimitCheck.remaining
-      }, 'mediumCache')
+      return NextResponse.json(
+        { 
+          success: false,
+          error: 'Job description must be at least 10 characters long',
+          code: 'INVALID_JOB_DESCRIPTION'
+        },
+        { status: 400 }
+      )
     }
 
     console.log('✅ Validation passed, calling AI services...')
@@ -158,30 +101,27 @@ export async function POST(request) {
       
       // Analysis metadata
       metadata: {
-        version: '2.0.0-Enhanced',
+        version: '2.0.0',
         timestamp: new Date().toISOString(),
         requestId: `jobanalysis_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
-        hasResumeMatch: !!resumeData,
-        rateLimitRemaining: rateLimitCheck.remaining,
-        enhanced: true,
-        cached: false
+        hasResumeMatch: !!resumeData
       }
     }
 
-    // Cache the successful result with optimized TTL (1 hour for job analysis)
-    await cacheWithFallback.analysis.set(cacheKey, response, {
-      ttl: 60 * 60 * 1000, // 1 hour - job market data is fairly stable
-      tags: ['job-analysis', analysisResult.analysis?.industry || 'technology', 'ai-powered']
-    })
-
-    console.log('✅ Enhanced API response prepared successfully:', {
+    console.log('✅ API response prepared successfully:', {
       matchScore: response.matchScore,
       skillsCount: response.jobDetails.requiredSkills.length,
-      recommendationsCount: response.recommendations.length,
-      cached: true
+      recommendationsCount: response.recommendations.length
     })
     
-    return ResponseHelpers.cached(response, 'mediumCache')
+    return NextResponse.json(response, { 
+      status: 200,
+      headers: {
+        'X-Processing-Time': processingTime.toString(),
+        'X-AI-Model': analysisResult.metadata?.model || 'gpt-3.5-turbo',
+        'X-Analysis-Type': resumeData ? 'with-resume' : 'job-only'
+      }
+    })
 
   } catch (error) {
     const processingTime = Date.now() - startTime

@@ -9,42 +9,6 @@ import { latexResumeGenerator } from '../lib/latex-resume-generator'
 import { toast } from 'react-hot-toast'
 import { enhancedFetch } from '../lib/api-migration-helper'
 
-// Enhanced performance tracking and optimization
-const performanceMetrics = {
-  startTime: Date.now(),
-  cacheHits: 0,
-  cacheMisses: 0,
-  avgResponseTime: 0
-}
-
-// Client-side caching for faster UX
-const clientCache = new Map()
-const CACHE_TTL = 5 * 60 * 1000 // 5 minutes client cache
-
-function getCachedResult(key) {
-  const cached = clientCache.get(key)
-  if (cached && Date.now() - cached.timestamp < CACHE_TTL) {
-    performanceMetrics.cacheHits++
-    return cached.data
-  }
-  clientCache.delete(key)
-  performanceMetrics.cacheMisses++
-  return null
-}
-
-function setCachedResult(key, data) {
-  clientCache.set(key, {
-    data,
-    timestamp: Date.now()
-  })
-  
-  // Cleanup old entries
-  if (clientCache.size > 50) {
-    const oldestKey = clientCache.keys().next().value
-    clientCache.delete(oldestKey)
-  }
-}
-
 export default function LaTeXResumeGenerator({ userData, onClose, isOpen = true }) {
   const [jobDescription, setJobDescription] = useState('')
   const [selectedTemplate, setSelectedTemplate] = useState('modern')
@@ -548,28 +512,13 @@ ${project.description || 'Project description'}\\\\
   }
 
   const handleGenerateResume = async () => {
-    const startTime = Date.now()
-    console.log('🚀 Enhanced LATEX GENERATOR: Starting high-performance LaTeX generation...')
+    console.log('🔥 LATEX GENERATOR: Starting LaTeX generation...')
     console.log('📝 LATEX GENERATOR: User data:', userData)
     console.log('📝 LATEX GENERATOR: Job description:', jobDescription)
     
     if (!jobDescription.trim()) {
       console.error('❌ LATEX GENERATOR: No job description provided')
       toast.error('Please enter a job description for AI optimization')
-      return
-    }
-
-    // Enhanced cache key generation for better hit rates
-    const cacheKey = `latex-${selectedTemplate}-${jobDescription.substring(0, 100).replace(/\s+/g, '-')}-${userData?.personalInfo?.name || 'anonymous'}`
-    
-    // Check client-side cache first for instant response
-    console.log('🔍 Checking client cache...')
-    const cachedResult = getCachedResult(cacheKey)
-    if (cachedResult) {
-      console.log('⚡ Client cache hit! Loading instantly...')
-      setGeneratedLatex(cachedResult.latexCode)
-      setAnalysisResults(cachedResult.analysis)
-      toast.success('⚡ Loaded from cache - instant generation!')
       return
     }
 
@@ -589,16 +538,13 @@ ${project.description || 'Project description'}\\\\
     setIsGenerating(true)
 
     try {
-      console.log('📤 LATEX GENERATOR: Sending enhanced request to /api/generate-latex...')
+      console.log('📤 LATEX GENERATOR: Sending request to /api/generate-latex...')
       
-      // Enhanced API call with performance headers
-      const response = await enhancedFetch('/api/generate-latex', {
+      // Call AI API to generate LaTeX code
+      const response = await fetch('/api/generate-latex', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'X-User-Tier': 'premium', // For better rate limits
-          'X-Cache-Preference': 'fast', // Hint for server caching
-          'X-Performance-Mode': 'optimized'
         },
         body: JSON.stringify({
           resumeData: userData || {},
@@ -606,9 +552,7 @@ ${project.description || 'Project description'}\\\\
           template: selectedTemplate,
           enhancementLevel: 'professional',
           uploadedResumeText: uploadedResumeText,
-          useAIExtraction: !hasUserData,
-          cacheKey: cacheKey, // Help server with caching
-          requestId: `latex_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`
+          useAIExtraction: !hasUserData
         })
       })
 
@@ -627,35 +571,10 @@ ${project.description || 'Project description'}\\\\
       console.log('📄 LATEX GENERATOR: Received result:', result)
 
       if (result.success) {
-        const processingTime = Date.now() - startTime
-        
-        // Store in client cache for instant future access
-        setCachedResult(cacheKey, {
-          latexCode: result.latexCode,
-          analysis: result.analysis
-        })
-        
         setGeneratedLatex(result.latexCode)
         setAnalysisResults(result.analysis)
-        
-        // Update performance metrics
-        performanceMetrics.avgResponseTime = 
-          (performanceMetrics.avgResponseTime + processingTime) / 2
-        
-        console.log('✅ Enhanced LATEX GENERATOR: LaTeX code generated successfully')
-        console.log(`⚡ Performance: ${processingTime}ms (avg: ${Math.round(performanceMetrics.avgResponseTime)}ms)`)
-        console.log(`📊 Cache stats: ${performanceMetrics.cacheHits} hits, ${performanceMetrics.cacheMisses} misses`)
-        
-        toast.success(`🎉 AI-optimized LaTeX resume generated in ${processingTime}ms!`)
-        
-        // Preemptively cache related templates for faster switching
-        if (result.suggestedTemplates) {
-          result.suggestedTemplates.forEach(template => {
-            const templateCacheKey = cacheKey.replace(selectedTemplate, template)
-            // Pre-warm cache hint (doesn't execute, just suggests)
-            console.log(`💡 Suggested preload: ${template} template`)
-          })
-        }
+        console.log('✅ LATEX GENERATOR: LaTeX code set successfully')
+        toast.success('🎉 FRIDAY has generated your AI-optimized LaTeX resume!')
       } else {
         throw new Error(result.error || 'Failed to generate LaTeX code')
       }

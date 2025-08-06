@@ -14,11 +14,11 @@ const API_MAPPINGS = {
   // '/api/generate-latex': '/api/generate-latex-enhanced'
 }
 
-// Feature flags for gradual rollout - FORCE ENABLE for immediate performance gains
+// Feature flags for gradual rollout
 const MIGRATION_FLAGS = {
-  useEnhancedAPIs: true, // Force enable enhanced APIs
-  percentageRollout: 100, // 100% rollout 
-  enabledComponents: [] // Empty array means all components (no restrictions)
+  useEnhancedAPIs: process.env.NEXT_PUBLIC_USE_ENHANCED_APIS === 'true' || true, // Enable for testing
+  percentageRollout: parseInt(process.env.NEXT_PUBLIC_ENHANCED_API_PERCENTAGE || '100'), // 100% for testing
+  enabledComponents: process.env.NEXT_PUBLIC_ENHANCED_API_COMPONENTS?.split(',') || ['LaTeXResumeGenerator', 'ResumeUpskillModal', 'ComprehensiveResumeEnhancer']
 }
 
 // Get the appropriate API endpoint
@@ -28,17 +28,11 @@ export function getAPIEndpoint(originalPath, componentName = null) {
     return originalPath
   }
   
-  // Check component-specific enablement (disabled for full rollout)
+  // Check component-specific enablement
   if (componentName && MIGRATION_FLAGS.enabledComponents.length > 0) {
     if (!MIGRATION_FLAGS.enabledComponents.includes(componentName)) {
       return originalPath
     }
-  }
-  
-  // Force migration for key APIs regardless of component detection
-  if (originalPath === '/api/upskill') {
-    console.log(`🚀 FORCE MIGRATION: ${originalPath} -> ${API_MAPPINGS[originalPath]}`)
-    return API_MAPPINGS[originalPath] || originalPath
   }
   
   // Check percentage rollout

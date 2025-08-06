@@ -288,15 +288,6 @@ async function extractPDFContentFromFile(file) {
   }
 }
 
-// Health check endpoint for API status monitoring
-export async function GET() {
-  return NextResponse.json({ 
-    status: 'ok', 
-    message: 'Resume analysis API is operational',
-    timestamp: new Date().toISOString()
-  })
-}
-
 export async function POST(request) {
   try {
     console.log('🚀 MARIANA TRENCH: Starting production-ready resume analysis...')

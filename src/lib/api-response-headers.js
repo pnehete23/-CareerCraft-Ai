@@ -60,13 +60,11 @@ export const PerformanceHeaders = {
     'Referrer-Policy': 'strict-origin-when-cross-origin'
   },
   
-  // Performance hints with compression
+  // Performance hints
   performance: {
     'X-DNS-Prefetch-Control': 'on',
     'Connection': 'keep-alive',
-    'Keep-Alive': 'timeout=5, max=1000',
-    'Accept-Encoding': 'gzip, deflate, br',
-    'Content-Encoding': 'gzip'
+    'Keep-Alive': 'timeout=5, max=1000'
   }
 }
 
@@ -109,15 +107,8 @@ export function createEnhancedResponse(data, options = {}) {
       : lastModified
   }
   
-  // Add timing and performance headers
+  // Add timing headers
   responseHeaders['X-Response-Time'] = `${Date.now()}ms`
-  responseHeaders['X-Content-Size'] = JSON.stringify(data).length.toString()
-  
-  // Add compression hint for large responses (but don't actually compress - let Next.js handle it)
-  if (JSON.stringify(data).length > 1024) {
-    responseHeaders['Vary'] = 'Accept-Encoding'
-    // Note: Removed Content-Encoding header to fix decoding errors
-  }
   
   return NextResponse.json(data, {
     status,
