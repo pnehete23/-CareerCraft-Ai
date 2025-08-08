@@ -173,6 +173,7 @@ MANDATORY REQUIREMENTS:
 5. Ensure ATS-friendly formatting with standard section headers
 6. Use proper date formats: "Month Year -- Month Year" or "Month Year -- Present"
 7. Include relevant keywords naturally in content
+8. Fill the page: generate sufficient content to reasonably fill a single page at 11pt while avoiding fluff. Prefer adding relevant projects and concise, metric-driven bullets.
 
 Return ONLY the complete, compilable LaTeX code using the EXACT Jake Ryan template structure. No explanations, no markdown formatting, just pure LaTeX code that follows the template precisely.`
 
@@ -226,7 +227,13 @@ ${jobDescription}
 5. Use the exact resumeSubheading format for all entries
 6. Include quantified achievements with specific metrics
 7. Ensure all dates follow the format: "Month Year -- Month Year" or "Month Year -- Present"
-8. Generate ONLY the LaTeX code, no explanations
+8. At minimum, include:
+   - Education: 1–2 entries
+   - Experience: 2–4 entries, each with 2–4 bullets
+   - Projects: 1–3 entries, each with 2–3 bullets
+   - Technical Skills: grouped by Languages, Technologies, Tools & Methods
+9. Fill the page without exceeding a single page in 11pt by adjusting bullet counts succinctly
+10. Generate ONLY the LaTeX code, no explanations
 
 REMEMBER: The template structure is NON-NEGOTIABLE. Use it exactly as provided in the system prompt.`
 

@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useState } from 'react'
 import { Sparkles, Download, Eye, Copy, RefreshCw, Loader2 } from 'lucide-react'
 import Button from '../../ui/Button'
 
@@ -9,13 +9,17 @@ export default function EnhancementStep({
   showPreview,
   setShowPreview,
   isProcessing,
+  latexCode,
+  isLatexReady,
   onEnhance,
   onGenerateResume,
   onDownloadPDF,
   onCopyLatex,
+  onDownloadLatex,
   onStartOver,
   resumeTemplates = {}
 }) {
+  const [previewMode, setPreviewMode] = useState('latex') // 'latex' | 'enhanced'
   const templateOptions = [
     { value: 'modern', label: 'Modern Professional' },
     { value: 'classic', label: 'Classic Professional' },
@@ -145,6 +149,51 @@ export default function EnhancementStep({
             )}
           </div>
 
+          {/* Source & Data Preview */}
+          <div className="bg-dark-800 border border-cyber-blue/30 rounded-xl p-6">
+            <div className="flex items-center justify-between mb-4">
+              <h4 className="text-xl font-bold text-white font-cyber">Source & Data Preview</h4>
+              <div className="inline-flex bg-dark-900 border border-gray-700 rounded-lg overflow-hidden">
+                <button
+                  onClick={() => setPreviewMode('latex')}
+                  className={`px-3 py-1 text-sm ${previewMode === 'latex' ? 'bg-dark-700 text-white' : 'text-gray-300 hover:text-white'}`}
+                >
+                  LaTeX Source
+                </button>
+                <button
+                  onClick={() => setPreviewMode('enhanced')}
+                  className={`px-3 py-1 text-sm ${previewMode === 'enhanced' ? 'bg-dark-700 text-white' : 'text-gray-300 hover:text-white'}`}
+                >
+                  Enhanced Data
+                </button>
+              </div>
+            </div>
+
+            {previewMode === 'latex' ? (
+              <div className="relative">
+                <pre className="bg-black text-green-400 p-4 rounded-lg text-sm overflow-x-auto max-h-96 border border-gray-700 shadow-inner font-mono leading-relaxed">
+{isLatexReady ? latexCode : '/* Generate to view LaTeX source */'}
+                </pre>
+                <div className="flex gap-3 mt-4">
+                  <Button onClick={onCopyLatex} variant="outline" size="sm" disabled={!isLatexReady} className="flex-1">
+                    <Copy className="w-4 h-4 mr-2" />
+                    Copy Code
+                  </Button>
+                  <Button onClick={onDownloadLatex} variant="outline" size="sm" disabled={!isLatexReady} className="flex-1">
+                    <Download className="w-4 h-4 mr-2" />
+                    Download .tex
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <div className="relative">
+                <pre className="bg-dark-900 text-gray-200 p-4 rounded-lg text-sm overflow-x-auto max-h-96 border border-gray-700 shadow-inner font-mono leading-relaxed">
+{JSON.stringify(enhancedResume || {}, null, 2)}
+                </pre>
+              </div>
+            )}
+          </div>
+
           {/* Action Buttons */}
           <div className="flex flex-wrap justify-center gap-4">
             <Button
@@ -167,7 +216,7 @@ export default function EnhancementStep({
 
             <Button
               onClick={onDownloadPDF}
-              disabled={isProcessing}
+              disabled={isProcessing || !isLatexReady}
               className="bg-gradient-to-r from-green-600 to-blue-600 hover:from-green-700 hover:to-blue-700 text-white px-6 py-3 rounded-lg font-tech font-semibold transition-all duration-200 flex items-center space-x-2"
             >
               <Download className="w-4 h-4" />
@@ -176,7 +225,7 @@ export default function EnhancementStep({
 
             <button
               onClick={onCopyLatex}
-              disabled={isProcessing}
+              disabled={isProcessing || !isLatexReady}
               className="flex items-center space-x-2 text-blue-600 hover:text-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed px-4 py-2"
             >
               {isProcessing ? (
@@ -184,7 +233,7 @@ export default function EnhancementStep({
               ) : (
                 <Copy className="w-4 h-4" />
               )}
-              <span>{isProcessing ? 'Copying...' : 'Copy LaTeX Code'}</span>
+              <span>{isProcessing ? 'Copying...' : (isLatexReady ? 'Copy LaTeX Code' : 'Generate first')}</span>
             </button>
 
             <button

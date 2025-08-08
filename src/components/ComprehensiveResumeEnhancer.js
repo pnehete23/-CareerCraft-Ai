@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useCallback, useMemo } from 'react'
+import { useState, useCallback, useMemo, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { 
   Upload, FileText, Loader, CheckCircle, Copy, Download, 
@@ -29,6 +29,8 @@ export default function ComprehensiveResumeEnhancer() {
   const [error, setError] = useState('')
   const [beforeAfterData, setBeforeAfterData] = useState(null)
   const [showEnhancementDetails, setShowEnhancementDetails] = useState({})
+  const templateGalleryRef = useRef(null)
+  const [previewMode, setPreviewMode] = useState('latex') // 'latex' | 'enhanced'
   
   // Template selection state
   const [selectedTemplate, setSelectedTemplate] = useState('ats-optimized-pro')
@@ -234,33 +236,8 @@ export default function ComprehensiveResumeEnhancer() {
     console.log('🔬 MARIANA TRENCH: Starting bulletproof PDF extraction...');
     
     try {
-      // MARIANA TRENCH: Try backend extraction first for better reliability
-      console.log('📤 MARIANA TRENCH: Attempting backend PDF extraction...');
-      
-      try {
-        console.log('🔄 ComprehensiveResumeEnhancer: Using enhancedFetch for upskill API (PDF extraction)');
-        const formData = new FormData();
-        formData.append('resume', file);
-        formData.append('action', 'extract');
-        
-        const response = await enhancedFetch('/api/upskill', {
-          method: 'POST',
-          body: formData
-        });
-        
-        if (response.ok) {
-          const data = await response.json();
-          if (data.extractedContent && data.extractedContent.length > 100) {
-            console.log('✅ MARIANA TRENCH: Backend PDF extraction successful:', { 
-              length: data.extractedContent.length, 
-              preview: data.extractedContent.substring(0, 200) 
-            });
-            return data.extractedContent;
-          }
-        }
-      } catch (backendError) {
-        console.warn('⚠️ MARIANA TRENCH: Backend extraction failed, falling back to client-side:', backendError);
-      }
+      // Backend extraction via normal API is not supported for 'extract' action.
+      // Use client-side extraction directly to avoid 400s.
       
       // MARIANA TRENCH: Enhanced client-side extraction as fallback
       const arrayBuffer = await file.arrayBuffer();
@@ -431,8 +408,8 @@ export default function ComprehensiveResumeEnhancer() {
       return
     }
     
-    if (!jobDescription.trim() || jobDescription.trim().length < 20) {
-      setError('Please enter a job description (at least 20 characters)')
+    if (!jobDescription.trim() || jobDescription.trim().length < 50) {
+      setError('Please enter a job description (at least 50 characters)')
       return
     }
 
@@ -579,6 +556,10 @@ export default function ComprehensiveResumeEnhancer() {
   }
 
   const handleGenerateEnhancedResume = async () => {
+    if (!jobDescription.trim() || jobDescription.trim().length < 50) {
+      setError('Please enter a job description (at least 50 characters)')
+      return
+    }
     if (selectedEnhancements.length === 0) {
       setError('Please select at least one enhancement option')
       return
@@ -882,6 +863,21 @@ export default function ComprehensiveResumeEnhancer() {
     if (enhancedResume && latexCode) {
       regenerateLatex(newTemplate)
     }
+  }
+
+  const toggleTemplateSelector = () => {
+    setShowTemplateSelector(prev => {
+      const next = !prev
+      if (!prev) {
+        // Opening gallery: scroll to full-width section after it mounts
+        setTimeout(() => {
+          if (templateGalleryRef.current) {
+            templateGalleryRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' })
+          }
+        }, 75)
+      }
+      return next
+    })
   }
 
   // 🚀 NEW FEATURE HANDLER - Handle additional AI services
@@ -1744,26 +1740,16 @@ export default function ComprehensiveResumeEnhancer() {
                 Choose Resume Template
               </h3>
               <Button
-                onClick={() => setShowTemplateSelector(!showTemplateSelector)}
+                onClick={toggleTemplateSelector}
                 className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg flex items-center space-x-2"
               >
                 <Eye className="w-4 h-4" />
-                <span>{showTemplateSelector ? 'Hide' : 'Select'} Templates</span>
+                <span>{showTemplateSelector ? 'Hide Templates' : 'Open Full Template Gallery'}</span>
               </Button>
             </div>
           </div>
           
-          {showTemplateSelector && (
-            <div className="p-6">
-              <TemplateSelector 
-                selectedTemplate={selectedTemplate}
-                onTemplateChange={handleTemplateChange}
-                resumeData={enhancedResume}
-              />
-            </div>
-          )}
-          
-          {!showTemplateSelector && (
+          {
             <div className="p-6">
               <div className="bg-dark-900/50 rounded-lg p-4 border border-blue-500/30">
                 {isRegeneratingLatex ? (
@@ -1780,7 +1766,7 @@ export default function ComprehensiveResumeEnhancer() {
                 )}
               </div>
             </div>
-          )}
+          }
         </motion.div>
 
         {/* LaTeX Code */}
@@ -1802,30 +1788,79 @@ export default function ComprehensiveResumeEnhancer() {
             </div>
           )}
           <div className="p-6 border-b border-dark-700">
-            <h3 className="text-xl font-semibold text-white flex items-center">
-              <Code className="w-5 h-5 mr-2 text-purple-400" />
-              Professional LaTeX Code
-            </h3>
+            <div className="flex items-center justify-between">
+              <h3 className="text-xl font-semibold text-white flex items-center">
+                <Code className="w-5 h-5 mr-2 text-purple-400" />
+                Source & Data Preview
+              </h3>
+              <div className="inline-flex bg-dark-800 border border-dark-600 rounded-lg overflow-hidden">
+                <button
+                  onClick={() => setPreviewMode('latex')}
+                  className={`px-3 py-1 text-sm ${previewMode === 'latex' ? 'bg-dark-700 text-white' : 'text-gray-300 hover:text-white'}`}
+                >
+                  LaTeX Source
+                </button>
+                <button
+                  onClick={() => setPreviewMode('enhanced')}
+                  className={`px-3 py-1 text-sm ${previewMode === 'enhanced' ? 'bg-dark-700 text-white' : 'text-gray-300 hover:text-white'}`}
+                >
+                  Enhanced Data
+                </button>
+              </div>
+            </div>
           </div>
           <div className="p-6">
-            <div className="bg-dark-900 rounded-lg p-4 max-h-96 overflow-y-auto">
-              <pre className="text-sm text-gray-300 font-mono leading-relaxed">
-                {latexCode.substring(0, 800)}...
-              </pre>
-            </div>
-            <div className="flex gap-3 mt-4">
-              <Button onClick={copyLatex} variant="outline" size="sm" className="flex-1">
-                <Copy className="w-4 h-4 mr-2" />
-                Copy Code
-              </Button>
-              <Button onClick={downloadLatex} variant="outline" size="sm" className="flex-1">
-                <FileDown className="w-4 h-4 mr-2" />
-                Download .tex
-              </Button>
-            </div>
+            {previewMode === 'latex' ? (
+              <div className="relative">
+                <pre className="bg-black text-green-400 p-4 rounded-lg text-sm overflow-x-auto max-h-96 border border-dark-700 shadow-inner font-mono leading-relaxed">
+{latexCode || '/* Generate to view LaTeX source */'}
+                </pre>
+                <button
+                  onClick={copyLatex}
+                  className="absolute top-3 right-3 bg-dark-800 hover:bg-dark-700 text-white px-3 py-1 rounded text-sm"
+                >
+                  Copy
+                </button>
+                <div className="flex gap-3 mt-4">
+                  <Button onClick={downloadLatex} variant="outline" size="sm" className="flex-1">
+                    <FileDown className="w-4 h-4 mr-2" />
+                    Download .tex
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <div className="relative">
+                <pre className="bg-dark-900 text-gray-200 p-4 rounded-lg text-sm overflow-x-auto max-h-96 border border-dark-700 shadow-inner font-mono leading-relaxed">
+{JSON.stringify(enhancedResume, null, 2) || '{}'}
+                </pre>
+                <button
+                  onClick={() => navigator.clipboard.writeText(JSON.stringify(enhancedResume || {}, null, 2))}
+                  className="absolute top-3 right-3 bg-dark-800 hover:bg-dark-700 text-white px-3 py-1 rounded text-sm"
+                >
+                  Copy
+                </button>
+              </div>
+            )}
           </div>
         </motion.div>
       </div>
+
+      {/* Full-width Template Gallery placed below main content */}
+      {showTemplateSelector && (
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="mt-8"
+        >
+          <div ref={templateGalleryRef} className="bg-white rounded-2xl p-6 shadow-xl border border-gray-200">
+            <TemplateSelector
+              selectedTemplate={selectedTemplate}
+              onTemplateChange={handleTemplateChange}
+              resumeData={enhancedResume}
+            />
+          </div>
+        </motion.div>
+      )}
 
       <div className="flex gap-4 mt-8">
         <Button onClick={handleReset} variant="outline" className="flex-1 py-4">

@@ -1,7 +1,6 @@
 'use client'
 
 import ComprehensiveResumeEnhancer from '@/components/ComprehensiveResumeEnhancer'
-import APIStatusCheck from '@/components/APIStatusCheck'
 import { Toaster } from 'react-hot-toast'
 
 export default function ComprehensiveEnhancerPage() {
@@ -31,7 +30,6 @@ export default function ComprehensiveEnhancerPage() {
         }}
       />
       <ComprehensiveResumeEnhancer />
-      <APIStatusCheck />
     </>
   )
 } 

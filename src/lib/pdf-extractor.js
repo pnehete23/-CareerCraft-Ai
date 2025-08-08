@@ -20,23 +20,30 @@ export class PDFExtractor {
   }
 
   /**
-   * Extract content from PDF using the WORKING strategy:
-   * 1. Backend extraction (primary - this works!)
-   * 2. ASCII/Binary fallback (secondary - this also works!)
-   * Removed: PDF.js and other failing strategies
+   * Extract content from PDF with a robust, non-breaking strategy order:
+   * 1. PDF.js client-side extraction (accurate for text PDFs)
+   * 2. Backend quick-scan extraction (fast, avoids heavy AI work)
+   * 3. ASCII/Binary heuristic fallback
    */
   async extractContent(file) {
     this.updateProgress('Starting PDF extraction...')
     
     try {
-      // STRATEGY 1: Backend extraction (THIS WORKS!)
+      // STRATEGY 1: PDF.js client-side extraction (preferred for accuracy)
+      const pdfjsContent = await this.tryPdfJsExtraction(file)
+      if (pdfjsContent) {
+        this.updateProgress('✅ PDF.js extraction successful!')
+        return pdfjsContent
+      }
+
+      // STRATEGY 2: Backend extraction (use quick-scan to minimize compute)
       const backendContent = await this.tryBackendExtraction(file)
       if (backendContent) {
         this.updateProgress('✅ Backend extraction successful!')
         return backendContent
       }
 
-      // STRATEGY 2: ASCII/Binary fallback (THIS ALSO WORKS!)
+      // STRATEGY 3: ASCII/Binary fallback
       this.updateProgress('Backend failed, using ASCII/binary extraction...')
       const binaryContent = await this.tryBinaryExtraction(file)
       if (binaryContent) {
@@ -53,14 +60,59 @@ export class PDFExtractor {
   }
 
   /**
+   * Try extracting text using PDF.js in the browser.
+   * Dynamically imported to avoid SSR issues and only used client-side.
+   */
+  async tryPdfJsExtraction(file) {
+    try {
+      this.updateProgress('📄 Extracting text with advanced PDF parser...')
+
+      // Read file as ArrayBuffer for pdfjs
+      const arrayBuffer = await file.arrayBuffer()
+
+      // Dynamic import to ensure this only runs on client
+      const pdfjs = await import('pdfjs-dist')
+      const pdfjsLib = pdfjs.default || pdfjs
+      // Use worker served from public/ to avoid bundling issues
+      pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs'
+
+      const pdf = await pdfjsLib.getDocument(arrayBuffer).promise
+      let fullText = ''
+      const maxPages = Math.min(pdf.numPages, 10)
+      for (let i = 1; i <= maxPages; i++) {
+        const page = await pdf.getPage(i)
+        const textContent = await page.getTextContent()
+        const pageText = textContent.items
+          .map(item => item.str)
+          .join(' ')
+          .replace(/\s+/g, ' ')
+          .trim()
+        fullText += pageText + '\n\n'
+      }
+
+      if (fullText && fullText.length > 100) {
+        return fullText.trim()
+      }
+
+      // Too short; let caller try next strategy
+      return null
+    } catch (err) {
+      console.warn('⚠️ PDF.js extraction unavailable or failed:', err)
+      return null
+    }
+  }
+
+  /**
    * Backend extraction using upskill API (PRIMARY METHOD - WORKS!)
    */
   async tryBackendExtraction(file) {
     try {
-      this.updateProgress('📤 Attempting backend PDF extraction...')
+      this.updateProgress('📤 Attempting backend PDF extraction (quick-scan)...')
       
       const formData = new FormData()
       formData.append('resume', file)
+      // Hint backend to do a light pass and still return extractedContent
+      formData.append('action', 'quick-scan')
       
       const response = await enhancedFetch('/api/upskill', {
         method: 'POST',

@@ -3,8 +3,10 @@
 
 const API_MAPPINGS = {
   // Original -> Enhanced mappings (Only for APIs that actually exist)
-  '/api/upskill': '/api/upskill-enhanced',
-  '/api/ai-enhance': '/api/ai-enhance-v2'
+  // NOTE: Upskill now routes to the normal API; do not remap.
+  // '/api/upskill': '/api/upskill-enhanced',
+  // If an enhanced AI endpoint exists, map it explicitly here.
+  // '/api/ai-enhance': '/api/ai-enhance-v2'
   // Note: Other enhanced APIs are not implemented yet
   // '/api/cover-letter': '/api/cover-letter-enhanced',
   // '/api/analyze-job': '/api/analyze-job-enhanced', 
@@ -16,9 +18,10 @@ const API_MAPPINGS = {
 
 // Feature flags for gradual rollout
 const MIGRATION_FLAGS = {
-  useEnhancedAPIs: process.env.NEXT_PUBLIC_USE_ENHANCED_APIS === 'true' || true, // Enable for testing
-  percentageRollout: parseInt(process.env.NEXT_PUBLIC_ENHANCED_API_PERCENTAGE || '100'), // 100% for testing
-  enabledComponents: process.env.NEXT_PUBLIC_ENHANCED_API_COMPONENTS?.split(',') || ['LaTeXResumeGenerator', 'ResumeUpskillModal', 'ComprehensiveResumeEnhancer']
+  // Force-disable enhanced API usage by default for stability
+  useEnhancedAPIs: false,
+  percentageRollout: 0,
+  enabledComponents: []
 }
 
 // Get the appropriate API endpoint

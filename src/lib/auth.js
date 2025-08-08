@@ -10,6 +10,21 @@ if (supabaseUrl && supabaseAnonKey) {
   supabase = createClient(supabaseUrl, supabaseAnonKey)
 }
 
+// Development/mock auth mode helpers
+const isBrowser = typeof window !== 'undefined'
+const isDevEnv = typeof process !== 'undefined' && process.env.NODE_ENV === 'development'
+const isMockAuthEnabled = () => {
+  // Enable mock mode if Supabase is not configured OR an explicit flag is set
+  const flag = isBrowser ? window.localStorage.getItem('DEV_AUTH_MODE') : null
+  const envFlag = typeof process !== 'undefined' ? process.env.NEXT_PUBLIC_DEV_AUTH_MODE : undefined
+  return (!supabase && isDevEnv) || envFlag === 'mock' || flag === 'mock'
+}
+const isDevPremiumEnabled = () => {
+  const flag = isBrowser ? window.localStorage.getItem('DEV_PREMIUM') : null
+  const envFlag = typeof process !== 'undefined' ? process.env.NEXT_PUBLIC_DEV_PREMIUM : undefined
+  return (envFlag === 'true') || flag === '1' || flag === 'true'
+}
+
 class AuthManager {
   constructor() {
     this.supabase = supabase
@@ -47,6 +62,20 @@ class AuthManager {
             this.subscription = null
           }
         })
+      } else if (isMockAuthEnabled() && isBrowser) {
+        // Restore mock session from localStorage in dev
+        const storedUser = window.localStorage.getItem('mock_user')
+        const storedPlan = window.localStorage.getItem('mock_plan')
+        if (storedUser) {
+          this.user = JSON.parse(storedUser)
+          this.session = { user: this.user }
+          const plan = storedPlan || (isDevPremiumEnabled() ? 'premium' : 'free')
+          this.subscription = {
+            plan,
+            status: 'active',
+            features: this.getDefaultFeatures(plan)
+          }
+        }
       }
       
       this.initialized = true
@@ -57,7 +86,10 @@ class AuthManager {
 
   // Load user profile and subscription data
   async loadUserProfile(userId) {
-    if (!this.supabase) return
+    if (!this.supabase) {
+      // In mock mode, subscription is managed locally
+      return
+    }
     
     try {
       // Get user subscription data
@@ -224,6 +256,29 @@ class AuthManager {
 
   // Email/Password Sign In
   async signIn(email, password) {
+    // Mock/dev path
+    if (!this.supabase && isMockAuthEnabled()) {
+      const mockUser = {
+        id: 'dev-' + Math.random().toString(36).slice(2, 10),
+        email,
+        app_metadata: { provider: 'email' },
+        user_metadata: { full_name: email.split('@')[0] }
+      }
+      this.user = mockUser
+      this.session = { user: mockUser }
+      const plan = isDevPremiumEnabled() ? 'premium' : 'free'
+      this.subscription = {
+        plan,
+        status: 'active',
+        features: this.getDefaultFeatures(plan)
+      }
+      if (isBrowser) {
+        window.localStorage.setItem('mock_user', JSON.stringify(mockUser))
+        window.localStorage.setItem('mock_plan', plan)
+      }
+      return { success: true, user: mockUser }
+    }
+    
     if (!this.supabase) {
       return { success: false, error: 'Authentication service not configured. Please check environment variables.' }
     }
@@ -249,6 +304,29 @@ class AuthManager {
 
   // Sign Up
   async signUp(email, password, fullName) {
+    // Mock/dev path
+    if (!this.supabase && isMockAuthEnabled()) {
+      const mockUser = {
+        id: 'dev-' + Math.random().toString(36).slice(2, 10),
+        email,
+        app_metadata: { provider: 'email' },
+        user_metadata: { full_name: fullName }
+      }
+      this.user = mockUser
+      this.session = { user: mockUser }
+      const plan = isDevPremiumEnabled() ? 'premium' : 'free'
+      this.subscription = {
+        plan,
+        status: 'active',
+        features: this.getDefaultFeatures(plan)
+      }
+      if (isBrowser) {
+        window.localStorage.setItem('mock_user', JSON.stringify(mockUser))
+        window.localStorage.setItem('mock_plan', plan)
+      }
+      return { success: true, user: mockUser }
+    }
+    
     if (!this.supabase) {
       return { success: false, error: 'Authentication service not configured. Please check environment variables.' }
     }
@@ -289,6 +367,10 @@ class AuthManager {
       this.user = null
       this.subscription = null
       this.session = null
+      if (isBrowser) {
+        window.localStorage.removeItem('mock_user')
+        window.localStorage.removeItem('mock_plan')
+      }
       return { success: true }
     }
     

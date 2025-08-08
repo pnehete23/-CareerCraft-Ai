@@ -55,7 +55,7 @@ export default function CoverLetterGenerator({
     setError('')
 
     try {
-      const response = await fetch('/api/cover-letter-enhanced', {
+      const response = await fetch('/api/cover-letter', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

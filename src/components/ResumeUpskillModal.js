@@ -31,6 +31,8 @@ const ResumeUpskillModal = ({ isOpen, onClose, onResumeUploaded }) => {
   const [enhancedResume, setEnhancedResume] = useState(null);
   const [selectedTemplate, setSelectedTemplate] = useState('modern');
   const [showPreview, setShowPreview] = useState(false);
+  const [latexCode, setLatexCode] = useState('');
+  const [isLatexStale, setIsLatexStale] = useState(true);
   const [error, setError] = useState(null);
   
   const fileInputRef = useRef(null);
@@ -47,6 +49,13 @@ const ResumeUpskillModal = ({ isOpen, onClose, onResumeUploaded }) => {
   useEffect(() => {
     pdfExtractor.setProgressCallback(setProcessingMessage);
   }, []);
+
+  // Mark cached LaTeX as stale when inputs that affect it change
+  useEffect(() => {
+    // If user changes template or new enhancement arrives, require regeneration
+    setLatexCode('');
+    setIsLatexStale(true);
+  }, [selectedTemplate, enhancedResume]);
 
   // Streamlined event handlers using extracted services
   const handleFileUpload = async (event) => {
@@ -144,13 +153,10 @@ const ResumeUpskillModal = ({ isOpen, onClose, onResumeUploaded }) => {
       setError(null);
 
       console.log('📝 Generating LaTeX resume...');
-      const latexCode = await upskillService.generateLatex(enhancedResume, selectedTemplate, jobDescription);
-      
-      // Copy to clipboard
-      await navigator.clipboard.writeText(latexCode);
-      console.log('✅ LaTeX generated and copied to clipboard');
-      
-      alert('LaTeX code generated and copied to clipboard!');
+      const code = await upskillService.generateLatex(enhancedResume, selectedTemplate, jobDescription);
+      setLatexCode(code || '');
+      setIsLatexStale(false);
+      console.log('✅ LaTeX generated and cached in state');
 
     } catch (error) {
       console.error('❌ LaTeX generation failed:', error);
@@ -162,13 +168,14 @@ const ResumeUpskillModal = ({ isOpen, onClose, onResumeUploaded }) => {
 
   const handleDownloadPDF = async () => {
     try {
+      if (!latexCode || isLatexStale) {
+        setError('Please generate LaTeX first (or regenerate after changing template) before downloading.');
+        return;
+      }
       setIsProcessing(true);
-      const latexCode = await upskillService.generateLatex(enhancedResume, selectedTemplate, jobDescription);
-      
       // For now, copy to clipboard - PDF generation would need additional service
       await navigator.clipboard.writeText(latexCode);
       alert('LaTeX code copied to clipboard. Use Overleaf or similar to generate PDF.');
-      
     } catch (error) {
       console.error('❌ PDF download failed:', error);
       setError(`PDF generation failed: ${error.message}`);
@@ -179,14 +186,35 @@ const ResumeUpskillModal = ({ isOpen, onClose, onResumeUploaded }) => {
 
   const handleCopyLatex = async () => {
     try {
+      if (!latexCode || isLatexStale) {
+        setError('Please generate LaTeX first (or regenerate after changing template) before copying.');
+        return;
+      }
       setIsProcessing(true);
-      const latexCode = await upskillService.generateLatex(enhancedResume, selectedTemplate, jobDescription);
       await navigator.clipboard.writeText(latexCode);
       alert('LaTeX code copied to clipboard!');
     } catch (error) {
       setError(`Failed to copy LaTeX: ${error.message}`);
     } finally {
       setIsProcessing(false);
+    }
+  };
+
+  const handleDownloadLatex = () => {
+    try {
+      if (!latexCode || isLatexStale) {
+        setError('Please generate LaTeX first (or regenerate after changing template) before downloading.');
+        return;
+      }
+      const blob = new Blob([latexCode], { type: 'text/plain' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'enhanced-resume.tex';
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (error) {
+      setError(`Failed to download LaTeX: ${error.message}`);
     }
   };
 
@@ -330,10 +358,13 @@ const ResumeUpskillModal = ({ isOpen, onClose, onResumeUploaded }) => {
                 showPreview={showPreview}
                 setShowPreview={setShowPreview}
                 isProcessing={isProcessing}
+                  latexCode={latexCode}
+                  isLatexReady={!isLatexStale && Boolean(latexCode)}
                 onEnhance={handleEnhancement}
                 onGenerateResume={handleGenerateResume}
                 onDownloadPDF={handleDownloadPDF}
                 onCopyLatex={handleCopyLatex}
+                  onDownloadLatex={handleDownloadLatex}
                 onStartOver={resetComponent}
               />
                               )}
