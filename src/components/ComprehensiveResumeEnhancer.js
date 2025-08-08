@@ -14,6 +14,7 @@ import {
 import Button from '../ui/Button'
 import { toast } from 'react-hot-toast'
 import { enhancedFetch } from '../lib/api-migration-helper'
+import TemplateSelector from './TemplateSelector'
 
 export default function ComprehensiveResumeEnhancer() {
   const [file, setFile] = useState(null)
@@ -28,6 +29,11 @@ export default function ComprehensiveResumeEnhancer() {
   const [error, setError] = useState('')
   const [beforeAfterData, setBeforeAfterData] = useState(null)
   const [showEnhancementDetails, setShowEnhancementDetails] = useState({})
+  
+  // Template selection state
+  const [selectedTemplate, setSelectedTemplate] = useState('ats-optimized-pro')
+  const [showTemplateSelector, setShowTemplateSelector] = useState(false)
+  const [isRegeneratingLatex, setIsRegeneratingLatex] = useState(false)
   
   // 🚀 NEW FEATURE STATES - For displaying AI service results
   const [newFeatureResults, setNewFeatureResults] = useState(null)
@@ -616,7 +622,8 @@ export default function ComprehensiveResumeEnhancer() {
       
       setEnhancedResume(result.enhancedResume || result.enhancedData)
       
-      // Generate LaTeX code
+      // Generate LaTeX code with selected template
+      console.log(`🎨 Using selected template: ${selectedTemplate}`)
       const latexResponse = await fetch('/api/generate-latex', {
         method: 'POST',
         headers: {
@@ -625,7 +632,7 @@ export default function ComprehensiveResumeEnhancer() {
         body: JSON.stringify({
           resumeData: result.enhancedResume || result.enhancedData,
           jobDescription: jobDescription.trim(),
-          template: 'modern',
+          template: selectedTemplate, // Use the selected template
           enhancementLevel: 'professional',
           fontSize: 'adjustable',
           pageFit: 'single-page',
@@ -692,75 +699,123 @@ export default function ComprehensiveResumeEnhancer() {
         ]
       }
       
-      const enhancedLatexCode = `\\documentclass[11pt,a4paper]{article}
-\\usepackage[utf8]{inputenc}
-\\usepackage[T1]{fontenc}
-\\usepackage{geometry}
-\\usepackage{fancyhdr}
-\\usepackage{enumitem}
-\\usepackage{titlesec}
-\\usepackage{xcolor}
-\\usepackage{hyperref}
-\\usepackage{fontspec}
-\\usepackage{roboto}
+      const enhancedLatexCode = `\\documentclass[letterpaper,11pt]{article}
 
-\\geometry{margin=0.75in}
+\\usepackage{latexsym}
+\\usepackage[empty]{fullpage}
+\\usepackage{titlesec}
+\\usepackage{marvosym}
+\\usepackage[usenames,dvipsnames]{color}
+\\usepackage{verbatim}
+\\usepackage{enumitem}
+\\usepackage[hidelinks]{hyperref}
+\\usepackage{fancyhdr}
+\\usepackage[english]{babel}
+\\usepackage{tabularx}
+\\input{glyphtounicode}
+
 \\pagestyle{fancy}
 \\fancyhf{}
+\\fancyfoot{}
 \\renewcommand{\\headrulewidth}{0pt}
+\\renewcommand{\\footrulewidth}{0pt}
 
-\\definecolor{primary}{RGB}{59, 130, 246}
-\\definecolor{secondary}{RGB}{107, 114, 128}
+\\addtolength{\\oddsidemargin}{-0.5in}
+\\addtolength{\\evensidemargin}{-0.5in}
+\\addtolength{\\textwidth}{1in}
+\\addtolength{\\topmargin}{-.5in}
+\\addtolength{\\textheight}{1.0in}
 
-\\titleformat{\\section}{\\Large\\bfseries\\color{primary}}{}{0em}{}[\\titlerule]
-\\titlespacing{\\section}{0pt}{12pt}{6pt}
+\\urlstyle{same}
+\\raggedbottom
+\\raggedright
+\\setlength{\\tabcolsep}{0in}
 
-\\titleformat{\\subsection}{\\large\\bfseries\\color{secondary}}{}{0em}{}
-\\titlespacing{\\subsection}{0pt}{8pt}{4pt}
+\\titleformat{\\section}{
+  \\vspace{-4pt}\\scshape\\raggedright\\large
+}{}{0em}{}[\\color{black}\\titlerule \\vspace{-5pt}]
 
-\\setlist[itemize]{leftmargin=*, itemsep=2pt, topsep=2pt}
-\\setlist[enumerate]{leftmargin=*, itemsep=2pt, topsep=2pt}
+\\pdfgentounicode=1
+
+\\newcommand{\\resumeItem}[1]{
+  \\item\\small{
+    {#1 \\vspace{-2pt}}
+  }
+}
+
+\\newcommand{\\resumeSubheading}[4]{
+  \\vspace{-2pt}\\item
+    \\begin{tabular*}{0.97\\textwidth}[t]{l@{\\extracolsep{\\fill}}r}
+      \\textbf{#1} & #2 \\\\
+      \\textit{\\small#3} & \\textit{\\small #4} \\\\
+    \\end{tabular*}\\vspace{-7pt}
+}
+
+\\newcommand{\\resumeProjectHeading}[2]{
+    \\item
+    \\begin{tabular*}{0.97\\textwidth}{l@{\\extracolsep{\\fill}}r}
+      \\small#1 & #2 \\\\
+    \\end{tabular*}\\vspace{-7pt}
+}
+
+\\newcommand{\\resumeSubItem}[1]{\\resumeItem{#1}\\vspace{-4pt}}
+\\renewcommand\\labelitemii{$\\vcenter{\\hbox{\\tiny$\\bullet$}}$}
+\\newcommand{\\resumeSubHeadingListStart}{\\begin{itemize}[leftmargin=0.15in, label={}]}
+\\newcommand{\\resumeSubHeadingListEnd}{\\end{itemize}}
+\\newcommand{\\resumeItemListStart}{\\begin{itemize}}
+\\newcommand{\\resumeItemListEnd}{\\end{itemize}\\vspace{-5pt}}
 
 \\begin{document}
 
 \\begin{center}
-{\\Huge\\bfseries\\color{primary} Your Name}\\\\[0.5em]
-{\\large email@example.com $|$ +91-XXXXXXXXXX}\\\\
-{\\large City, India $|$ linkedin.com/in/yourprofile}
+    \\textbf{\\Huge \\scshape Your Name} \\\\ \\vspace{1pt}
+    \\small +91-XXXXXXXXXX $|$ \\href{mailto:email@example.com}{\\underline{email@example.com}} $|$ 
+    \\href{https://linkedin.com/in/yourprofile}{\\underline{linkedin.com/in/yourprofile}} $|$
+    \\href{https://github.com/yourprofile}{\\underline{github.com/yourprofile}}
 \\end{center}
 
-\\vspace{0.5em}
+%-----------EDUCATION-----------
+\\section{Education}
+  \\resumeSubHeadingListStart
+    \\resumeSubheading
+      {Institution}{City, India}
+      {Degree}{Year}
+  \\resumeSubHeadingListEnd
 
-\\section*{Professional Summary}
-Experienced professional with expertise in relevant areas. Enhanced with AI-powered optimization for maximum impact and ATS compatibility. Demonstrated track record of delivering measurable results and driving organizational success.
+%-----------EXPERIENCE-----------
+\\section{Experience}
+  \\resumeSubHeadingListStart
+    \\resumeSubheading
+      {Professional Role}{2020 -- Present}
+      {Company Name}{City, India}
+      \\resumeItemListStart
+        \\resumeItem{Enhanced achievement with quantified results achieving 25\\% efficiency improvement}
+        \\resumeItem{Led strategic initiatives with measurable outcomes and stakeholder satisfaction}
+        \\resumeItem{Optimized processes resulting in cost savings and improved team performance}
+      \\resumeItemListEnd
+  \\resumeSubHeadingListEnd
 
-\\section*{Professional Experience}
+%-----------PROJECTS-----------
+\\section{Projects}
+    \\resumeSubHeadingListStart
+      \\resumeProjectHeading
+          {\\textbf{Enhanced Project} $|$ \\emph{Technology 1, Technology 2}}{2023 -- Present}
+          \\resumeItemListStart
+            \\resumeItem{Project description with quantified impact and measurable results}
+            \\resumeItem{Delivered project 20\\% under budget with high stakeholder satisfaction}
+          \\resumeItemListEnd
+    \\resumeSubHeadingListEnd
 
-\\subsection*{Professional Role}
-\\textbf{Company Name} \\hfill 2020 - Present\\\\
-\\begin{itemize}
-\\item Enhanced achievement with quantified results and measurable impact
-\\item Led strategic initiatives with measurable outcomes and stakeholder satisfaction
-\\item Optimized processes resulting in 25\\% efficiency improvement
-\\end{itemize}
-
-\\section*{Education}
-\\subsection*{Degree}
-\\textbf{Institution} \\hfill Year
-
-\\section*{Technical Skills}
-\\textbf{Programming Languages:} Technical Skill 1, Technical Skill 2, Advanced Technology\\\\
-\\textbf{Frameworks \& Tools:} Technology 1, Technology 2\\\\
-\\textbf{Soft Skills:} Communication, Leadership, Problem Solving
-
-\\section*{Projects}
-\\subsection*{Enhanced Project}
-Project description with quantified impact and measurable results\\\\
-\\textbf{Technologies:} Technology 1, Technology 2\\\\
-\\begin{itemize}
-\\item Quantified achievement with metrics
-\\item Delivered project 20\\% under budget
-\\end{itemize}
+%-----------PROGRAMMING SKILLS-----------
+\\section{Technical Skills}
+ \\begin{itemize}[leftmargin=0.15in, label={}]
+    \\small{\\item{
+     \\textbf{Languages}{: Technical Skill 1, Technical Skill 2, Advanced Technology} \\\\
+     \\textbf{Frameworks}{: Technology 1, Technology 2, Framework Tools} \\\\
+     \\textbf{Developer Tools}{: Development Tools, Version Control, Cloud Platforms} \\\\
+     \\textbf{Libraries}{: Library 1, Library 2, Data Analysis Tools}
+    }}
+ \\end{itemize}
 
 \\end{document}`
       
@@ -775,6 +830,57 @@ Project description with quantified impact and measurable results\\\\
       toast.error('Using fallback generation due to API error. Some features may be limited.')
     } finally {
       setIsProcessing(false)
+    }
+  }
+
+  // Regenerate LaTeX with new template
+  const regenerateLatex = async (newTemplate) => {
+    if (!enhancedResume) {
+      toast.error('No enhanced resume data available')
+      return
+    }
+
+    setIsRegeneratingLatex(true)
+    
+    try {
+      console.log(`🎨 Regenerating LaTeX with template: ${newTemplate}`)
+      
+      const latexResponse = await fetch('/api/generate-latex', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          resumeData: enhancedResume,
+          jobDescription: jobDescription.trim(),
+          template: newTemplate,
+          enhancementLevel: 'professional',
+          fontSize: 'adjustable',
+          pageFit: 'single-page',
+          optimization: 'ats-friendly'
+        })
+      })
+
+      if (latexResponse.ok) {
+        const latexResult = await latexResponse.json()
+        setLatexCode(latexResult.latexCode || '')
+        toast.success(`LaTeX regenerated with ${newTemplate.replace(/-/g, ' ')} template!`)
+      } else {
+        throw new Error('Failed to regenerate LaTeX')
+      }
+    } catch (error) {
+      console.error('LaTeX regeneration error:', error)
+      toast.error('Failed to regenerate LaTeX with new template')
+    } finally {
+      setIsRegeneratingLatex(false)
+    }
+  }
+
+  // Handle template change
+  const handleTemplateChange = (newTemplate) => {
+    setSelectedTemplate(newTemplate)
+    if (enhancedResume && latexCode) {
+      regenerateLatex(newTemplate)
     }
   }
 
@@ -1625,12 +1731,76 @@ Project description with quantified impact and measurable results\\\\
           )}
         </motion.div>
 
+        {/* Template Selection */}
+        <motion.div
+          initial={{ opacity: 0, x: -20 }}
+          animate={{ opacity: 1, x: 0 }}
+          className="bg-gradient-to-br from-dark-800 to-dark-900 rounded-xl border border-dark-700 shadow-xl mb-8"
+        >
+          <div className="p-6 border-b border-dark-700">
+            <div className="flex items-center justify-between">
+              <h3 className="text-xl font-semibold text-white flex items-center">
+                <Sparkles className="w-5 h-5 mr-2 text-blue-400" />
+                Choose Resume Template
+              </h3>
+              <Button
+                onClick={() => setShowTemplateSelector(!showTemplateSelector)}
+                className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg flex items-center space-x-2"
+              >
+                <Eye className="w-4 h-4" />
+                <span>{showTemplateSelector ? 'Hide' : 'Select'} Templates</span>
+              </Button>
+            </div>
+          </div>
+          
+          {showTemplateSelector && (
+            <div className="p-6">
+              <TemplateSelector 
+                selectedTemplate={selectedTemplate}
+                onTemplateChange={handleTemplateChange}
+                resumeData={enhancedResume}
+              />
+            </div>
+          )}
+          
+          {!showTemplateSelector && (
+            <div className="p-6">
+              <div className="bg-dark-900/50 rounded-lg p-4 border border-blue-500/30">
+                {isRegeneratingLatex ? (
+                  <div className="flex items-center justify-center space-x-3">
+                    <Loader className="w-5 h-5 text-blue-400 animate-spin" />
+                    <p className="text-gray-300">
+                      <span className="text-blue-400 font-semibold">Regenerating LaTeX with new template...</span>
+                    </p>
+                  </div>
+                ) : (
+                  <p className="text-gray-300 text-center">
+                    <span className="text-blue-400 font-semibold">Selected Template:</span> {selectedTemplate.replace(/-/g, ' ').replace(/\b\w/g, l => l.toUpperCase())}
+                  </p>
+                )}
+              </div>
+            </div>
+          )}
+        </motion.div>
+
         {/* LaTeX Code */}
         <motion.div
           initial={{ opacity: 0, x: 20 }}
           animate={{ opacity: 1, x: 0 }}
-          className="bg-gradient-to-br from-dark-800 to-dark-900 rounded-xl border border-dark-700 shadow-xl"
+          className="bg-gradient-to-br from-dark-800 to-dark-900 rounded-xl border border-dark-700 shadow-xl relative"
         >
+          {/* Loading overlay for LaTeX regeneration */}
+          {isRegeneratingLatex && (
+            <div className="absolute inset-0 bg-dark-900/80 backdrop-blur-sm rounded-xl flex items-center justify-center z-10">
+              <div className="flex items-center space-x-3">
+                <Loader className="w-8 h-8 text-blue-400 animate-spin" />
+                <div className="text-center">
+                  <p className="text-white font-semibold">Regenerating LaTeX...</p>
+                  <p className="text-gray-300 text-sm">Applying new template formatting</p>
+                </div>
+              </div>
+            </div>
+          )}
           <div className="p-6 border-b border-dark-700">
             <h3 className="text-xl font-semibold text-white flex items-center">
               <Code className="w-5 h-5 mr-2 text-purple-400" />

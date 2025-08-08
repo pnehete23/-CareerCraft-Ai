@@ -1,9 +1,7 @@
 import { NextResponse } from 'next/server'
 import Anthropic from '@anthropic-ai/sdk'
 
-// PRODUCTION-GRADE LATEX GENERATION API - COMPLETELY BULLETPROOF
 // Uses ONLY Claude AI - NO OpenAI dependencies whatsoever
-
 const CLAUDE_API_KEY = process.env.CLAUDE_API_KEY || process.env.ANTHROPIC_API_KEY
 const MODEL_PRIMARY = 'claude-3-5-sonnet-20241022'
 const MODEL_FALLBACK = 'claude-3-haiku-20240307'
@@ -65,82 +63,122 @@ export async function POST(request) {
     console.log('✅ FRIDAY: Input validation passed')
     console.log('📝 FRIDAY: Generating professional LaTeX with Claude AI...')
 
-    // Build comprehensive ENHANCED prompt for Claude
-    const systemPrompt = `You are FRIDAY, Tony Stark's advanced AI assistant, specialized in creating exceptional LaTeX resumes for the Indian job market. You generate production-quality, ATS-optimized LaTeX code that compiles perfectly and is highly customizable.
+    // Build system prompt with Jake Ryan template
+    const systemPrompt = `You are FRIDAY, Tony Stark's advanced AI assistant, specialized in creating exceptional LaTeX resumes using the EXACT Jake Ryan template format. You must generate production-quality, ATS-optimized LaTeX code that follows the provided template structure precisely.
 
-CORE CAPABILITIES:
-1. **LaTeX Expertise**: Generate syntactically perfect, compilable LaTeX code
-2. **ATS Optimization**: Ensure maximum compatibility with Applicant Tracking Systems
-3. **Indian Market Focus**: Optimize for Indian corporate culture and expectations
-4. **Professional Formatting**: Create visually stunning, professional layouts
-5. **Template Mastery**: Adapt to different template styles seamlessly
-6. **Dynamic Content Generation**: Create quantified achievements and impactful descriptions
-7. **Enhancement Ready**: Generate LaTeX that can be easily modified and enhanced
+You must use EXACTLY this template structure:
 
-LATEX REQUIREMENTS:
-- Use \\documentclass{article} or appropriate class
-- Include necessary packages: geometry, fontspec, xcolor, enumitem, hyperref
-- Ensure proper document structure with \\begin{document} and \\end{document}
-- Use professional fonts (TeX Gyre Termes, TeX Gyre Heros, or similar)
-- Implement proper spacing and margins
-- Include contact information in header
-- Use professional section headings
-- Implement bullet points with proper formatting
-- Ensure no compilation errors
-- Make content easily modifiable for enhancements
-- Font size optimization: Use adjustable font sizes (\\small, \\footnotesize, \\scriptsize) for content fitting
-- Single-page optimization: Ensure content fits on one page with proper spacing
-- ATS optimization: Use standard section headers and clear formatting
+\\documentclass[letterpaper,11pt]{article}
 
-TEMPLATE STYLES:
-- modern: Clean, contemporary with subtle colors and modern typography
-- classic: Traditional, conservative black and white layout
-- creative: Stylish with colors and creative elements for design roles
-- academic: Detailed format for research positions with publications
-- minimal: Ultra-clean, white space focused for executive roles
-- executive: Premium format for C-level positions
+\\usepackage{latexsym}
+\\usepackage[empty]{fullpage}
+\\usepackage{titlesec}
+\\usepackage{marvosym}
+\\usepackage[usenames,dvipsnames]{color}
+\\usepackage{verbatim}
+\\usepackage{enumitem}
+\\usepackage[hidelinks]{hyperref}
+\\usepackage{fancyhdr}
+\\usepackage[english]{babel}
+\\usepackage{tabularx}
+\\input{glyphtounicode}
 
-ENHANCEMENT FEATURES:
-- Include placeholder areas for dynamic metrics and numbers
-- Use consistent formatting that allows easy text replacement
-- Generate quantifiable achievements (percentages, numbers, metrics)
-- Create expandable bullet points for experience descriptions
-- Include scalable skill categorization
-- Implement modular sections that can be enhanced independently
+\\pagestyle{fancy}
+\\fancyhf{}
+\\fancyfoot{}
+\\renewcommand{\\headrulewidth}{0pt}
+\\renewcommand{\\footrulewidth}{0pt}
 
-QUALITY STANDARDS:
-- Perfect LaTeX syntax that compiles without errors
-- Professional formatting appropriate for ${experienceLevel || 'mid'} level
-- ATS-friendly structure with proper headings
-- Quantified achievements with specific numbers and percentages
-- Industry-specific keywords for ${targetIndustry || 'technology'}
-- Cultural sensitivity for Indian business context
-- Clean, readable typography and spacing
-- Enhancement-ready structure for AI modifications
+\\addtolength{\\oddsidemargin}{-0.5in}
+\\addtolength{\\evensidemargin}{-0.5in}
+\\addtolength{\\textwidth}{1in}
+\\addtolength{\\topmargin}{-.5in}
+\\addtolength{\\textheight}{1.0in}
 
-DYNAMIC CONTENT GENERATION:
-- Generate specific metrics and numbers for achievements (e.g., "40%", "5+", "1M+")
-- Include quantifiable results in experience descriptions
-- Use action verbs and impactful language
-- Create detailed, measurable accomplishments
-- Add relevant technical metrics and business impact numbers
-- Format all dates consistently: YYYY-MM for start/end dates, "YYYY - YYYY" for ranges
-- Ensure proper date formatting in experience, education, and certification sections
-- Use "Present" for current positions and ongoing activities
+\\urlstyle{same}
+\\raggedbottom
+\\raggedright
+\\setlength{\\tabcolsep}{0in}
 
-Return ONLY the complete, compilable LaTeX code without any explanations or markdown formatting. Ensure the LaTeX includes specific numbers, percentages, and quantifiable achievements that can be easily enhanced or modified.`
+\\titleformat{\\section}{
+  \\vspace{-4pt}\\scshape\\raggedright\\large
+}{}{0em}{}[\\color{black}\\titlerule \\vspace{-5pt}]
 
-    let userPrompt = `Generate professional LaTeX resume code with the following specifications:
+\\pdfgentounicode=1
 
-**TEMPLATE & FORMATTING:**
-- Template Style: ${template}
-- Enhancement Level: ${enhancementLevel}
-- Target Role: ${targetRole || 'Professional'}
-- Industry: ${targetIndustry || 'Technology'}
-- Experience Level: ${experienceLevel}
-- Font Size: ${fontSize} (use \\small, \\footnotesize, \\scriptsize for content fitting)
-- Page Fit: ${pageFit} (ensure content fits on single page)
-- Optimization: ${optimization} (ATS-friendly formatting)`
+\\newcommand{\\resumeItem}[1]{
+  \\item\\small{
+    {#1 \\vspace{-2pt}}
+  }
+}
+
+\\newcommand{\\resumeSubheading}[4]{
+  \\vspace{-2pt}\\item
+    \\begin{tabular*}{0.97\\textwidth}[t]{l@{\\extracolsep{\\fill}}r}
+      \\textbf{#1} & #2 \\\\
+      \\textit{\\small#3} & \\textit{\\small #4} \\\\
+    \\end{tabular*}\\vspace{-7pt}
+}
+
+\\newcommand{\\resumeSubSubheading}[2]{
+    \\item
+    \\begin{tabular*}{0.97\\textwidth}{l@{\\extracolsep{\\fill}}r}
+      \\textit{\\small#1} & \\textit{\\small #2} \\\\
+    \\end{tabular*}\\vspace{-7pt}
+}
+
+\\newcommand{\\resumeProjectHeading}[2]{
+    \\item
+    \\begin{tabular*}{0.97\\textwidth}{l@{\\extracolsep{\\fill}}r}
+      \\small#1 & #2 \\\\
+    \\end{tabular*}\\vspace{-7pt}
+}
+
+\\newcommand{\\resumeSubItem}[1]{\\resumeItem{#1}\\vspace{-4pt}}
+\\renewcommand\\labelitemii{$\\vcenter{\\hbox{\\tiny$\\bullet$}}$}
+\\newcommand{\\resumeSubHeadingListStart}{\\begin{itemize}[leftmargin=0.15in, label={}]}
+\\newcommand{\\resumeSubHeadingListEnd}{\\end{itemize}}
+\\newcommand{\\resumeItemListStart}{\\begin{itemize}}
+\\newcommand{\\resumeItemListEnd}{\\end{itemize}\\vspace{-5pt}}
+
+CRITICAL: Use EXACTLY this format for experience entries:
+\\resumeSubheading
+  {Job Title}{Date Range}
+  {Company Name}{Location}
+  \\resumeItemListStart
+    \\resumeItem{Achievement with quantified results}
+    \\resumeItem{Another achievement with metrics}
+  \\resumeItemListEnd
+
+SECTION ORDER (MANDATORY):
+1. Header (centered name and contact info)
+2. Education 
+3. Experience
+4. Projects
+5. Technical Skills
+
+CONTACT HEADER FORMAT (EXACT):
+\\begin{center}
+    \\textbf{\\Huge \\scshape [Name]} \\\\ \\vspace{1pt}
+    \\small [Phone] $|$ \\href{mailto:[email]}{\\underline{[email]}} $|$ 
+    \\href{[linkedin]}{\\underline{[linkedin]}} $|$
+    \\href{[github]}{\\underline{[github]}}
+\\end{center}
+
+MANDATORY REQUIREMENTS:
+1. Use EXACTLY the Jake Ryan template structure provided above
+2. Replace placeholder content with user's actual data
+3. Maintain exact formatting, spacing, and command structure
+4. Generate quantified achievements with specific metrics
+5. Ensure ATS-friendly formatting with standard section headers
+6. Use proper date formats: "Month Year -- Month Year" or "Month Year -- Present"
+7. Include relevant keywords naturally in content
+
+Return ONLY the complete, compilable LaTeX code using the EXACT Jake Ryan template structure. No explanations, no markdown formatting, just pure LaTeX code that follows the template precisely.`
+
+    let userPrompt = `Generate LaTeX resume using the EXACT Jake Ryan template format provided in the system prompt. Use the user's data to populate the template while maintaining the exact structure, commands, and formatting.
+
+**USER DATA TO POPULATE:**`
 
     // Add resume data if available
     if (resumeData) {
@@ -180,19 +218,17 @@ ${jobDescription}
 
     userPrompt += `
 
-**GENERATION REQUIREMENTS:**
-1. Generate complete, compilable LaTeX code
-2. Include all necessary packages and document setup
-3. Create professional formatting matching the ${template} template
-4. Ensure ATS optimization with proper structure
-5. Use appropriate fonts and spacing for readability
-6. Include contact information in header
-7. Structure sections logically: Summary, Experience, Education, Skills, Projects, Achievements
-8. Use bullet points for achievements and responsibilities
-9. Quantify accomplishments where possible
-10. Ensure the code compiles without errors
+**CRITICAL INSTRUCTIONS:**
+1. Use EXACTLY the Jake Ryan template structure from the system prompt
+2. Maintain all custom commands, packages, and formatting exactly as provided
+3. Populate template with user's data while preserving structure
+4. Follow the exact section order: Education, Experience, Projects, Technical Skills
+5. Use the exact resumeSubheading format for all entries
+6. Include quantified achievements with specific metrics
+7. Ensure all dates follow the format: "Month Year -- Month Year" or "Month Year -- Present"
+8. Generate ONLY the LaTeX code, no explanations
 
-Generate only the LaTeX code, no explanations or additional text.`
+REMEMBER: The template structure is NON-NEGOTIABLE. Use it exactly as provided in the system prompt.`
 
     // Generate LaTeX with Claude
     let modelToUse = MODEL_PRIMARY
@@ -248,35 +284,27 @@ Generate only the LaTeX code, no explanations or additional text.`
       throw new Error('Generated LaTeX missing document end')
     }
 
-    console.log('🎉 FRIDAY: Professional resume generated successfully!')
-    console.log(`📊 FRIDAY: Generated ${latexCode.length} characters of optimized LaTeX`)
-
     const duration = Date.now() - startTime
-    
-    // Return comprehensive response
+
+    console.log(`✅ FRIDAY: LaTeX generation completed in ${duration}ms`)
+
     return NextResponse.json({
       success: true,
-      latexCode,
-      template,
-      enhancementLevel,
+      latexCode: latexCode,
       metadata: {
-        model: response.model || modelToUse,
-        usage: response.usage,
-        timestamp: new Date().toISOString(),
+        model: modelToUse,
+        template: template,
+        enhancementLevel: enhancementLevel,
+        targetRole: targetRole || 'Professional',
         aiService: 'claude-anthropic',
-        version: '6.0-production-bulletproof',
+        version: '3.0-jake-ryan-template',
+        timestamp: new Date().toISOString(),
+        duration: duration,
         features: {
-          resumeIntegration: !!resumeData,
-          jobTargeting: !!jobDescription,
-          atsOptimization: true,
-          indianMarketFocus: true,
-          advancedFormatting: true,
-          errorRecovery: true,
-          productionReady: true
-        },
-        performance: {
-          duration,
-          generatedCharacters: latexCode.length
+          atsOptimized: true,
+          jakeRyanTemplate: true,
+          quantifiedAchievements: true,
+          standardFormatting: true
         }
       }
     })
@@ -285,66 +313,12 @@ Generate only the LaTeX code, no explanations or additional text.`
     const duration = Date.now() - startTime
     console.error('❌ FRIDAY: LaTeX generation error:', error)
 
-    // Handle different error types
-    let statusCode = 500
-    let errorCode = 'GENERATION_FAILED'
-
-    if (error.status) {
-      statusCode = error.status
-      switch (error.status) {
-        case 400:
-          errorCode = 'INVALID_REQUEST'
-          break
-        case 401:
-          errorCode = 'CLAUDE_AUTH_ERROR'
-          break
-        case 429:
-          errorCode = 'CLAUDE_RATE_LIMIT'
-          break
-        case 500:
-        case 502:
-        case 503:
-          errorCode = 'CLAUDE_SERVICE_ERROR'
-          break
-      }
-    }
-
     return NextResponse.json({
       success: false,
       error: error.message || 'Failed to generate LaTeX code',
-      code: errorCode,
+      code: 'LATEX_GENERATION_FAILED',
       timestamp: new Date().toISOString(),
       duration
-    }, { status: statusCode })
-  }
-}
-
-// GET endpoint for API status
-export async function GET() {
-  try {
-    return NextResponse.json({
-      status: 'operational',
-      service: 'FRIDAY LaTeX Generator',
-      aiProvider: 'Claude (Anthropic)',
-      version: '6.0-production-bulletproof',
-      timestamp: new Date().toISOString(),
-      capabilities: [
-        'Advanced LaTeX generation',
-        'Multi-template support',
-        'ATS optimization',
-        'Indian job market specialization',
-        'Real-time validation',
-        'Error recovery',
-        'Production-ready compilation'
-      ],
-      templates: ['modern', 'classic', 'creative', 'academic', 'minimal', 'executive'],
-      enhancementLevels: ['basic', 'professional', 'premium', 'executive']
-    })
-  } catch (error) {
-    return NextResponse.json({
-      status: 'error',
-      error: error.message,
-      timestamp: new Date().toISOString()
-    }, { status: 503 })
+    }, { status: 500 })
   }
 }
