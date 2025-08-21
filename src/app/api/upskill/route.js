@@ -444,6 +444,43 @@ function validateAndFormatEducationDates(education) {
   })
 }
 
+// Merge enhanced experiences with anchors, preserving company names and dates
+function mergeExperiencesPreservingAnchors(enhanced, anchors) {
+  if (!Array.isArray(enhanced)) return enhanced
+  if (!Array.isArray(anchors) || anchors.length === 0) return enhanced
+  const normalize = (s) => (s || '').toString().trim().toLowerCase()
+  return enhanced.map(exp => {
+    const companyNorm = normalize(exp.company)
+    const anchor = anchors.find(a => normalize(a.company) === companyNorm) || null
+    if (!anchor) return exp
+    const merged = { ...exp }
+    if (anchor.company) merged.company = anchor.company
+    if (anchor.startDate) merged.startDate = anchor.startDate
+    if (anchor.endDate) merged.endDate = anchor.endDate
+    if (anchor.duration && (!merged.duration || merged.duration.length < 7)) merged.duration = anchor.duration
+    if (anchor.location && !merged.location) merged.location = anchor.location
+    return merged
+  })
+}
+
+// Merge enhanced education with anchors, preserving institution names and years
+function mergeEducationPreservingAnchors(enhanced, anchors) {
+  if (!Array.isArray(enhanced)) return enhanced
+  if (!Array.isArray(anchors) || anchors.length === 0) return enhanced
+  const normalize = (s) => (s || '').toString().trim().toLowerCase()
+  return enhanced.map(edu => {
+    const instNorm = normalize(edu.institution)
+    const anchor = anchors.find(a => normalize(a.institution) === instNorm) || null
+    if (!anchor) return edu
+    const merged = { ...edu }
+    if (anchor.institution) merged.institution = anchor.institution
+    if (anchor.year) merged.year = anchor.year
+    if (anchor.startYear && !merged.startYear) merged.startYear = anchor.startYear
+    if (anchor.endYear && !merged.endYear) merged.endYear = anchor.endYear
+    return merged
+  })
+}
+
 // MARIANA TRENCH LEVEL DEEP PDF EXTRACTION - BULLETPROOF
 async function extractPDFContentFromFile(file) {
   const startTime = Date.now()
@@ -669,7 +706,7 @@ export async function POST(request) {
     }
     
     // MARIANA TRENCH: Handle both JSON and FormData requests
-    let resumeContent, jobDescription, action, file
+    let resumeContent, jobDescription, action, file, analysisAnchors
     
     const contentType = request.headers.get('content-type') || ''
     
@@ -699,6 +736,7 @@ export async function POST(request) {
       resumeContent = body.resumeContent
       jobDescription = body.jobDescription
       action = body.action || 'analyze'
+      analysisAnchors = body.analysis || null
     }
     
     // Validate inputs
@@ -754,7 +792,7 @@ export async function POST(request) {
       }
     } else if (action === 'enhance') {
       // 🚀 PERFORMANCE: Single optimized call for analyze + enhance
-      const combinedResult = await analyzeAndEnhanceOptimized(resumeContent, jobDescription)
+      const combinedResult = await analyzeAndEnhanceOptimized(resumeContent, jobDescription, analysisAnchors)
       console.log('✅ MARIANA TRENCH: Combined analysis + enhancement completed')
 
       result = {
@@ -1462,16 +1500,32 @@ function createFallbackEnhancedResume(resumeContent, analysis) {
 }
 
 // 🚀 PERFORMANCE: Single Claude call for analyze + enhance (saves 50% tokens)
-async function analyzeAndEnhanceOptimized(resumeContent, jobDescription) {
-  // Shortened, optimized prompt (saves tokens) with experience hints to preserve authenticity
-  const experienceHints = extractExperienceHints(resumeContent).slice(0, 8)
+async function analyzeAndEnhanceOptimized(resumeContent, jobDescription, analysis) {
+  // Use anchors from upstream analysis when available; otherwise fall back to text hints
+  const experienceAnchors = (analysis?.extractedExperience && Array.isArray(analysis.extractedExperience)
+    ? analysis.extractedExperience
+    : extractExperienceHints(resumeContent)
+  ).slice(0, 8)
+  const educationAnchors = analysis?.extractedEducation || []
+  const certificationAnchors = analysis?.extractedCertifications || []
+  const jdKeywords = extractKeywords(jobDescription).slice(0, 12)
+
   const prompt = `Analyze the resume and generate an enhanced version tailored for the Indian job market.
 
 RESUME: ${resumeContent.substring(0, 1500)}
 JOB: ${jobDescription.substring(0, 800)}
 
-EXPERIENCE_HINTS (authoritative, do not change company names or date ranges):
-${JSON.stringify(experienceHints)}
+EXPERIENCE_ANCHORS (authoritative – DO NOT CHANGE company names or dates):
+${JSON.stringify(experienceAnchors)}
+
+EDUCATION_ANCHORS (keep institution names and years):
+${JSON.stringify(educationAnchors)}
+
+CERTIFICATION_ANCHORS (keep issuer and dates):
+${JSON.stringify(certificationAnchors)}
+
+MUST integrate these JOB KEYWORDS naturally where relevant:
+${JSON.stringify(jdKeywords)}
 
 Return ONLY valid JSON with this shape:
 {
@@ -1556,20 +1610,19 @@ CRITICAL REQUIREMENTS:
       result.enhancedResume.education = validateAndFormatEducationDates(result.enhancedResume.education)
     }
     
-    // Hard requirement: keep original company names and dates intact if present in parsed analysis
-    // When possible, map back any changed company/date fields to original strings detected from resume text
+    // Strict authenticity: merge back anchor company/institution names and dates
     try {
       if (Array.isArray(result.enhancedResume?.experience)) {
-        result.enhancedResume.experience = result.enhancedResume.experience.map(exp => {
-          const preserved = { ...exp }
-          // If duration already formatted by validator, do not remove; ensure presence of start/end if provided
-          if (!preserved.startDate && typeof preserved.duration === 'string') {
-            const parts = preserved.duration.split(' - ')
-            if (parts[0]) preserved.startDate = parts[0]
-            if (parts[1]) preserved.endDate = parts[1]
-          }
-          return preserved
-        })
+        result.enhancedResume.experience = mergeExperiencesPreservingAnchors(
+          result.enhancedResume.experience,
+          experienceAnchors
+        )
+      }
+      if (Array.isArray(result.enhancedResume?.education)) {
+        result.enhancedResume.education = mergeEducationPreservingAnchors(
+          result.enhancedResume.education,
+          educationAnchors
+        )
       }
     } catch (_) { /* best-effort preservation */ }
     

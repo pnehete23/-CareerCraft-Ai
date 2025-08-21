@@ -118,8 +118,8 @@ const ResumeUpskillModal = ({ isOpen, onClose, onResumeUploaded }) => {
   };
 
   const handleEnhancement = async () => {
-    if (!extractedResumeData || !aiAnalysis) {
-      setError('Resume data and analysis required for enhancement');
+    if (!extractedResumeData) {
+      setError('Resume data required for enhancement');
       return;
     }
 
@@ -127,9 +127,18 @@ const ResumeUpskillModal = ({ isOpen, onClose, onResumeUploaded }) => {
     setIsProcessing(true);
     setError(null);
 
-      console.log('✨ Starting resume enhancement...');
-      const enhanced = await upskillService.enhanceResume(extractedResumeData, aiAnalysis, jobDescription);
-      
+      console.log('✨ Starting resume enhancement (single-call optimized when possible)...');
+      const { enhancedResume: enhanced, analysis } = await upskillService.enhanceResume(
+        extractedResumeData,
+        aiAnalysis,
+        jobDescription
+      );
+
+      // If analysis was not previously done, populate it from API combined result
+      if (!aiAnalysis && analysis) {
+        setAiAnalysis(analysis);
+      }
+
       setEnhancedResume(enhanced);
       setCurrentStep(3);
       console.log('✅ Enhancement completed');

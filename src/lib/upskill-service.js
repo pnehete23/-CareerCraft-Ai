@@ -4,7 +4,7 @@ import { enhancedFetch } from './api-migration-helper'
 export class UpskillService {
   constructor() {
     this.baseTimeout = 30000 // 30 seconds base timeout
-    this.enhanceTimeout = 45000 // 45 seconds for enhancement
+    this.enhanceTimeout = 90000 // 90 seconds for enhancement (reduce abort fallbacks)
   }
 
   /**
@@ -105,7 +105,11 @@ export class UpskillService {
       
       if (result.success) {
         console.log('✅ Enhancement completed successfully')
-        return result.enhancedResume
+        // Return both enhanced resume and analysis to enable single-call savings
+        return {
+          enhancedResume: result.enhancedResume,
+          analysis: result.analysis || null
+        }
       } else {
         throw new Error(result.error || 'Enhancement failed')
       }
@@ -113,8 +117,11 @@ export class UpskillService {
     } catch (error) {
       console.error('❌ Enhancement failed:', error)
       
-      // Return fallback enhanced content
-      return this.createFallbackEnhancement(originalContent, analysis)
+      // Return fallback enhanced content (preserve return shape)
+      return {
+        enhancedResume: this.createFallbackEnhancement(originalContent, analysis),
+        analysis: analysis || null
+      }
     }
   }
 
